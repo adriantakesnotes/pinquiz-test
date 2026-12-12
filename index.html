@@ -655,6 +655,16 @@ body.fsopen{overflow:hidden}
 .bulk-entry{display:flex;gap:12px;align-items:center;max-width:640px;margin:0 0 16px;padding:12px 16px;border-radius:16px;border:2.4px dashed var(--lav2);background:#fff;text-decoration:none;color:var(--ink)}
 .bulk-entry:hover,.bulk-entry:focus-visible{border-color:var(--lav3);border-style:solid}
 .bulk-entry .em{font-size:1.8rem}
+.nd-head{display:flex;align-items:flex-start;gap:12px 22px;flex-wrap:wrap;margin-bottom:18px}
+.nd-head > div:first-child{margin-bottom:0 !important}
+.nd-head .nd-tut{padding-top:10px}
+.nd-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-areas:"form bulk" "form file";grid-template-rows:auto 1fr;gap:18px 22px;align-items:start;max-width:1180px}
+.nd-grid > .bulk-entry{grid-area:bulk;max-width:none;margin:0}
+.nd-grid > form{grid-area:form}
+.nd-grid > .nd-file{grid-area:file}
+.nd-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px}
+@media (max-width:1100px){.nd-pair{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.nd-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"bulk" "form" "file";grid-template-rows:auto}}
 .bulk-entry b{display:block;font-family:var(--head);color:var(--lav3);font-size:1.05rem}
 .bulk-entry .small{display:block;color:var(--muted)}
 .bulk-tabs button{flex:1 1 auto}
@@ -7168,7 +7178,8 @@ function occlusionEditor(n, onChange) {
     tools, help, zh, zoomRow,
     h('div', { class: 'row' }, finishBtn),
     h('div', { class: 'oc-grouphelp' }, h('b', null, tipText('⧉ Want several boxes to be one question?', 'oc_group')),
-      h('div', { class: 'small' }, 'Tick them ☑ in the list below (or turn on ', pickBtn, ' and tap them on the picture), then press Group. Grouped boxes share a colour and a question number.'),
+      h('div', { class: 'small' }, 'Tick them ☑ in the list below (or turn on ', pickBtn, ' and tap them on the picture with ',
+        h('button', { class: 'tool', type: 'button', title: 'Switch to the Move tool', onclick: () => setTool('select') }, '✋ Move'), '), then press Group. Grouped boxes share a colour and a question number.'),
       h('div', { class: 'row', style: { marginTop: '6px' } }, groupBtn, ungroupBtn, delBtn)),
     h('div', null, tlabel('Boxes (each number is one question)', 'oc_answer'), list),
     h('div', null, tlabel('How to study it', 'oc_mode'), mode,
@@ -7192,14 +7203,35 @@ function noteForm(o) {
   const err = h('div', { class: 'err', hidden: true });
   const preview = h('div', { class: 'fc-preview stack', style: { gap: '8px' } });
   const fileIn = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', hidden: true });
-  let previewSide = 'front';
+  let previewSide = 'front', previewAt = 0;   // which side, and which of the card's questions, the preview shows
+  const startTags = n.tags.slice();
   const allTags = B ? [...new Set(B.notes.flatMap(x => x.tags))].sort() : [];
   const tagsIn = h('input', { class: 'inp', value: n.tags.join(', '), placeholder: 'e.g. chapter1, verbs', list: 'fc-taglist' });
   tagsIn.addEventListener('input', () => { n.tags = tagsIn.value.split(/[,\s]+/).map(t => t.trim().toLowerCase()).filter(Boolean); });
   const deckSel = B && B.decks.length > 1 ? h('select', { class: 'inp' }, deckOrder(B, B.root.id).map(d => h('option', { value: d.id }, ' '.repeat(deckDepth(B, d.id) * 3) + d.title))) : null;
   if (deckSel) { deckSel.value = n.deck_id; deckSel.addEventListener('change', () => { n.deck_id = deckSel.value; }); }
   function drawTabs() {
-    fill(tabs, ...CARD_KINDS.map(([k, label, about]) => h('span', { class: 'fc-kindwrap' }, h('button', { type: 'button', 'aria-pressed': String(n.kind === k), title: about, onclick: () => { n.kind = k; drawTabs(); drawFields(); } }, label), tip('kind_' + k))));
+    fill(tabs, ...CARD_KINDS.map(([k, label, about]) => h('span', { class: 'fc-kindwrap' }, h('button', { type: 'button', 'aria-pressed': String(n.kind === k), title: about, onclick: () => switchKind(k) }, label), tip('kind_' + k))));
+  }
+  // (version 26) switching to another kind of card starts fresh: nothing from the old kind can be saved by mistake
+  const filled = () => !!(String(n.front || '').trim() || String(n.back || '').trim() || String(n.hint || '').trim() || n.image_url || n.back_image_url || occlShapes(n).length);
+  function clearCard() {
+    Object.keys(objUrls).forEach(k => { if (objUrls[k]) URL.revokeObjectURL(objUrls[k]); objUrls[k] = null; pending[k] = null; });
+    Object.assign(n, { front: '', back: '', hint: '', image_url: null, image_path: null, img_w: null, img_h: null,
+      back_image_url: null, back_image_path: null, back_img_w: null, back_img_h: null, occl: { mode: 'hide_all', shapes: [] }, tags: startTags.slice() });
+    tagsIn.value = n.tags.join(', ');
+    previewSide = 'front'; previewAt = 0; err.hidden = true;
+  }
+  function switchKind(k) {
+    if (k === n.kind) return;
+    const go = () => { clearCard(); n.kind = k; drawTabs(); drawFields(); const b = tabs.querySelector('button[aria-pressed="true"]'); if (b) b.focus(); };
+    if (!filled()) { go(); return; }
+    const label = (CARD_KINDS.find(x => x[0] === k) || [])[1] || k;
+    const P = pqDialog('Switch to ' + label + '?');
+    const yes = h('button', { class: 'btn accent', type: 'button', onclick: () => { P.close(); go(); } }, 'Switch and clear');
+    P.body.append(h('p', { style: { margin: 0 } }, 'What you\'ve put in this card so far will be cleared, so nothing from the old kind of card gets saved by mistake.'),
+      h('div', { class: 'row' }, yes, h('button', { class: 'btn ghost', type: 'button', onclick: () => P.close() }, 'Keep this card')));
+    yes.focus();
   }
   const ta = (key, ph, rows) => { const t = h('textarea', { class: 'inp', rows: String(rows || 2), maxlength: key === 'hint' ? '500' : '3000', placeholder: ph }); t.value = n[key] || ''; t.addEventListener('input', () => { n[key] = t.value; drawPreview(); }); return t; };
   async function useFile(file, after, slot) {
@@ -7291,9 +7323,15 @@ function noteForm(o) {
     let cards = [];
     try { cards = noteCards(Object.assign({}, n, { id: n.id || 'preview' })); } catch (e) { cards = []; }
     if (!cards.length) { fill(preview, h('div', { class: 'small muted' }, n.kind === 'cloze' ? 'Preview: make a blank to see your question.' : n.kind === 'occlusion' ? 'Preview: draw a box to see your question.' : 'Preview appears here.')); return; }
-    const sc = cards[0];
-    const flip = h('button', { class: 'btn light sm', type: 'button', onclick: () => { previewSide = previewSide === 'front' ? 'back' : 'front'; drawPreview(); } }, previewSide === 'front' ? 'Show the back' : 'Show the front');
-    fill(preview, h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('b', { class: 'small' }, 'Preview · question 1 of ' + cards.length + ' · ' + (previewSide === 'front' ? 'front' : 'back')), flip),
+    if (previewAt > cards.length - 1) previewAt = cards.length - 1;
+    const sc = cards[previewAt];
+    // after a click, keep the keyboard on the same button (or its neighbour when it can't go further)
+    const redraw = keep => { drawPreview(); const b = preview.querySelector('[data-pv="' + keep + '"]:not([disabled])') || preview.querySelector('[data-pv]:not([disabled])'); if (b) b.focus(); };
+    const flip = h('button', { class: 'btn light sm', type: 'button', 'data-pv': 'flip', onclick: () => { previewSide = previewSide === 'front' ? 'back' : 'front'; redraw('flip'); } }, previewSide === 'front' ? 'Show the back' : 'Show the front');
+    const step = (d, label, text) => { const b = h('button', { class: 'btn light sm', type: 'button', 'data-pv': label, 'aria-label': label === 'prev' ? 'Previous question' : 'Next question', onclick: () => { previewAt += d; previewSide = 'front'; redraw(label); } }, text); b.disabled = previewAt + d < 0 || previewAt + d > cards.length - 1; return b; };
+    fill(preview, h('div', { class: 'row', style: { justifyContent: 'space-between' } },
+        h('b', { class: 'small', 'aria-live': 'polite' }, 'Preview · question ' + (previewAt + 1) + ' of ' + cards.length + ' · ' + (previewSide === 'front' ? 'front' : 'back')),
+        h('div', { class: 'row', style: { gap: '6px' } }, cards.length > 1 ? [step(-1, 'prev', '‹ Previous'), step(1, 'next', 'Next ›')] : null, flip)),
       h('div', { class: 'fc-card' }, ...cardFace(sc, previewSide, {}).filter(Boolean)));
   }
   function problems() {
@@ -7362,19 +7400,18 @@ async function viewNewDeck(params) {
   }
   document.title = (parent ? 'New subdeck' : 'Make a flashcard deck') + ' – ' + SITE_NAME;
   const title = h('input', { class: 'inp', maxlength: '120', placeholder: parent ? 'e.g. Chapter 1' : 'e.g. Spanish verbs' });
-  const desc = h('textarea', { class: 'inp', maxlength: '1000', placeholder: 'Optional: what is this deck about?' });
+  const desc = h('textarea', { class: 'inp', rows: '2', maxlength: '1000', placeholder: 'Optional: what is this deck about?' });
   const cat = h('select', { class: 'inp' }, CATEGORIES.map(c => h('option', { value: c }, c))); cat.value = 'Other';
   const vis = h('select', { class: 'inp' }, DECK_VIS.map(([v, t]) => h('option', { value: v }, t)));
   const fl = h('select', { class: 'inp' }, LANGS.map(([v, t]) => h('option', { value: v }, t)));
   const bl = h('select', { class: 'inp' }, LANGS.map(([v, t]) => h('option', { value: v }, t)));
   const msg = h('div'), btn = h('button', { class: 'btn accent', type: 'submit' }, parent ? 'Create subdeck' : 'Create deck');
-  const form = h('form', { class: 'card stack', style: { maxWidth: '640px' } },
+  const form = h('form', { class: 'card stack', style: parent ? { maxWidth: '640px' } : {} },
     h('div', null, h('label', { class: 'f' }, 'Name'), title),
     parent ? h('p', { class: 'small muted', style: { margin: 0 } }, 'Inside ', h('b', null, deckPath(B, parent.id).map(x => x.title).join(' › ')), '. Subdecks share their main deck\'s settings (who can see it, languages).') : [
       h('div', null, h('label', { class: 'f' }, 'Description'), desc),
-      h('div', null, tlabel('Category', 'deck_category'), cat),
-      h('div', null, tlabel('Who can see it?', 'deck_vis'), vis),
-      h('div', { class: 'twocol', style: { gap: '12px' } }, h('div', null, tlabel('Front language (for reading aloud)', 'deck_langs'), fl), h('div', null, h('label', { class: 'f' }, 'Back language'), bl))],
+      h('div', { class: 'nd-pair' }, h('div', null, tlabel('Category', 'deck_category'), cat), h('div', null, tlabel('Who can see it?', 'deck_vis'), vis)),
+      h('div', { class: 'nd-pair' }, h('div', null, tlabel('Front language (for reading aloud)', 'deck_langs'), fl), h('div', null, h('label', { class: 'f' }, 'Back language'), bl))],
     msg, h('div', { class: 'row' }, btn, h('a', { class: 'btn light', href: parent ? '#/editdeck/' + parent.id : '#/mine' }, 'Cancel')));
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -7394,16 +7431,17 @@ async function viewNewDeck(params) {
     try { const d = JSON.parse(await f.text()); const r = await importDeckFile(d, t => fill(upMsg, h('p', { class: 'muted small' }, t))); toast('Deck uploaded ☆ It\'s private until you share it'); go('/deck/' + r.id); }
     catch (e) { fill(upMsg, h('div', { class: 'err' }, /JSON/.test(String(e && e.message)) ? 'That file isn\'t a PinQuiz deck file.' : errText(e))); }
   });
+  // (version 26) on a computer: the form on the left; making many cards and uploading a deck file on the right
+  const bulkLink = parent ? null : h('a', { class: 'bulk-entry', href: '#/bulk' }, h('span', { class: 'em', 'aria-hidden': 'true' }, '🤖'),
+    h('span', null, h('b', null, 'Make many cards at once'), h('span', { class: 'small' }, 'With an AI, a spreadsheet, or a typed list. Pictures and subdecks too.')));
+  const fileBox = parent ? null : h('div', { class: 'card stack nd-file' }, h('b', null, tipText('Have a PinQuiz deck file?', 'download')),
+    h('p', { class: 'small muted', style: { margin: 0 } }, 'Upload a deck you downloaded before (from this site or another PinQuiz site). It becomes a new private deck of yours.'),
+    h('div', null, h('button', { class: 'btn light sm', type: 'button', onclick: () => upIn.click() }, icon('up', 15), 'Upload a deck file')), upMsg, upIn);
   app.append(...[parent ? null : makeTypeBar('deck'),
-    h('div', { class: 'mine-head', style: { marginBottom: '0' } }, pageTitle(parent ? 'New subdeck' : 'Make a flashcard deck', parent ? null : 'Flashcards help you remember things for a long time ♪ Kenji shows each card again just before you\'d forget it~', parent ? null : 'happy'),
-      h('div', { class: 'row' }, tutorialButton('create'))),
+    h('div', { class: 'nd-head' }, pageTitle(parent ? 'New subdeck' : 'Make a flashcard deck', parent ? null : 'Flashcards help you remember things for a long time ♪ Kenji shows each card again just before you\'d forget it~', parent ? null : 'happy'),
+      h('div', { class: 'row nd-tut' }, tutorialButton('create'))),
     parent ? null : tutorialOffer('create'),
-    parent ? null : h('a', { class: 'bulk-entry', href: '#/bulk' }, h('span', { class: 'em', 'aria-hidden': 'true' }, '🤖'),
-      h('span', null, h('b', null, 'Make many cards at once'), h('span', { class: 'small' }, 'With an AI, a spreadsheet, or a typed list. Pictures and subdecks too.'))),
-    form,
-    parent ? null : h('div', { class: 'card stack', style: { maxWidth: '640px', marginTop: '18px' } }, h('b', null, tipText('Have a PinQuiz deck file?', 'download')),
-      h('p', { class: 'small muted', style: { margin: 0 } }, 'Upload a deck you downloaded before (from this site or another PinQuiz site). It becomes a new private deck of yours.'),
-      h('div', null, h('button', { class: 'btn light sm', type: 'button', onclick: () => upIn.click() }, icon('up', 15), 'Upload a deck file')), upMsg, upIn)].filter(Boolean));
+    parent ? form : h('div', { class: 'nd-grid' }, bulkLink, form, fileBox)].filter(Boolean));
   setTimeout(() => title.focus(), 0);
 }
 
@@ -10316,6 +10354,7 @@ async function viewImport(params) {
         h('li', null, 'Click the ', h('b', null, '★ Send to ' + SITE_NAME), ' bookmark. The game opens here, ready to save.')),
       h('div', { class: 'note' }, 'Every imported game shows the original creator\'s name and a link back to the original game. This works on a computer (not on phones).'),
       h('div', null, copyCode)),
+    h('div', { class: 'stack', style: { gap: '22px' } },   // (version 26) the right column: both boxes, one under the other
     h('div', { class: 'card stack u3' },
       h('h2', null, 'From a game or deck file'),
       h('p', { class: 'muted', style: { margin: 0 } }, 'Every game and flashcard deck on ' + SITE_NAME + ' can be downloaded as a file (look for the Download button). Load one or more here to add them to your games and decks. Uploaded decks start private.'),
@@ -10327,7 +10366,7 @@ async function viewImport(params) {
       h('ul', { class: 'fc-tutlist small', style: { margin: 0 } },
         h('li', null, h('b', null, 'Up to 500 cards and 500 pictures'), ' for every upload or paste. Got more? After saving, a button brings in the rest.'),
         h('li', null, 'A zip file can be up to 200 MB; a cards file or spreadsheet up to 5 MB.')),
-      h('div', null, h('a', { class: 'btn', href: '#/bulk' }, '🤖 Make many cards at once')))));
+      h('div', null, h('a', { class: 'btn', href: '#/bulk' }, '🤖 Make many cards at once'))))));
 }
 
 /* =====================================================================
