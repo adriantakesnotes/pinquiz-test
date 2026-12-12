@@ -15,7 +15,7 @@ window.QUIZ_CONFIG = {
   SUPABASE_URL: 'https://jvfevwhjphkfaxlfmehc.supabase.co',        // looks like https://abcdefgh.supabase.co
   SUPABASE_KEY: 'sb_publishable_9f_9_Z4hSJPCuxPfD2AAMg_tx3NOTRC',    // starts with sb_publishable_  (or the older "anon" key)
 
-  SITE_NAME: "Hikari's PinQuiz",                      // the name shown at the top of your site
+  SITE_NAME: "Hikari's PinQuiz (test)",                      // the name shown at the top of your site
 
   GOOGLE_SIGN_IN: false,                              // change to true AFTER you set up Google sign-in (see the guide)
 };
