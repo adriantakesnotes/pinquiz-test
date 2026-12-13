@@ -150,6 +150,16 @@ h2{font-size:1.3rem;margin:0 0 12px;font-weight:600}
 /* Combining and moving decks (version 26) */
 .pqdlg{border:0;border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);box-shadow:0 18px 48px rgba(80,30,60,.28);background:#fff;color:var(--ink);overflow:auto}
 .pqdlg.wide{width:min(680px,calc(100vw - 24px))}
+.pqdlg.xwide{width:min(900px,calc(100vw - 24px))}
+.pqdlg .bulk-edit > form.card{box-shadow:none;border:0;padding:0;background:none;margin:0}
+.pqdlg .oczoom{max-width:min(100%,calc(64dvh * var(--ar,1.5)));margin:0 auto}
+.dlg-toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.bulk-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.bulk-acts .btn{min-height:34px;padding:4px 11px;font-size:.84rem}
+.bulk-ok{font:700 .72rem/1 var(--head);color:var(--mint3);background:var(--mint1);border-radius:999px;padding:3px 8px;flex:none}
+.bulk-pv .fc-card{margin:0}
+.bulk-pvnav{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:2px dashed var(--lav1);padding-top:12px}
+.bulk-check{border-color:#ffd58a !important;background:#fffaf0}
 .pqdlg::backdrop{background:rgba(60,30,50,.38)}
 .pqdlg-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 20px 0}
 .pqdlg-head h2{margin:0;font-size:1.3rem}
@@ -1842,6 +1852,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
+const SITE_UPDATE = '5';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -1979,7 +1990,13 @@ const store = {
 };
 function toast(msg, bad) {
   const t = h('div', { class: 'toast' + (bad ? ' bad' : '') }, msg);
-  document.getElementById('toasts').append(t);
+  const main = document.getElementById('toasts'), dlg = [...document.querySelectorAll('dialog[open]')].pop();
+  let box = main;
+  if (dlg && main && !dlg.contains(main)) {   // (version 26) a pop-up covers the page: show it inside the pop-up
+    box = dlg.querySelector(':scope > .dlg-toasts');
+    if (!box) { box = h('div', { class: 'dlg-toasts', 'aria-live': 'polite' }); dlg.append(box); }
+  }
+  (box || document.body).append(t);
   setTimeout(() => t.remove(), bad ? 5000 : 2800);
 }
 function errText(e) {
@@ -4206,16 +4223,18 @@ function pqDialog(title, wide) {
   const id = 'pqdlg' + (++dlgSeq);
   const body = h('div', { class: 'stack pqdlg-body' });
   const x = h('button', { class: 'msgx', type: 'button', 'aria-label': 'Close' }, '✕');
-  const dlg = h('dialog', { class: 'pqdlg' + (wide ? ' wide' : ''), 'aria-labelledby': id },
+  const dlg = h('dialog', { class: 'pqdlg' + (wide === 'x' ? ' wide xwide' : wide ? ' wide' : ''), 'aria-labelledby': id },
     h('div', { class: 'pqdlg-head' }, h('h2', { id }, title), x), body);
-  const close = () => { try { dlg.close(); } catch (e) {} dlg.remove(); };
-  x.addEventListener('click', close);
-  dlg.addEventListener('close', () => dlg.remove());
+  // (version 26) onClose(fn): runs once when it closes, with 'page' when it closed because the page changed
+  let closed = false; const after = [];
+  const close = why => { if (closed) return; closed = true; try { dlg.close(); } catch (e) {} dlg.remove(); after.forEach(f => { try { f(why === 'page' ? 'page' : ''); } catch (e) {} }); };
+  x.addEventListener('click', () => close());
+  dlg.addEventListener('close', () => close());
   dlg.addEventListener('click', e => { if (e.target === dlg) close(); });   // a click on the dimmed page around it
   document.body.append(dlg);
   try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); }
-  onCleanup(close);
-  return { dlg, body, close };
+  onCleanup(() => close('page'));
+  return { dlg, body, close: () => close(), onClose: f => after.push(f) };
 }
 const warnBox = (...kids) => h('div', { class: 'cmbwarn', role: 'note' }, '⚠ ', ...kids);
 const infoBox = (...kids) => h('div', { class: 'cmbinfo', role: 'note' }, 'ⓘ ', ...kids);
@@ -6945,6 +6964,7 @@ function occlusionEditor(n, onChange) {
   canvas.append(svg);
   // zoom (version 26): the picture grows inside this box; one finger draws, two fingers / Space / ✥ look around
   const zh = h('div', { class: 'oczoom', style: { aspectRatio: W + ' / ' + H } }, canvas);
+  zh.style.setProperty('--ar', String(W / H));   // (version 26) in a pop-up, a tall picture is kept to the screen's height
   let zoom = null, polyAddedAt = 0, justMade = false;
   const zs = () => (zoom ? zoom.scale() : 1);
   // picture units per screen pixel, so labels, handles and corner dots stay the same size on screen at any zoom
@@ -7189,7 +7209,9 @@ function occlusionEditor(n, onChange) {
 // ---------- the card form (add or edit one card) ----------
 let lastNoteKind = 'basic', lastNoteTags = [];
 function noteForm(o) {
-  const B = o.bundle, editing = !!(o.note && o.note.id);
+  // (version 26) o.local: a card that isn't saved yet ("Check your cards"): "Done" hands it back through o.onDone, nothing is uploaded
+  // o.walk { at, of, onSkip }: checking cards one after another ("Check them now")
+  const B = o.bundle, editing = !!(o.note && (o.note.id || o.local));
   const n = editing ? JSON.parse(JSON.stringify(o.note)) : { id: null, deck_id: o.deckId, kind: lastNoteKind, front: '', back: '', hint: '', tags: lastNoteTags.slice(), image_url: null, image_path: null, img_w: null, img_h: null, occl: { mode: 'hide_all', shapes: [] } };
   if (!n.occl || typeof n.occl !== 'object') n.occl = { mode: 'hide_all', shapes: [] };
   const oldPaths = notePaths(n);
@@ -7258,7 +7280,7 @@ function noteForm(o) {
     draw(); return box;
   }
   function drawFields() {
-    lastNoteKind = n.kind;
+    if (!o.local) lastNoteKind = n.kind;
     const k = n.kind;
     if (k === 'basic' || k === 'reversed') {
       const front = ta('front', 'Question, word or term', 2), back = ta('back', 'Answer', 2);
@@ -7347,13 +7369,15 @@ function noteForm(o) {
     }
     return p;
   }
-  const saveBtn = h('button', { class: 'btn accent', type: 'submit' }, editing ? 'Save card' : 'Add card');
+  const saveText = o.local ? 'Done' : o.walk ? (o.walk.at + 1 < o.walk.of ? 'Save and next' : 'Save card') : editing ? 'Save card' : 'Add card';
+  const saveBtn = h('button', { class: 'btn accent', type: 'submit' }, saveText);
   form.addEventListener('submit', async e => {
     e.preventDefault();
     err.hidden = true;
     n.tags = tagsIn.value.split(/[,\s]+/).map(t => t.trim().toLowerCase()).filter(Boolean);
     const pr = problems();
     if (pr.length) { fill(err, ...pr.map(x => h('div', null, x))); err.hidden = false; return; }
+    if (o.local) { o.onDone(n, { front: pending.front, back: n.kind === 'basic' || n.kind === 'reversed' ? pending.back : null }); return; }
     saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
     try {
       for (const slot of ['front', 'back']) {
@@ -7368,17 +7392,19 @@ function noteForm(o) {
       if (gone.length) api.removeUnused(gone).catch(() => {});
       lastNoteTags = n.tags.slice();
       o.onSaved(saved);
-    } catch (e2) { err.textContent = errText(e2); err.hidden = false; saveBtn.disabled = false; saveBtn.textContent = editing ? 'Save card' : 'Add card'; }
+    } catch (e2) { err.textContent = errText(e2); err.hidden = false; saveBtn.disabled = false; saveBtn.textContent = saveText; }
   });
   drawTabs(); drawFields();
   fill(form,
-    h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: 0 } }, editing ? 'Edit card' : 'New card'), o.onCancel ? h('button', { class: 'btn light sm', type: 'button', onclick: o.onCancel }, 'Close') : null),
+    o.local ? null : h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: 0 } }, o.walk ? 'Checking card ' + (o.walk.at + 1) + ' of ' + o.walk.of : editing ? 'Edit card' : 'New card'), o.onCancel ? h('button', { class: 'btn light sm', type: 'button', onclick: o.onCancel }, 'Close') : null),
+    o.walk ? h('p', { class: 'small muted', style: { margin: 0 } }, 'Drag each box onto its label (or draw it again), then save. Skip leaves this card for later.') : null,
     tabs, fields,
     h('div', null, tlabel('Tags (optional)', 'tags'), tagsIn, h('datalist', { id: 'fc-taglist' }, allTags.map(t => h('option', { value: t }))),
       h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, 'Separate tags with commas. Players can study just the cards with a tag.')),
     deckSel ? h('div', null, tlabel('In deck', 'indeck'), deckSel) : null,
     preview, err, fileIn,
-    h('div', { class: 'row' }, saveBtn, o.onCancel ? h('button', { class: 'btn light', type: 'button', onclick: o.onCancel }, 'Cancel') : null));
+    h('div', { class: 'row' }, saveBtn, o.walk ? h('button', { class: 'btn light', type: 'button', onclick: o.walk.onSkip }, o.walk.at + 1 < o.walk.of ? 'Skip' : 'Skip and finish') : null,
+      o.onCancel ? h('button', { class: 'btn light', type: 'button', onclick: o.onCancel }, o.walk ? 'Stop checking' : 'Cancel') : null));
   return form;
 }
 
@@ -7461,6 +7487,8 @@ async function viewDeckEditor(id) {
   const d = B.focus, root = B.root, isRoot = !d.parent_id;
   document.title = 'Edit: ' + d.title + ' – ' + SITE_NAME;
   { const done = bulkDoneNote(B); if (done) app.append(done); }   // (after "Make many cards at once")
+  const checkArea = h('div');   // (version 26) cards whose boxes still need checking, with "Check them now"
+  app.append(checkArea);
 
   // ---- deck settings ----
   const title = h('input', { class: 'inp', maxlength: '120', value: d.title });
@@ -7545,7 +7573,7 @@ async function viewDeckEditor(id) {
   onCleanup(() => clearTimeout(t));
 
   // ---- cards ----
-  const formArea = h('div');
+  const formArea = h('div', { style: { scrollMarginTop: '84px' } });   // (version 26) so its title isn't hidden under the menu bar
   const addBtn = h('button', { class: 'btn accent', type: 'button' }, '+ Add a card');
   const search = h('input', { class: 'inp search', type: 'search', placeholder: 'Search cards…', 'aria-label': 'Search cards', style: { flex: '1 1 180px', width: 'auto' } });
   const allTags = bundleTags(B, d.id);
@@ -7553,13 +7581,14 @@ async function viewDeckEditor(id) {
   const subsBox = kids.length ? h('input', { type: 'checkbox' }) : null;
   const list = h('ul', { class: 'fc-notelist' }), countEl = h('span', { class: 'muted small' });
   let editingId = null;
-  function openForm(note) {
+  function openForm(note, walk) {
     editingId = note ? note.id : null;
-    fill(formArea, noteForm({ bundle: B, note, deckId: d.id,
-      onCancel: () => { editingId = null; fill(formArea, ); drawList(); },
+    fill(formArea, noteForm({ bundle: B, note, deckId: d.id, walk,
+      onCancel: () => { editingId = null; walkIds = null; fill(formArea, ); drawList(); },
       onSaved: saved => {
         const i = B.notes.findIndex(x => x.id === saved.id);
         if (i >= 0) B.notes[i] = saved; else B.notes.push(saved);
+        if (walk) { toast('Card saved ☆'); walkTo(walk.at + 1); return; }
         if (note) { editingId = null; fill(formArea, ); toast('Card saved ☆'); }
         else { toast('Added to the menu! ☆ Add another, or press Close'); openForm(null); }
         drawList();
@@ -7568,7 +7597,34 @@ async function viewDeckEditor(id) {
     formArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   addBtn.addEventListener('click', () => openForm(null));
+  // ---- (version 26) "Check them now": the cards tagged #check-boxes (an AI placed their boxes roughly), one after another ----
+  let walkIds = null;
+  function checkTodo() {
+    const order = deckOrder(B, d.id).map(x => x.id);
+    return B.notes.filter(x => order.includes(x.deck_id) && (x.tags || []).includes('check-boxes'))
+      .sort((a, b) => order.indexOf(a.deck_id) - order.indexOf(b.deck_id) || a.position - b.position);
+  }
+  function drawCheck() {
+    const todo = checkTodo();
+    if (!todo.length || walkIds) { fill(checkArea); return; }
+    fill(checkArea, h('div', { class: 'card stack bulk-check', role: 'note', style: { marginBottom: '16px' } },
+      h('div', null, h('b', null, '⚠ ' + (todo.length === 1 ? '1 card still needs its boxes checked.' : todo.length + ' cards still need their boxes checked.')),
+        ' An AI placed the boxes roughly. Drag each box onto its label, then save.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn accent', type: 'button', onclick: () => { walkIds = todo.map(x => x.id); walkTo(0); } }, 'Check them now'))));
+  }
+  function walkTo(at) {
+    while (walkIds && at < walkIds.length && !B.notes.some(x => x.id === walkIds[at])) at++;
+    if (!walkIds || at >= walkIds.length) {
+      walkIds = null; editingId = null; fill(formArea); drawList();
+      const left = checkTodo().length;
+      toast(left ? 'Done for now ☆ ' + plural(left, 'card') + ' still to check' : 'All checked ☆');
+      return;
+    }
+    const x = B.notes.find(y => y.id === walkIds[at]);
+    openForm(Object.assign({}, x, { tags: x.tags.filter(t => t !== 'check-boxes') }), { at, of: walkIds.length, onSkip: () => walkTo(at + 1) });
+  }
   function drawList() {
+    drawCheck();
     const scope = subsBox && subsBox.checked ? new Set(deckOrder(B, d.id).map(x => x.id)) : new Set([d.id]);
     const q = search.value.trim().toLowerCase(), tg = tagSel ? tagSel.value : '';
     const all = B.notes.filter(x => scope.has(x.deck_id)).sort((a, b) => a.position - b.position);
@@ -7710,7 +7766,7 @@ function tip(key) {
     const bubble = h('div', { class: 'fc-tipbox', role: 'tooltip' }, h('div', null, t[0]), link);
     bubble.addEventListener('pointerenter', () => clearTimeout(hideT));
     bubble.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hideT = setTimeout(() => { if (mine()) closeTip(); }, 250); });
-    (document.querySelector('.fs') || document.getElementById('tiphost') || document.body).append(bubble); place(bubble);   // inside a fullscreen box, or it can't be seen
+    (btn.closest('dialog') || document.querySelector('.fs') || document.getElementById('tiphost') || document.body).append(bubble); place(bubble);   // inside a fullscreen box, or it can't be seen
     openTip = { btn, bubble }; btn.setAttribute('aria-expanded', 'true');
   }
   btn.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && HOVER.matches) open(); });
@@ -7994,7 +8050,7 @@ async function viewTutorial(which, params) {
           [h('b', null, 'Type a list'), ': one card per line, like "rojo - red". A line starting with # starts a subdeck.'],
           [h('b', null, '② Bring them in'), ': upload what you got (a zip file, a cards file or a spreadsheet), or paste the text. PinQuiz works out which it is. If cards need pictures, it lists the ones still missing: add them, or choose your picture folder.'],
           [h('b', null, '③ Check your cards'), ': every card is shown with any problems or possible duplicates. Untick the ones you don\'t want, then press ', h('b', null, 'Make my deck'), '. Subdecks are made for you.']),
-        P('AIs that can make files send a ', h('b', null, 'zip file'), ' with the cards and pictures together: just upload it. Picture-label cards made by an AI arrive with rough boxes and the tag #check-boxes, so you can drag the boxes onto the labels.')]],
+        P('AIs that can make files send a ', h('b', null, 'zip file'), ' with the cards and pictures together: just upload it. Picture-label cards made by an AI arrive with rough boxes: press ✏ Edit in “Check your cards” to drag them onto the labels. Missed some? The deck editor’s “Check them now” button takes you through them.')]],
       ['later', 'Changing things later', [
         UL(['In the deck editor: ', h('b', null, 'Edit'), ' a card, ', h('b', null, 'move'), ' it to another subdeck, or ', h('b', null, 'delete'), ' it (press the bin twice).'],
           ['While studying your own deck, press ', h('b', null, '✎ Edit'), ' (or E) to fix a typo.'],
@@ -8407,9 +8463,9 @@ function checkBulk(parsed, pics, existing) {
     return hits.length === 1 ? pics.get(hits[0]) : null;
   };
   parsed.cards.forEach((c, i) => {
-    c.problems = []; c.warnings = [];
+    c.problems = []; c.warnings = []; c.duplicate = false;
     if (!c.type) { c.problems.push('Unknown kind of card "' + c.rawType + '". Use Basic, Basic + reversed, Fill in the blank or Picture labels.'); }
-    const fp = findPic(c.frontPic), bp = findPic(c.backPic);
+    const fp = c.picFixed ? c.fp : findPic(c.frontPic), bp = c.picFixed ? c.bp : findPic(c.backPic);   // (version 26) a card fixed with Edit keeps its own pictures
     c.fp = fp; c.bp = bp;
     c.missingFront = !!(c.frontPic && !fp); c.missingBack = !!(c.backPic && !bp);
     const has = (txt, ref, got) => String(txt || '').trim() || (ref && got);
@@ -8431,11 +8487,12 @@ function checkBulk(parsed, pics, existing) {
       if (!fp) c.problems.push(c.frontPic ? 'Its picture "' + baseName(c.frontPic) + '" isn\'t here yet.' : 'A picture-labels card needs a picture.');
       const n = (c.shapes || c.boxes || []).length;
       if (!n) c.problems.push('No boxes: list what\'s under each label.');
-      else if (!c.shapes) c.warnings.push('Check the boxes: they\'re roughly placed. Drag them onto the labels in the card maker (they\'re tagged #check-boxes).');
+      else if (!c.shapes) c.warnings.push('Check the boxes: they\'re roughly placed. Press ✏ Edit to drag them onto the labels, or ✓ Looks right if they\'re fine.');
     }
     if (c.example) c.warnings.push('This looks like an example row from the template.');
     const key = (c.type === 'reversed' ? 'reversed' : c.type) + '|' + norm(c.front || (c.frontPic ? 'pic:' + picKeyOf(c.frontPic) : '')) + '|' + norm(c.type === 'cloze' ? '' : c.back || (c.backPic ? 'pic:' + picKeyOf(c.backPic) : ''));
     if (!c.problems.length && (norm(c.front) || c.frontPic)) { if (seen.has(key)) { c.duplicate = true; c.warnings.push('Looks the same as ' + seen.get(key) + '.'); } else seen.set(key, 'card ' + (i + 1) + ' above'); }
+    if (c.checked) { c.warnings = []; c.duplicate = false; }   // (version 26) the person edited it or said it looks right
     c.ok = !c.problems.length;
     // ticked by default when it's fine (and again once a missing picture arrives); the person's own choices are kept
     if (c.pick == null || (c.wasBad && c.ok)) c.pick = c.ok && !c.duplicate && !c.example;
@@ -8704,11 +8761,12 @@ async function saveBulk(parsed, target, onStep) {
     step('Getting picture ' + (++picN) + ' of ' + refs.length + ' ready…');
     let r = null;
     try {
-      let blob;
-      if (p.url) { const res = await fetch(p.url, { mode: 'cors', referrerPolicy: 'no-referrer' }); if (!res.ok) throw new Error('fetch'); blob = await res.blob(); }
+      let blob, small = p.ready || null;   // (version 26) a picture added with Edit is already shrunk
+      if (small) { /* nothing to fetch */ }
+      else if (p.url) { const res = await fetch(p.url, { mode: 'cors', referrerPolicy: 'no-referrer' }); if (!res.ok) throw new Error('fetch'); blob = await res.blob(); }
       else blob = p.file || await p.entry.blob();
-      const type = blob.type && /^image\//.test(blob.type) ? blob.type : ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', bmp: 'image/bmp' })[(p.name || p.url || '').toLowerCase().split('.').pop().replace(/\?.*$/, '')] || 'image/png';
-      const small = await prepareCardImage(new File([blob], p.name || 'picture', { type }));
+      const type = !blob ? '' : blob.type && /^image\//.test(blob.type) ? blob.type : ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', bmp: 'image/bmp' })[(p.name || p.url || '').toLowerCase().split('.').pop().replace(/\?.*$/, '')] || 'image/png';
+      if (!small) small = await prepareCardImage(new File([blob], p.name || 'picture', { type }));
       const up = await api.uploadImage(small.blob);
       r = { url: up.url, path: up.path, w: small.w, h: small.h };
     } catch (e) {
@@ -8929,6 +8987,114 @@ async function viewBulk(deckId) {
     try { const st = await api.myStorage(); storageLeft = st && st.limit != null ? Math.max(0, st.limit - st.used) : null; } catch (e) { storageLeft = null; }
     drawPreview(res);
   }
+
+  // ---- (version 26) 👁 Preview, ✏ Edit and ✓ Looks right for each card, before anything is saved ----
+  let shownOrder = [];   // the cards in the order the list shows them (for ‹ Previous card / Next card ›)
+  const madeUrls = [];
+  onCleanup(() => madeUrls.forEach(u => URL.revokeObjectURL(u)));
+  const picType = name => ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', bmp: 'image/bmp' })[String(name || '').toLowerCase().split('.').pop().replace(/\?.*$/, '')] || 'image/png';
+  async function picView(p) {   // a picture that isn't uploaded yet, ready to show: { url, w, h }
+    if (!p) return null;
+    if (p.view) return p.view;
+    let url = null;
+    try {
+      if (p.url) url = p.url;
+      else {
+        let blob = p.file || await p.entry.blob();
+        if (!/^image\//.test(blob.type || '')) blob = new Blob([blob], { type: picType(p.name) });
+        url = URL.createObjectURL(blob); madeUrls.push(url);
+      }
+      const im = await loadImage(url);
+      p.view = { url, w: im.naturalWidth || null, h: im.naturalHeight || null };
+    } catch (e) { p.view = { url: p.url || null, w: null, h: null }; }
+    return p.view;
+  }
+  async function cardNote(c) {   // the card as the card maker and the preview see it
+    const both = !c.type || c.type === 'basic' || c.type === 'reversed';
+    const F = await picView(c.fp), Bk = both ? await picView(c.bp) : null;
+    const f = F && F.url ? F : null, b = Bk && Bk.url ? Bk : null;
+    return { id: null, deck_id: null, kind: c.type || 'basic', front: String(c.front || ''), back: String(c.back || ''), hint: String(c.hint || ''), tags: (c.tags || []).slice(),
+      image_url: f ? f.url : null, image_path: null, img_w: f ? f.w : null, img_h: f ? f.h : null,
+      back_image_url: b ? b.url : null, back_image_path: null, back_img_w: b ? b.w : null, back_img_h: b ? b.h : null,
+      occl: c.type === 'occlusion' ? { mode: c.mode === 'hide_one' ? 'hide_one' : 'hide_all', shapes: JSON.parse(JSON.stringify(shapesFromBoxes(c))) } : { mode: 'hide_all', shapes: [] } };
+  }
+  function applyEdit(c, n2, pend) {
+    const pic = (slot, oldP, url, w, hh) => {
+      const blob = pend[slot];
+      if (blob) {
+        const name = 'card-' + ((c.srcIdx || 0) + 1) + (slot === 'back' ? '-back' : '') + (/webp/.test(blob.type) ? '.webp' : /png/.test(blob.type) ? '.png' : '.jpg');
+        return { file: new File([blob], name, { type: blob.type || 'image/jpeg' }), name, ready: { blob, w, h: hh } };
+      }
+      return url ? oldP : null;
+    };
+    const both = n2.kind === 'basic' || n2.kind === 'reversed';
+    c.fp = pic('front', c.fp, n2.image_url, n2.img_w, n2.img_h);
+    c.bp = both ? pic('back', c.bp, n2.back_image_url, n2.back_img_w, n2.back_img_h) : null;
+    c.frontPic = c.fp ? (c.fp.name || c.frontPic || 'picture') : '';
+    c.backPic = c.bp ? (c.bp.name || c.backPic || 'picture') : '';
+    Object.assign(c, { type: n2.kind, front: n2.front, back: n2.back, hint: n2.hint, tags: n2.tags.slice(), picFixed: true, checked: true, pick: true, noSep: false, example: false });
+    if (n2.kind === 'occlusion') { c.shapes = n2.occl.shapes; c.mode = n2.occl.mode; }
+  }
+  function looksRight(c) {
+    if (c.type === 'occlusion' && !Array.isArray(c.shapes) && c.boxes) c.shapes = shapesFromBoxes(c);   // the boxes are fine where they are
+    c.checked = true; c.pick = true;
+  }
+  const backTo = (i, act) => setTimeout(() => { const b = out.querySelector('[data-row="' + i + '"] [data-act="' + act + '"]') || out.querySelector('[data-row="' + i + '"] [data-act="pv"]'); if (b) b.focus(); }, 0);
+  function cardPreview(i, keepKey) {
+    const P = pqDialog('Preview', true);
+    P.dlg.classList.add('bulk-pv');
+    let idx = i, side = 'front', at = 0, leaving = false;
+    P.onClose(why => { if (!leaving && why !== 'page') backTo(idx, 'pv'); });
+    const move = d => { const pos = shownOrder.indexOf(idx), nx = shownOrder[pos + d]; if (nx == null) return; idx = nx; side = 'front'; at = 0; draw(d < 0 ? 'prev' : 'next'); };
+    async function draw(keep) {
+      const c = parsed.cards[idx], pos = shownOrder.indexOf(idx);
+      const n = await cardNote(c);
+      if (!P.dlg.isConnected) return;
+      P.dlg.querySelector('h2').textContent = 'Card ' + (pos + 1) + ' of ' + shownOrder.length;
+      let qs = [];
+      if (!c.problems.length) { try { qs = noteCards(Object.assign({}, n, { id: 'preview' })); } catch (e) { qs = []; } }
+      if (at > qs.length - 1) at = Math.max(0, qs.length - 1);
+      const sc = qs[at];
+      const btn = (key, label, on, more) => h('button', Object.assign({ class: 'btn light sm', type: 'button', 'data-pv': key, onclick: on }, more || {}), label);
+      const kindName = { basic: 'Basic', reversed: 'Both ways', cloze: 'Blank', occlusion: 'Picture labels' }[c.type] || '?';
+      let face = null;
+      if (sc) { try { face = h('div', { class: 'fc-card' }, ...cardFace(sc, side, {}).filter(Boolean)); } catch (e) { face = null; } }
+      fill(P.body,
+        h('div', { class: 'row', style: { justifyContent: 'space-between' } },
+          h('span', { class: 'row', style: { gap: '6px' } }, h('span', { class: 'bulk-kind' }, kindName), c.checked ? h('span', { class: 'bulk-ok' }, '✓ Checked') : null, c.pick ? null : h('span', { class: 'small muted' }, 'not ticked')),
+          face ? h('b', { class: 'small', 'aria-live': 'polite' }, (qs.length > 1 ? 'Question ' + (at + 1) + ' of ' + qs.length + ' · ' : '') + (side === 'front' ? 'front' : 'back')) : null),
+        face || h('div', { class: 'note' }, c.problems.length ? 'This card can\'t be shown yet. Press ✏ Edit to fix it.' : 'There\'s nothing to show on this card yet.'),
+        c.limit ? h('div', { class: 'bulk-wait' }, '⏳ ' + c.limit) : null,
+        ...c.problems.map(x => h('div', { class: 'bulk-prob' }, '✕ ' + x)), ...c.warnings.map(x => h('div', { class: 'bulk-warn' }, '⚠ ' + x)),
+        face ? h('div', { class: 'row', style: { gap: '6px' } },
+          qs.length > 1 ? [btn('qprev', '‹ Previous question', () => { at--; side = 'front'; draw('qprev'); }, { disabled: at <= 0 }),
+            btn('qnext', 'Next question ›', () => { at++; side = 'front'; draw('qnext'); }, { disabled: at >= qs.length - 1 })] : null,
+          btn('flip', side === 'front' ? 'Show the back' : 'Show the front', () => { side = side === 'front' ? 'back' : 'front'; draw('flip'); })) : null,
+        h('div', { class: 'row', style: { gap: '6px' } },
+          h('button', { class: 'btn accent sm', type: 'button', 'data-pv': 'edit', onclick: () => { leaving = true; P.close(); cardEdit(idx, true); } }, '✏ Edit'),
+          c.ok && !c.checked ? h('button', { class: 'btn light sm', type: 'button', 'data-pv': 'ok', onclick: async () => {
+            looksRight(c); await recheck(); toast('Checked ☆');
+            if (shownOrder.indexOf(idx) < shownOrder.length - 1) move(1); else draw('ok');
+          } }, '✓ Looks right') : null),
+        h('div', { class: 'bulk-pvnav' }, btn('prev', '‹ Previous card', () => move(-1), { disabled: pos <= 0 }), btn('next', 'Next card ›', () => move(1), { disabled: pos >= shownOrder.length - 1 })));
+      const b = P.body.querySelector('[data-pv="' + keep + '"]:not([disabled])') || P.body.querySelector('[data-pv="next"]:not([disabled])') || P.body.querySelector('[data-pv]:not([disabled])');
+      if (b) b.focus();
+    }
+    draw(keepKey || 'next');
+  }
+  async function cardEdit(i, fromPreview) {
+    const c = parsed.cards[i], pos = shownOrder.indexOf(i);
+    const note = await cardNote(c);
+    const P = pqDialog('Edit card ' + (pos + 1) + ' of ' + shownOrder.length, 'x');
+    let saved = false;
+    P.onClose(why => { if (why === 'page' || saved) return; if (fromPreview) cardPreview(i, 'edit'); else backTo(i, 'edit'); });
+    P.body.append(h('div', { class: 'bulk-edit' }, noteForm({ local: true, note, onCancel: () => P.close(),
+      onDone: async (n2, pend) => {
+        saved = true; applyEdit(c, n2, pend); P.close();
+        await recheck(); toast('Card updated ☆');
+        if (fromPreview) cardPreview(i, 'edit'); else backTo(i, 'edit');
+      } })));
+  }
   const title = h('input', { class: 'inp', maxlength: '120', placeholder: 'Deck name' });
   const nameMsg = h('div', { class: 'bulk-namemsg', role: 'alert', hidden: true }, '↑ Give your deck a name first~');
   title.addEventListener('input', () => { if (title.value.trim()) { title.classList.remove('needed'); nameMsg.hidden = true; } });
@@ -8949,6 +9115,7 @@ async function viewBulk(deckId) {
     const missingPics = res.missing;
     const groups = new Map();
     cards.forEach((c, i) => { const k = (c.subdeck || []).join(' › ') || (B ? into.title : (title.value || 'Main deck')); if (!groups.has(k)) groups.set(k, []); groups.get(k).push([c, i]); });
+    shownOrder = [...groups.values()].flatMap(list => list.slice(0, 600).map(([c, i]) => i));
     const saveBtn = h('button', { class: 'btn accent big', type: 'button', disabled: !picked.length || tooBig }, B ? 'Add ' + plural(picked.length, 'card') : 'Make my deck (' + plural(picked.length, 'card') + ')');
     const prog = h('div', { class: 'small', 'aria-live': 'polite' });
     saveBtn.addEventListener('click', async () => {
@@ -8998,10 +9165,15 @@ async function viewBulk(deckId) {
           const thumb = p => p && p.file ? h('img', { class: 'bulk-thumb', alt: '', src: (p.thumb = p.thumb || URL.createObjectURL(p.file)) }) : p ? h('span', { class: 'bulk-pic' }, '🖼') : null;
           const side = (txt, p, ref) => h('span', { class: 'bulk-side' }, thumb(p), txt ? String(txt).replace(CLOZE_RE, (m, n, a) => '[' + a + ']').slice(0, 140) : ref ? h('i', null, p ? 'picture' : 'picture missing') : h('i', { class: 'muted' }, '(empty)'));
           const kindName = { basic: 'Basic', reversed: 'Both ways', cloze: 'Blank', occlusion: 'Picture labels' }[c.type] || '?';
-          return h('li', { class: (c.limit ? 'wait ' : c.ok ? '' : 'bad ') + (c.pick ? 'on' : '') }, cb,
-            h('div', { class: 'bulk-body' }, h('div', { class: 'bulk-line' }, h('span', { class: 'bulk-kind' }, kindName), side(c.front, c.fp, c.frontPic),
+          return h('li', { class: (c.limit ? 'wait ' : c.ok ? '' : 'bad ') + (c.pick ? 'on' : ''), 'data-row': String(i) }, cb,
+            h('div', { class: 'bulk-body' }, h('div', { class: 'bulk-line' }, h('span', { class: 'bulk-kind' }, kindName), c.checked ? h('span', { class: 'bulk-ok' }, '✓ Checked') : null, side(c.front, c.fp, c.frontPic),
               c.type === 'occlusion' ? h('span', { class: 'bulk-side' }, '→ ' + (c.shapes || c.boxes || []).map(b => (b && (b.answer || b.label)) || b).filter(x => typeof x === 'string').slice(0, 6).join(', ')) : c.type === 'cloze' ? (c.back ? h('span', { class: 'bulk-side muted' }, c.back.slice(0, 80)) : null) : [h('span', { class: 'bulk-arrow' }, '→'), side(c.back, c.bp, c.backPic)]),
-              c.limit ? h('div', { class: 'bulk-wait' }, '⏳ ' + c.limit) : null, ...c.problems.map(x => h('div', { class: 'bulk-prob' }, '✕ ' + x)), ...c.warnings.map(x => h('div', { class: 'bulk-warn' }, '⚠ ' + x))));
+              c.limit ? h('div', { class: 'bulk-wait' }, '⏳ ' + c.limit) : null, ...c.problems.map(x => h('div', { class: 'bulk-prob' }, '✕ ' + x)), ...c.warnings.map(x => h('div', { class: 'bulk-warn' }, '⚠ ' + x)),
+              h('div', { class: 'bulk-acts' },
+                h('button', { class: 'btn light sm', type: 'button', 'data-act': 'pv', 'aria-label': 'Preview card ' + (i + 1), onclick: () => cardPreview(i) }, '👁 Preview'),
+                h('button', { class: 'btn light sm', type: 'button', 'data-act': 'edit', 'aria-label': 'Edit card ' + (i + 1), onclick: () => cardEdit(i, false) }, '✏ Edit'),
+                c.ok && !c.checked && c.warnings.length ? h('button', { class: 'btn light sm', type: 'button', 'data-act': 'ok', 'aria-label': 'Card ' + (i + 1) + ' looks right',
+                  onclick: async () => { looksRight(c); await recheck(); toast('Checked ☆'); backTo(i, 'pv'); } }, '✓ Looks right') : null)));
         })))),
       h('div', { class: 'row' }, saveBtn, prog)));
   }
@@ -11405,7 +11577,7 @@ async function boot() {
       h('div', null, h('b', { style: { color: 'var(--pink3)' } }, SITE_NAME),
         h('span', { class: 'footblurb', hidden: true }, ' ♡ free click-the-picture quizzes with Hikari-chan, and flashcards with Kenji-kun.', h('br'), 'Games imported from PurposeGames are credited to their original creators. '),
         h('span', { class: 'footdot' }, ' · '), h('a', { href: '#/privacy' }, 'Privacy'),
-      h('div', { class: 'small', style: { opacity: .7, marginTop: '4px' } }, 'Version ' + SITE_VERSION + (GOOGLE ? ' · Google sign-in on' : ' · Google sign-in off')))));
+      h('div', { class: 'small', style: { opacity: .7, marginTop: '4px' } }, 'Version ' + SITE_VERSION + (SITE_UPDATE ? ' (update ' + SITE_UPDATE + ')' : '') + (GOOGLE ? ' · Google sign-in on' : ' · Google sign-in off')))));
   renderFooterArt();
 
   const deco = document.getElementById('deco');
