@@ -152,7 +152,7 @@ h2{font-size:1.3rem;margin:0 0 12px;font-weight:600}
 .pqdlg.wide{width:min(680px,calc(100vw - 24px))}
 .pqdlg.xwide{width:min(900px,calc(100vw - 24px))}
 .pqdlg .bulk-edit > form.card{box-shadow:none;border:0;padding:0;background:none;margin:0}
-.pqdlg .oczoom{max-width:min(100%,calc(64dvh * var(--ar,1.5)));margin:0 auto}
+.pqdlg .ocwrap .oczoom{max-width:min(100%,calc(64dvh * var(--ar,1.5)));margin:0 auto}
 .dlg-toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
 .bulk-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
 .bulk-acts .btn{min-height:34px;padding:4px 11px;font-size:.84rem}
@@ -387,6 +387,35 @@ textarea.inp{resize:vertical;min-height:76px}
 .edfs-bar{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:2px solid var(--lav2);border-radius:14px;padding:8px 10px;min-height:52px}
 .edfs-bar .inp{flex:1 1 180px;min-width:0}
 .edfs-n{font-family:var(--head);color:var(--lav3)}
+.oc-selbar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;background:#fff;border:2px solid var(--lav2);border-radius:14px;padding:0 10px;height:54px;box-sizing:border-box;position:sticky;bottom:10px;z-index:4;box-shadow:0 4px 14px rgba(110,79,214,.14)}
+.pqdlg .oc-selbar{bottom:0}
+.oc-work{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.ocwrap.side .oc-work{grid-template-columns:minmax(0,2fr) minmax(250px,1fr);align-items:start}
+.ocwrap.side .oc-side{position:sticky;top:calc(var(--topbar-h,62px) + 10px);max-height:calc(100dvh - var(--topbar-h,62px) - 24px);overflow:auto;padding:2px 4px 2px 0}
+.pqdlg .ocwrap.side .oc-side{top:0;max-height:calc(100dvh - 150px)}
+.oc-sidehead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.oc-sidehead:empty{display:none}
+.oc-piccol{min-width:0}
+.oc-listbtn{margin-left:auto}
+.oc-note{display:flex;align-items:center;gap:8px;justify-content:space-between;background:var(--lav1,#f3efff);border:1.5px dashed var(--lav2);border-radius:12px;padding:6px 10px;font-size:.88rem}
+@media (min-width:700px){.ocwrap .oczoom{max-width:min(100%,max(300px,calc((100dvh - var(--topbar-h,62px) - 230px) * var(--ar,1.5))));margin-left:auto;margin-right:auto}}
+.oc-selbar .inp{flex:1 1 120px;min-width:0;padding-top:7px;padding-bottom:7px}
+.oc-selbar > *{flex:none}
+.oc-selbar > .small{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc-selbar .btn{white-space:nowrap}
+@media (max-width:520px){.oc-selbar .oc-wide{display:none}}
+.bin-head{display:flex;gap:10px 26px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+.bin-head > .stack{flex:1 1 360px;max-width:640px}
+.bin-art{flex:none;width:230px;max-width:60vw;height:auto;display:block}
+.bin-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+.bin-item{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;padding:14px 16px}
+.bin-item.done{border-color:var(--mint2,#a8ecd8)}
+.bin-ico{font-size:1.7rem;flex:none}
+.bin-main{flex:1 1 220px;min-width:0;display:grid;gap:3px}
+.bin-main b{overflow-wrap:anywhere}
+.bin-soon{color:var(--coral3);font-weight:700}
+.bin-acts{gap:8px;flex:none}
+.oc-selq{font:700 .82rem/1 var(--head);color:#fff;background:var(--lav3);border-radius:999px;padding:5px 9px;flex:none}
 .edfs .oc-tools{flex-wrap:wrap}
 .edfs #toasts,.fc-study.fs #toasts{top:64px;bottom:auto}   /* messages at the top in fullscreen, away from the buttons */
 .stagewrap>.zstage{align-self:start}
@@ -720,8 +749,8 @@ body.fsopen{overflow:hidden}
 .oc-shapes{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto}
 .oc-shapes li{display:flex;gap:7px;align-items:center;padding:4px;border-radius:12px}
 .oc-shapes li.sel{background:var(--pink1)}
-.oc-shapes .n{width:26px;height:26px;flex:none;border-radius:8px;display:grid;place-items:center;font-family:var(--head);font-weight:600;font-size:.8rem;color:#fff;background:var(--lav)}
-.oc-shapes li.sel .n{background:var(--pink)}
+.oc-shapes .n{width:26px;height:26px;flex:none;border-radius:8px;display:grid;place-items:center;font-family:var(--head);font-weight:600;font-size:.8rem;color:#fff;background:var(--lav3)}
+.oc-shapes li.sel .n{background:var(--pink3)}
 .oc-shapes .g{font-family:var(--head);font-weight:700;font-size:.72rem;color:var(--sun3);background:var(--sun1);border-radius:999px;padding:0 7px;box-shadow:inset 0 0 0 1.5px var(--sun2);white-space:nowrap}
 .oc-shapes .inp{padding:6px 10px;min-height:38px}
 .oc-shapes input[type=checkbox]{width:18px;height:18px;accent-color:var(--pink3);flex:none}
@@ -1682,7 +1711,7 @@ function dueAlarmArt(w) {
 const AD = { SKIN: '#e8b892', SKIN_SH: '#c99470', LINE: '#3b2632', HAIR1: '#3d3239', HAIR2: '#151018', HAIR_SH: '#0c090f',
   SCRUB: '#7b2140', SCRUB_SH: '#58162e', HAT: '#ffd23f', HAT_SH: '#e3a21a' };
 let adCount = 0;
-function adrianHead(u) {
+function adrianHead(u, mood) {   // mood 'whistle' (version 26, the recycle bin): eyes closed, whistling, headphones on
   const H = `url(#adhair${u})`;
   const defs = `<defs><linearGradient id="adhair${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${AD.HAIR1}"/><stop offset="1" stop-color="${AD.HAIR2}"/></linearGradient></defs>`;
   // shoulder-length, wavy, a bit messy
@@ -1719,6 +1748,17 @@ function adrianHead(u) {
     `<path d="M124,54 c-3,-4 -9,-1 -6,4 l6,6 l6,-6 c3,-5 -3,-8 -6,-4Z" fill="#ff86b6" stroke="#d14b85" stroke-width="1.2"/>` +
     `</g>`;
   const extra = hkStar(22, 52, 7, '#ffd166') + hkStar(180, 40, 6, '#ff9bb8') + hkStar(186, 74, 4, '#ffd166');
+  if (mood === 'whistle') {
+    // closed, smiling eyes (∩ with a little crease) and lips pursed in a "3", pointing toward the music notes
+    const calmEyes = `<path d="M67,121 Q78,110 89,121" fill="none" stroke="${AD.LINE}" stroke-width="4.2" stroke-linecap="round"/><path d="M111,121 Q122,110 133,121" fill="none" stroke="${AD.LINE}" stroke-width="4.2" stroke-linecap="round"/>` +
+      `<path d="M66,122 l-4,2.5 M134,122 l4,2.5" stroke="${AD.LINE}" stroke-width="2.2" stroke-linecap="round"/>`;
+    const whistle = `<path d="M103,139 C111,137.5 112.5,144.5 105.5,146 C112.5,147 111.5,154 103,152.5" fill="#f4a3b4" fill-opacity=".55" stroke="${AD.LINE}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const phones = `<path d="M42,108 C34,30 166,30 158,108" fill="none" stroke="#7d6bd6" stroke-width="7" stroke-linecap="round" transform="rotate(-8 100 66)"/>` +
+      `<path d="M42,108 C34,30 166,30 158,108" fill="none" stroke="#a99bff" stroke-width="3" stroke-linecap="round" transform="rotate(-8 100 66)"/>` +
+      `<rect x="30" y="98" width="22" height="36" rx="10" fill="#ff86b6" stroke="#d14b85" stroke-width="2.4"/><rect x="148" y="94" width="22" height="36" rx="10" fill="#ff86b6" stroke="#d14b85" stroke-width="2.4"/>` +
+      `<path d="M36,106 L36,126 M164,102 L164,122" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>`;
+    return { defs, back, face: face + brows + calmEyes + blush + whistle + stubble + bangs + hat + phones };
+  }
   return { defs, back, face: face + brows + eyes + blush + mouth + stubble + bangs + hat + extra };
 }
 // burgundy scrubs over a white tee, a silver ball chain, scrub pants and sneakers (arms are drawn by the hug)
@@ -1805,6 +1845,31 @@ function testBannerSVG(width) {
     hand(hFar, -1) + hand(kFar, 1) +
     `<g transform="translate(${AX} 0)">${ap.face}</g>` + hearts + `</svg>`;
 }
+// (version 26) the recycle bin: Adrian-chan sweeping, eyes closed, headphones on, whistling along (music notes float up)
+function adrianSweepSVG(width) {
+  const ua = 'ad' + (adCount++), ap = adrianHead(ua, 'whistle');
+  // the broom: handle from over his right shoulder down to the bristles by his left foot
+  const broom = `<path d="M178,150 L38,292" stroke="#a5703f" stroke-width="7" stroke-linecap="round"/><path d="M178,150 L38,292" stroke="#c98d53" stroke-width="3" stroke-linecap="round"/>` +
+    `<g transform="translate(34 296) rotate(45)"><path d="M-14,-6 L14,-6 L22,30 L-22,30 Z" fill="#f1c24b" stroke="#c9952a" stroke-width="2" stroke-linejoin="round"/>` +
+    `<path d="M-15,4 L15,4" stroke="#d14b85" stroke-width="3.5"/><path d="M-14,14 L-17,30 M-7,14 L-8,30 M0,14 L0,30 M7,14 L8,30 M14,14 L17,30" stroke="#c9952a" stroke-width="1.6" stroke-linecap="round"/></g>`;
+  // arms holding the handle (sleeves, then forearms and hands)
+  const arm = (sx, sy, hx, hy) => `<path d="M${sx},${sy} Q${(sx + hx) / 2 + 4},${Math.max(sy, hy) + 4} ${hx},${hy}" fill="none" stroke="${AD.SCRUB_SH}" stroke-width="19" stroke-linecap="round"/>` +
+    `<path d="M${sx},${sy} Q${(sx + hx) / 2 + 4},${Math.max(sy, hy) + 4} ${hx},${hy}" fill="none" stroke="${AD.SCRUB}" stroke-width="15.5" stroke-linecap="round"/>` +
+    `<circle cx="${hx}" cy="${hy}" r="9.5" fill="${AD.SKIN}" stroke="${AD.SKIN_SH}" stroke-width="1.6"/>`;
+  const arms = arm(144, 199, 138, 192) + arm(58, 200, 101, 229);
+  // dust, a crumpled paper ball, sparkles, and music notes
+  const dust = `<g fill="#e8e2f0" stroke="#cfc5de" stroke-width="1.5"><circle cx="12" cy="300" r="9"/><circle cx="-2" cy="304" r="6"/><circle cx="24" cy="306" r="6"/><circle cx="4" cy="292" r="5"/></g>` +
+    `<path d="M-14,286 c4,-6 12,-6 16,-1 c5,-3 11,1 9,7 c-4,5 -13,5 -17,1 c-5,2 -10,-3 -8,-7Z" fill="#fff" stroke="#b9b0c8" stroke-width="1.6"/>` +
+    hkStar(-6, 270, 6, '#ffd166') + hkStar(30, 276, 4.5, '#ff9bb8') + hkStar(54, 300, 4, '#a8ecd8');
+  const note = (x, y, r, c) => `<g transform="translate(${x} ${y}) rotate(${r})"><ellipse cx="0" cy="0" rx="6.5" ry="5" fill="${c}" transform="rotate(-20)"/><path d="M5.5,-2 L5.5,-24 Q12,-20 15,-14" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/></g>`;
+  const notes = note(184, 122, 8, '#7d6bd6') + note(206, 94, -6, '#ff86b6') + note(228, 68, 10, '#4fb6a0') +
+    `<g transform="translate(240 38)"><ellipse cx="0" cy="0" rx="5.5" ry="4.2" fill="#ffb347" transform="rotate(-20)"/><ellipse cx="14" cy="-4" rx="5.5" ry="4.2" fill="#ffb347" transform="rotate(-20)"/>` +
+    `<path d="M4.5,-1.5 L4.5,-20 L18.5,-24 L18.5,-5.5" fill="none" stroke="#ffb347" stroke-width="3" stroke-linejoin="round"/></g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-28 0 296 322" width="${width}" role="img" aria-label="Adrian-chan sweeping, eyes closed, wearing headphones and whistling">` +
+    ap.defs +
+    `<ellipse cx="100" cy="312" rx="64" ry="7" fill="#000" opacity=".08"/>` + dust +
+    `<g transform="rotate(-3 100 312)">${ap.back}${adrianBody()}${broom}${arms}${ap.face}</g>` + notes + `</svg>`;
+}
 function seasonNow(d) {
   try { const o = localStorage.getItem('pinquiz-season'); if (o) return o; } catch (x) {}
   const m = (d || new Date()).getMonth();
@@ -1852,7 +1917,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '5';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '8';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -2012,7 +2077,7 @@ function errText(e) {
   if (/duplicate key|profiles_username_lower|already taken/i.test(m)) return 'That name is already taken. Please pick another.';
   if (/profiles_username_format/i.test(m)) return 'Names can only use letters, numbers, - and _ (3 to 24 characters).';
   // flashcards (version 26)
-  if (/(decks|deck_cards|deck_reports|collection_decks|study_\w+)/.test(m) && /schema cache|does not exist|Could not find/i.test(m)) return NEED_SQL;
+  if (/(decks|deck_cards|deck_reports|collection_decks|study_\w+|is_private|is_unlisted|bin_\w+)/.test(m) && /schema cache|does not exist|Could not find/i.test(m)) return NEED_SQL;
   if (/deck_reports_deck_id_reporter_id_key/i.test(m)) return 'You already reported this deck. Thank you! ♡';
   return m;
 }
@@ -2024,6 +2089,7 @@ function normCollection(r) {
   let games = r.games;
   if (typeof games === 'string') { try { games = JSON.parse(games); } catch (e) { games = []; } }
   return { id: r.id, title: r.title || 'Untitled collection', description: r.description || '', is_public: r.is_public !== false,
+    is_unlisted: r.is_public === false && !!r.is_unlisted,   // (version 26) not public and not unlisted = private
     owner_id: r.owner_id, owner_name: r.owner_name || 'unknown', games: (games || []).map(normGame).filter(Boolean) };
 }
 function normGame(r) {
@@ -2036,13 +2102,18 @@ function normGame(r) {
     title: r.title || 'Untitled', description: r.description || '', category: r.category || 'Other',
     image_url: r.image_url || '', image_path: r.image_path || null,
     img_w: r.img_w || 700, img_h: r.img_h || 550,
-    pins: Array.isArray(pins) ? pins : [], is_public: r.is_public !== false, plays: r.plays || 0,
+    pins: Array.isArray(pins) ? pins : [], is_public: r.is_public !== false && !r.is_private, plays: r.plays || 0,
+    is_private: !!r.is_private, had_private: !!r.is_private,   // (version 26) private: only its creator can open it
     chances: chanceInfo(r.chances).v, group_same: !!r.group_same,
     credit_name: r.credit_name || null, credit_url: r.credit_url || null,
     source_url: r.source_url || null, source_site: r.source_site || null,
     credit_locked: !!r.credit_locked, created_at: r.created_at, updated_at: r.updated_at
   };
 }
+// (version 26) a game's or collection's visibility as one word
+const gameVis = g => g.is_private ? 'private' : g.is_public !== false ? 'public' : 'unlisted';
+const colVis = c => c.is_public !== false ? 'public' : c.is_unlisted ? 'unlisted' : 'private';
+const VIS_TAG = { unlisted: 'Unlisted', private: 'Private' };
 function gameFields(g, includeLock) {
   const o = {
     title: g.title.trim().slice(0, 120), description: (g.description || '').trim().slice(0, 1000),
@@ -2054,6 +2125,8 @@ function gameFields(g, includeLock) {
     source_url: g.source_url || null, source_site: g.source_site || null
   };
   if (includeLock) o.credit_locked = !!g.credit_locked;
+  // (version 26) sent only when it's private (or was), so the site still works on a database from before Private existed
+  if (g.is_private || g.had_private) { o.is_private = !!g.is_private; if (g.is_private) o.is_public = false; }
   return o;
 }
 async function dataUrlToBlob(u) { const r = await fetch(u); return r.blob(); }
@@ -2222,7 +2295,10 @@ function makeSupabaseBackend() {
     },
     async deleteGame(g) {
       need();
-      const { error } = await sb.from('games').delete().eq('id', g.id);
+      const r = await sb.rpc('bin_game', { gid: g.id });   // (version 26) into the recycle bin
+      if (!r.error) return { binned: true };
+      if (!missingFn(r.error)) throw r.error;
+      const { error } = await sb.from('games').delete().eq('id', g.id);   // a database from before the bin
       if (error) throw error;
       if (g.image_path) await this.removeImage(g.image_path).catch(() => {});
     },
@@ -2390,12 +2466,16 @@ function makeSupabaseBackend() {
     async saveCollection(c) {
       need();
       const f = { title: c.title, description: c.description || '', is_public: c.is_public !== false };
+      if (c.is_unlisted || c.had_unlisted) f.is_unlisted = !!c.is_unlisted && c.is_public === false;   // (version 26) only when it matters, for older databases
       const q = c.id ? sb.from('collections').update(f).eq('id', c.id) : sb.from('collections').insert(f);
       const { data, error } = await q.select().single();
       if (error) throw error; return data;
     },
     async deleteCollection(id) {
       need();
+      const r = await sb.rpc('bin_collection', { cid: id });   // (version 26) your own go to the recycle bin; a moderator's removal doesn't
+      if (!r.error) return { binned: true };
+      if (!missingFn(r.error) && !(this.me() && this.me().isMod)) throw r.error;
       const { data, error } = await sb.from('collections').delete().eq('id', id).select('id');
       if (error) throw error;
       if (!data || !data.length) throw new Error('That collection could not be deleted.');
@@ -2444,11 +2524,21 @@ function makeSupabaseBackend() {
     },
     async deleteDeck(id, paths) {
       need();
+      const r = await sb.rpc('bin_deck', { did: id });   // (version 26) into the recycle bin
+      if (!r.error) return { binned: true };
+      if (!missingFn(r.error)) throw r.error;
       const { data, error } = await sb.from('decks').delete().eq('id', id).select('id');
       if (error) throw error;
       if (!data || !data.length) throw new Error('That deck could not be deleted.');
       await this.removeUnused(paths);
     },
+    // ---- (version 26) the recycle bin ----
+    async binList() { need(); const r = await this.rpcF('bin_list'); return Array.isArray(r) ? r : []; },
+    async binRestore(id) { need(); return this.rpcF('bin_restore', { bid: id }); },
+    async binGone(gone) { if (gone && gone.length) { try { await sb.storage.from('game-images').remove(gone); } catch (e) {} } },
+    async binDelete(id) { need(); await this.binGone(await this.rpcF('bin_delete', { bid: id })); },
+    async binEmpty() { need(); await this.binGone(await this.rpcF('bin_empty')); },
+    async binPurge() { if (!user) return; try { await this.binGone(await this.rpcF('bin_purge')); } catch (e) {} },
     async removeUnused(paths) {
       paths = [...new Set((paths || []).filter(Boolean))];
       if (!paths.length) return;
@@ -2583,11 +2673,11 @@ function makeDemoBackend() {
   function colGamesOf(c) {
     return db.colGames.filter(x => x.collection_id === c.id).sort((a, b) => a.position - b.position)
       .map(x => db.games.find(g => g.id === x.game_id))
-      .filter(g => g && (db.me || (g.is_public && !isBanned(g.owner_id))));
+      .filter(g => g && (!g.is_private || g.owner_id === db.me) && (db.me || (g.is_public && !isBanned(g.owner_id))));
   }
   function colSummary(c, gid) {
     const games = colGamesOf(c);
-    return { id: c.id, title: c.title, is_public: c.is_public, updated_at: c.updated_at, owner_name: ownerName(c.owner_id), game_count: games.length,
+    return { id: c.id, title: c.title, is_public: c.is_public, is_unlisted: !!c.is_unlisted, updated_at: c.updated_at, owner_name: ownerName(c.owner_id), game_count: games.length,
       cover: games[0] ? games[0].image_url : null, has_game: gid ? db.colGames.some(x => x.collection_id === c.id && x.game_id === gid) : false };
   }
   function myCol(cid) {
@@ -2616,6 +2706,18 @@ function makeDemoBackend() {
   if (!db.climits || typeof db.climits !== 'object') db.climits = {};   // player id → { cards: n | null, decks: n | null } (no key = the default)
   // a player's card or deck limit (null = no limit); in the demo everyone is a moderator, so it's "no limit" unless set
   const contentLimit = (u, k) => { const c = db.climits[u] || {}; return c.hasOwnProperty(k) ? c[k] : null; };
+  // ---- (version 26) the recycle bin: what a delete took away is kept, so it can all be put back ----
+  if (!Array.isArray(db.bin)) db.bin = [];
+  const BIN_KEYS = ['games', 'scores', 'reports', 'collections', 'colGames', 'decks', 'notes', 'slog', 'deckReports', 'colDecks', 'starPicks'];
+  function binTake(kind, item, info, del) {
+    const before = {}; BIN_KEYS.forEach(k => { if (Array.isArray(db[k])) before[k] = db[k].slice(); });
+    const progBefore = {}; Object.keys(db.prog || {}).forEach(u => { progBefore[u] = Object.assign({}, db.prog[u]); });
+    del();
+    const gone = {}; Object.keys(before).forEach(k => { const now = new Set(db[k] || []); const g = before[k].filter(x => !now.has(x)); if (g.length) gone[k] = g; });
+    const prog = []; Object.keys(progBefore).forEach(u => Object.keys(progBefore[u]).forEach(k => { if (!db.prog[u] || !(k in db.prog[u])) prog.push([u, k, progBefore[u][k]]); }));
+    db.bin.unshift({ id: uid(), owner_id: db.me, kind, item_id: item.id, title: item.title, info, deleted_at: new Date().toISOString(), gone, prog });
+  }
+  const binDaysLeft = b => Math.max(0, Math.ceil((Date.parse(b.deleted_at) + 30 * 864e5 - Date.now()) / 864e5));
   // remove anything that belonged to something deleted (like the database's "on delete cascade")
   function fcTidy() {
     const users = new Set(db.users.map(u => u.id));
@@ -2779,7 +2881,7 @@ function makeDemoBackend() {
       list.sort(sort === 'new' ? (a, b) => (b.created_at > a.created_at ? 1 : -1) : (a, b) => b.plays - a.plays || (b.created_at > a.created_at ? 1 : -1));
       return list.slice(offset, offset + limit).map(full);
     },
-    async getGame(id) { const g = db.games.find(x => x.id === id); return g && (!isBanned(g.owner_id) || g.owner_id === db.me || this.me()) ? full(g) : null; },
+    async getGame(id) { const g = db.games.find(x => x.id === id); return g && (!g.is_private || g.owner_id === db.me) && (!isBanned(g.owner_id) || g.owner_id === db.me || this.me()) ? full(g) : null; },
     async myGames() { need(); return db.games.filter(g => g.owner_id === db.me).sort((a, b) => (b.updated_at > a.updated_at ? 1 : -1)).map(full); },
     async saveGame(g) {
       need(); notBanned();
@@ -2796,7 +2898,10 @@ function makeDemoBackend() {
     },
     async deleteGame(g) {
       need(); const cur = db.games.find(x => x.id === g.id); if (!cur || cur.owner_id !== db.me) return;
-      db.games = db.games.filter(x => x.id !== g.id); db.scores = db.scores.filter(s => s.game_id !== g.id); db.reports = db.reports.filter(r => r.game_id !== g.id); tidyCollections(); fcTidy(); save();
+      binTake('game', cur, { dots: (cur.pins || []).length, image_url: cur.image_url, is_public: cur.is_public, is_private: !!cur.is_private }, () => {
+        db.games = db.games.filter(x => x.id !== g.id); db.scores = db.scores.filter(s => s.game_id !== g.id); db.reports = db.reports.filter(r => r.game_id !== g.id); tidyCollections(); fcTidy();
+      });
+      save(); return { binned: true };
     },
     async uploadImage(blob) { need(); const st = await this.myStorage(); if (st && st.limit != null && st.used + blob.size > st.limit) throw new Error(storageFullMsg(st)); return { url: await blobToDataUrl(blob), path: null }; },
     async removeImage() {},
@@ -2980,6 +3085,7 @@ function makeDemoBackend() {
     async getCollection(id) {
       const c = db.collections.find(x => x.id === id);
       if (!c || !((c.is_public && !isBanned(c.owner_id)) || db.me)) return null;
+      if (!c.is_public && !c.is_unlisted && c.owner_id !== db.me) return null;   // (version 26) private: only its owner
       return normCollection(Object.assign({}, c, { owner_name: ownerName(c.owner_id), games: colGamesOf(c).map(g => Object.assign({}, g, { owner_name: ownerName(g.owner_id) })) }));
     },
     async userCollections(uid) {
@@ -2991,7 +3097,7 @@ function makeDemoBackend() {
       need();
       const title = (c.title || '').trim(), now = new Date().toISOString();
       if (!title || title.length > 80) throw new Error('Please give your collection a name (up to 80 characters).');
-      const f = { title, description: (c.description || '').slice(0, 500), is_public: c.is_public !== false, updated_at: now };
+      const f = { title, description: (c.description || '').slice(0, 500), is_public: c.is_public !== false, is_unlisted: c.is_public === false && !!c.is_unlisted, updated_at: now };
       if (c.id) { const cur = myCol(c.id); Object.assign(cur, f); save(); return cur; }
       { const lim = contentLimit(db.me, 'collections'); if (lim != null && db.collections.filter(x => x.owner_id === db.me).length >= lim) throw new Error('You can have up to ' + lim.toLocaleString('en-US') + ' collections.'); }
       const row = Object.assign({ id: uid(), owner_id: db.me, created_at: now }, f); db.collections.push(row); save(); return row;
@@ -2999,7 +3105,10 @@ function makeDemoBackend() {
     async deleteCollection(id) {
       need(); const c = db.collections.find(x => x.id === id);
       if (!c || (c.owner_id !== db.me && !this.me().isMod)) throw new Error('That collection could not be deleted.');
-      db.collections = db.collections.filter(x => x.id !== id); tidyCollections(); save();
+      const drop = () => { db.collections = db.collections.filter(x => x.id !== id); tidyCollections(); fcTidy(); };
+      if (c.owner_id !== db.me) { drop(); save(); return; }   // a moderator's removal skips the bin
+      binTake('collection', c, { games: db.colGames.filter(x => x.collection_id === id).length, decks: db.colDecks.filter(x => x.collection_id === id).length, is_public: c.is_public, is_unlisted: !!c.is_unlisted }, drop);
+      save(); return { binned: true };
     },
     async addToCollection(cid, gid) {
       const c = myCol(cid);
@@ -3083,9 +3192,31 @@ function makeDemoBackend() {
       if (!d || d.owner_id !== db.me) throw new Error('That deck could not be deleted.');
       const gone = new Set([id]); let grew = true;
       while (grew) { grew = false; db.decks.forEach(x => { if (x.parent_id && gone.has(x.parent_id) && !gone.has(x.id)) { gone.add(x.id); grew = true; } }); }
-      db.decks = db.decks.filter(x => !gone.has(x.id)); fcTidy(); save();
+      const par = d.parent_id ? db.decks.find(x => x.id === d.parent_id) : null, cards = db.notes.filter(n => gone.has(n.deck_id));
+      binTake('deck', d, { cards: cards.length, subdecks: gone.size - 1, visibility: d.visibility, parent_id: d.parent_id || null, parent_title: par ? par.title : null,
+        cover: (cards.find(n => n.image_url) || {}).image_url || null }, () => { db.decks = db.decks.filter(x => !gone.has(x.id)); fcTidy(); });
+      save(); return { binned: true };
     },
     async removeUnused() {},
+    // ---- (version 26) the recycle bin ----
+    async binList() {
+      need(); await this.binPurge();
+      return db.bin.filter(b => b.owner_id === db.me).map(b => ({ id: b.id, kind: b.kind, item_id: b.item_id, title: b.title, info: b.info, deleted_at: b.deleted_at, days_left: binDaysLeft(b) }));
+    },
+    async binRestore(id) {
+      need(); notBanned();
+      const b = db.bin.find(x => x.id === id && x.owner_id === db.me);
+      if (!b) throw new Error('That isn\'t in your recycle bin any more.');
+      if (b.kind === 'deck' && b.info.parent_id && !db.decks.some(x => x.id === b.info.parent_id))
+        throw new Error('Its main deck "' + (b.info.parent_title || '') + '" isn\'t here any more. If it\'s in the recycle bin, restore that first.');
+      Object.keys(b.gone).forEach(k => { db[k] = (db[k] || []).concat(b.gone[k].filter(x => !db[k] || !db[k].includes(x))); });
+      (b.prog || []).forEach(([u, k, v]) => { if (db.users.some(x => x.id === u)) { db.prog[u] = db.prog[u] || {}; db.prog[u][k] = v; } });
+      db.bin = db.bin.filter(x => x !== b); tidyCollections(); fcTidy(); save();
+      return { kind: b.kind, id: b.item_id, title: b.title, parent_id: b.info.parent_id || null };
+    },
+    async binDelete(id) { need(); db.bin = db.bin.filter(x => !(x.id === id && x.owner_id === db.me)); save(); },
+    async binEmpty() { need(); db.bin = db.bin.filter(x => x.owner_id !== db.me); save(); },
+    async binPurge() { if (!db.me) return; const n = db.bin.length; db.bin = db.bin.filter(x => x.owner_id !== db.me || binDaysLeft(x) > 0); if (db.bin.length !== n) save(); },
     async saveNote(n) {
       need(); notBanned();
       const d = db.decks.find(x => x.id === n.deck_id);
@@ -3723,7 +3854,7 @@ async function render() {
   const v = parts[0] || '';
   currentView = v;
   setMascot(CAFE_VIEWS.has(v) && !locked() ? 'kenji' : 'hikari');
-  renderHeader({ collection: 'collections', newdeck: 'create', editdeck: 'mine', tutorial: parts[1] === 'create' ? 'create' : 'study', deck: parts[2] === 'study' ? 'study' : '', quizcards: 'study' }[v] ?? v);
+  renderHeader({ collection: 'collections', newdeck: 'create', editdeck: 'mine', bin: 'mine', tutorial: parts[1] === 'create' ? 'create' : 'study', deck: parts[2] === 'study' ? 'study' : '', quizcards: 'study' }[v] ?? v);
   document.title = MASCOT === 'kenji' ? CAFE_NAME + ' · ' + SITE_NAME : SITE_NAME;
   app.replaceChildren();
   window.scrollTo(0, 0);
@@ -3740,6 +3871,7 @@ async function render() {
       case 'create': await viewEditor(null); break;
       case 'edit': await viewEditor(parts[1]); break;
       case 'mine': await viewMine(); break;
+      case 'bin': await viewBin(); break;
       case 'import': await viewImport(params); break;
       case 'login': viewLogin(params); break;
       case 'signup': viewSignup(params); break;
@@ -6255,7 +6387,7 @@ async function deckCollectionPanel(area, deck) {
       } catch (e) { cb.checked = !cb.checked; toast(errText(e), true); }
       cb.disabled = false;
     });
-    return h('label', null, cb, h('span', null, c.title), c.is_public ? null : h('span', { class: 'tag' }, 'Private'));
+    return h('label', null, cb, h('span', null, c.title), VIS_TAG[colVis(c)] ? h('span', { class: 'tag' }, VIS_TAG[colVis(c)]) : null);
   }));
   const name = h('input', { class: 'inp', placeholder: 'New collection name', maxlength: '80', style: { flex: '1 1 200px', width: 'auto', minWidth: '0' } });
   const make = h('button', { class: 'btn accent sm', type: 'submit' }, '+ Create & add');
@@ -6949,6 +7081,12 @@ function shortId() { return Math.random().toString(36).slice(2, 8); }
 
 // ---------- the image occlusion editor ----------
 // n.occl.shapes: [{id, type:'rect'|'ellipse'|'polygon', x,y,w,h | pts:[[x,y],…], group, label}] in fractions of the picture
+// (version 26) the menu bar's height (it's taller on phones), so things that stick to the top of the page sit just under it
+(() => {
+  const set = () => { const tb = document.querySelector('.topbar'); if (tb) document.documentElement.style.setProperty('--topbar-h', Math.round(tb.getBoundingClientRect().height) + 'px'); };
+  try { const tb = document.querySelector('.topbar'); if (tb && window.ResizeObserver) new ResizeObserver(set).observe(tb); else addEventListener('resize', set); } catch (e) {}
+  set();
+})();
 function occlusionEditor(n, onChange) {
   n.occl = n.occl && typeof n.occl === 'object' ? n.occl : {};
   if (!Array.isArray(n.occl.shapes)) n.occl.shapes = [];
@@ -6956,6 +7094,12 @@ function occlusionEditor(n, onChange) {
   const shapes = n.occl.shapes;
   const W = n.img_w || 800, H = n.img_h || 600;
   let tool = 'rect', selected = new Set(), drawing = null, poly = null, drag = null, pickMany = false;
+  // (version 26) the list beside the picture on computers ("Hide list" is remembered on this device)
+  const OC_LIST_KEY = 'pq-oc-list';
+  let listOn = store.get(OC_LIST_KEY) !== 'hide', isSide = false, selKey = '';
+  const wideScreen = () => window.innerWidth >= 1100;
+  const wrap = h('div', { class: 'stack ocwrap' }), side = h('div', { class: 'oc-side' }), sideHead = h('div', { class: 'oc-sidehead' }), noteBox = h('div');
+  const listBtn = h('button', { class: 'tool oc-listbtn', type: 'button', hidden: true }, '☰ Hide list');
   // each group of boxes gets its own colour, so it's easy to see which boxes belong together
   const GROUP_COLORS = [['rgba(201,184,255,.8)', '#6e4fd6'], ['rgba(168,236,216,.8)', '#1f9677'], ['rgba(191,224,251,.85)', '#2b7fc0'], ['rgba(255,208,168,.85)', '#c2570c'], ['rgba(212,240,160,.85)', '#5a8a00'], ['rgba(248,180,217,.8)', '#b8327a']];
   const canvas = h('div', { class: 'oc-canvas draw', style: { aspectRatio: W + ' / ' + H }, tabindex: '0', role: 'group', 'aria-label': 'Picture: draw boxes over the labels to hide' },
@@ -7067,7 +7211,7 @@ function occlusionEditor(n, onChange) {
       cb.addEventListener('change', () => { if (cb.checked) selected.add(i); else selected.delete(i); draw(); });
       const inp = h('input', { class: 'inp', value: s.label || '', maxlength: '200', placeholder: 'Answer (optional), e.g. Femur', 'data-k': s.id });
       inp.addEventListener('input', () => { s.label = inp.value; changed(); });
-      inp.addEventListener('focus', () => { if (!selected.has(i) || selected.size > 1) { selected = new Set([i]); draw(); const again = list.querySelector('[data-k="' + s.id + '"]'); if (again) again.focus(); } });
+      inp.addEventListener('focus', () => { if (!selected.has(i) || selected.size > 1) { selected = new Set([i]); draw(); const again = list.querySelector('[data-k="' + s.id + '"]'); if (again) again.focus(); } jumpTo(i); });
       const del = h('button', { class: 'iconbtn', type: 'button', title: 'Delete this box', 'aria-label': 'Delete box ' + (i + 1) }, icon('trash', 16));
       del.addEventListener('click', () => { shapes.splice(i, 1); selected = new Set(); changed(); draw(); });
       out.push(h('li', { class: (selected.has(i) ? 'sel' : '') + (col ? ' oc-ingroup' : ''), style: col ? { '--gcol': col[1] } : null }, cb,
@@ -7157,18 +7301,62 @@ function occlusionEditor(n, onChange) {
   const edfs = makeFullscreen(fsBox, on => {
     if (on) return;
     giveBack.forEach(f => f()); giveBack = []; fsBox.remove();
-    zoomRow.append(zoom.bar); zoom.apply(); draw();
+    zoomRow.append(zoom.bar); zoom.apply(); draw(); layout();   // (version 26) the list button comes back
   });
   function enterFs() {
     if (pickMany) { pickMany = false; pickBtn.setAttribute('aria-pressed', 'false'); }
     document.body.append(fsBox);
     giveBack = [lend(tools, fsTop), lend(finishBtn, fsTop), lend(zh, fsMid)];
+    listBtn.hidden = true;   // (version 26) fullscreen always uses the bottom bar, never the list
     fsTop.append(zoom.bar, h('span', { class: 'spacer' }), fsDone);
     if (selected.size > 1) selected = new Set();
     edfs.enter(); draw(); zoom.apply();
   }
+  // ----- (version 26) the answer bar above the picture: the selected box's answer, without scrolling down to the list -----
+  const selLbl = h('input', { class: 'inp', maxlength: '200', placeholder: 'Answer (optional), e.g. Femur', 'aria-label': 'Answer for the selected box' });
+  const selBar = h('div', { class: 'oc-selbar' });
+  function drawSelBar() {
+    const multi = [...selected].filter(i => shapes[i]);
+    selBar.hidden = isSide;
+    if (isSide) {   // the list beside the picture: type there; several picked → their buttons at the top of the list
+      fill(sideHead, multi.length > 1 ? [h('b', { class: 'small' }, multi.length + ' boxes picked'),
+        h('button', { class: 'btn accent sm', type: 'button', onclick: () => groupSel() }, '⧉ Group into one question'),
+        multi.some(i => shapes[i].group) ? h('button', { class: 'btn light sm', type: 'button', onclick: () => ungroupSel() }, 'Ungroup') : null,
+        h('button', { class: 'btn danger sm', type: 'button', onclick: () => delSel() }, icon('trash', 15), 'Delete')] : []);
+      const one = multi.length === 1 ? shapes[multi[0]] : null;
+      const inp = one ? list.querySelector('[data-k="' + one.id + '"]') : null;
+      if (inp && (justMade || selKey !== one.id)) {   // keep its row in view in the list
+        const li = inp.closest('li'), r = li.getBoundingClientRect(), sr = side.getBoundingClientRect();
+        if (r.top < sr.top) side.scrollTop -= sr.top - r.top + 8; else if (r.bottom > sr.bottom) side.scrollTop += r.bottom - sr.bottom + 8;
+      }
+      if (inp && justMade) inp.focus({ preventScroll: true });
+      selKey = one ? one.id : '';
+      justMade = false;
+      return;
+    }
+    fill(sideHead, []);
+    selKey = '';
+    if (multi.length === 1) {
+      const i = multi[0], s = shapes[i], col = groupColors()[s.group];
+      if (document.activeElement !== selLbl) selLbl.value = s.label || '';
+      fill(selBar, h('b', { class: 'oc-selq', style: col ? { background: col[1] } : {} }, 'Q' + groupNums()[i]),
+        col ? h('span', { class: 'small muted' }, 'grouped') : null, selLbl,
+        h('button', { class: 'btn danger sm', type: 'button', 'aria-label': 'Delete box', title: 'Delete box', onclick: () => delSel() }, icon('trash', 15), h('span', { class: 'oc-wide' }, 'Delete box')));
+      if (justMade) selLbl.focus({ preventScroll: true });
+    } else if (multi.length > 1) {
+      fill(selBar, h('b', { class: 'small' }, multi.length + ' boxes picked'),
+        h('button', { class: 'btn accent sm', type: 'button', title: 'Group into one question', onclick: () => groupSel() }, '⧉ Group', h('span', { class: 'oc-wide' }, ' into one question')),
+        multi.some(i => shapes[i].group) ? h('button', { class: 'btn light sm', type: 'button', onclick: () => ungroupSel() }, 'Ungroup') : null,
+        h('button', { class: 'btn danger sm', type: 'button', 'aria-label': 'Delete', title: 'Delete', onclick: () => delSel() }, icon('trash', 15), h('span', { class: 'oc-wide' }, 'Delete')));
+    } else {
+      fill(selBar, h('span', { class: 'small muted' }, tool === 'select' ? 'Tap a box to see or change its answer here.' : 'Draw a box over a label, then type its answer here.'));
+    }
+    justMade = false;
+  }
+  selLbl.addEventListener('input', () => { const i = selected.size === 1 ? [...selected][0] : -1; if (!shapes[i]) return; shapes[i].label = selLbl.value; changed(); drawList(); });
+  selLbl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); selLbl.blur(); } });
   function drawFsBar() {
-    if (!edfs || !edfs.isOn()) { justMade = false; return; }
+    if (!edfs || !edfs.isOn()) { drawSelBar(); return; }
     const i = selected.size === 1 ? [...selected][0] : -1, s = shapes[i];
     if (!s) {
       fill(fsBar, h('span', { class: 'small' }, { select: 'Tap a box to rename, move or delete it. Drag its corner dot to resize it.', rect: 'Drag over a label to cover it with a box. Then type what\'s under it.', ellipse: 'Drag over a label to cover it with an oval. Then type what\'s under it.', polygon: 'Tap around the part, one corner at a time. Tap the first dot again (or "Finish shape") to close it.' }[tool]));
@@ -7193,17 +7381,59 @@ function occlusionEditor(n, onChange) {
     }
   });
   zoomRow.append(zoom.bar);
+  // ----- (version 26) layout: on computers the box list sits beside the picture; hide it and the answer bar sits at the bottom -----
+  function jumpTo(i) {   // zoomed in and the box is out of view: slide the picture over to it
+    const sh = shapes[i]; if (!sh || !zoom || zoom.scale() <= 1.001) return;
+    const b = bbox(sh), st = zoom.state, half = 0.5 / st.s;
+    if (b.x >= st.cx - half && b.x + b.w <= st.cx + half && b.y >= st.cy - half && b.y + b.h <= st.cy + half) return;
+    st.cx = Math.min(1 - half, Math.max(half, b.x + b.w / 2)); st.cy = Math.min(1 - half, Math.max(half, b.y + b.h / 2)); zoom.apply(); draw();
+  }
+  listBtn.addEventListener('click', () => { listOn = !listOn; store.set(OC_LIST_KEY, listOn ? 'show' : 'hide'); layout(); });
+  tools.append(listBtn);
+  const picCol = h('div', { class: 'oc-piccol' }, zh, zoomRow, h('div', { class: 'row' }, finishBtn));
+  side.append(h('div', null, tlabel('Boxes (each number is one question)', 'oc_answer')), sideHead, list);
+  const work = h('div', { class: 'oc-work' }, picCol, side);
+  const tickText = h('span', null, 'Tick them ☑ in the list below (or turn on ');
+  function drawNote() {
+    if (isSide || !listOn || wideScreen() || store.get('pq-oc-note-off') === '1') { fill(noteBox, []); return; }
+    let touch = false; try { touch = matchMedia('(pointer: coarse)').matches; } catch (e) {}
+    const big = Math.max(screen.width || 0, screen.height || 0);
+    const msg = touch ? (big >= 1100 && window.innerHeight > window.innerWidth ? 'Turn your tablet sideways to see the box list beside the picture.' : '')
+      : (Math.max(screen.width || 0, screen.availWidth || 0) >= 1100 ? 'Make the window wider to see the box list beside the picture.' : '');
+    fill(noteBox, msg ? [h('div', { class: 'oc-note', role: 'note' }, h('span', null, msg),
+      h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Hide this tip', title: 'Hide this tip', onclick: () => { store.set('pq-oc-note-off', '1'); fill(noteBox, []); } }, '✕'))] : []);
+  }
+  function layout() {
+    const can = wideScreen() && wrap.clientWidth >= 620;
+    const was = isSide;
+    isSide = can && listOn;
+    wrap.classList.toggle('side', isSide);
+    // beside the picture on computers; otherwise under the grouping help, as before
+    const gh = wrap.querySelector(':scope > .oc-grouphelp');
+    if (isSide && side.parentNode !== work) work.append(side);
+    else if (!isSide && gh && side.previousSibling !== gh) gh.after(side);
+    tickText.textContent = isSide ? 'Tick them ☑ in the box list (or turn on ' : 'Tick them ☑ in the list below (or turn on ';
+    listBtn.hidden = !can || !!(edfs && edfs.isOn());   // fullscreen always uses the bottom bar
+    listBtn.textContent = listOn ? '☰ Hide list' : '☰ Show list';
+    listBtn.title = listOn ? 'Hide the box list: the picture gets bigger and the answer bar sits at the bottom' : 'Show the box list beside the picture';
+    drawNote();
+    if (was !== isSide) { draw(); if (zoom) requestAnimationFrame(() => zoom.apply()); }
+  }
+  const onResize = () => layout();
+  addEventListener('resize', onResize);
+  onCleanup(() => removeEventListener('resize', onResize));
+  try { new ResizeObserver(() => layout()).observe(wrap); } catch (e) {}
   setTool('rect');
-  return h('div', { class: 'stack' },
-    tools, help, zh, zoomRow,
-    h('div', { class: 'row' }, finishBtn),
+  fill(wrap,
+    tools, help, noteBox, work, selBar,
     h('div', { class: 'oc-grouphelp' }, h('b', null, tipText('⧉ Want several boxes to be one question?', 'oc_group')),
-      h('div', { class: 'small' }, 'Tick them ☑ in the list below (or turn on ', pickBtn, ' and tap them on the picture with ',
+      h('div', { class: 'small' }, tickText, pickBtn, ' and tap them on the picture with ',
         h('button', { class: 'tool', type: 'button', title: 'Switch to the Move tool', onclick: () => setTool('select') }, '✋ Move'), '), then press Group. Grouped boxes share a colour and a question number.'),
       h('div', { class: 'row', style: { marginTop: '6px' } }, groupBtn, ungroupBtn, delBtn)),
-    h('div', null, tlabel('Boxes (each number is one question)', 'oc_answer'), list),
     h('div', null, tlabel('How to study it', 'oc_mode'), mode,
       h('p', { class: 'small muted', style: { margin: '5px 0 0' } }, 'Hide all: every label is covered and you guess one at a time. Hide one: only the asked label is covered, so the others are clues.')));
+  layout();
+  return wrap;
 }
 
 // ---------- the card form (add or edit one card) ----------
@@ -7565,9 +7795,9 @@ async function viewDeckEditor(id) {
   let armed = false, t;
   delBtn.addEventListener('click', async () => {
     const n = B.notes.filter(x => deckOrder(B, d.id).some(y => y.id === x.deck_id)).length;
-    if (!armed) { armed = true; delBtn.classList.add('armed'); delBtn.lastChild.textContent = 'Click again: deletes it, its subdecks and ' + plural(n, 'card') + ' forever'; t = setTimeout(() => { armed = false; delBtn.classList.remove('armed'); delBtn.lastChild.textContent = isRoot ? 'Delete this deck' : 'Delete this subdeck'; }, 5000); return; }
+    if (!armed) { armed = true; delBtn.classList.add('armed'); delBtn.lastChild.textContent = 'Click again: it, its subdecks and ' + plural(n, 'card') + ' go to the recycle bin'; t = setTimeout(() => { armed = false; delBtn.classList.remove('armed'); delBtn.lastChild.textContent = isRoot ? 'Delete this deck' : 'Delete this subdeck'; }, 5000); return; }
     clearTimeout(t); delBtn.disabled = true;
-    try { await api.deleteDeck(d.id, allPaths()); toast('Deleted'); go(isRoot ? '/mine' : '/editdeck/' + d.parent_id); }
+    try { const r = await api.deleteDeck(d.id, allPaths()); toast(r && r.binned ? 'Moved to the recycle bin 🗑 You can restore it for 30 days.' : 'Deleted'); go(isRoot ? '/mine' : '/editdeck/' + d.parent_id); }
     catch (e) { toast(errText(e), true); delBtn.disabled = false; }
   });
   onCleanup(() => clearTimeout(t));
@@ -7663,7 +7893,7 @@ async function viewDeckEditor(id) {
       h('div', { class: 'row' }, tutorialButton('create'), h('a', { class: 'btn light', href: '#/deck/' + d.id }, '← Deck page'), h('a', { class: 'btn ghost', href: '#/deck/' + d.id + '/study' }, 'Study it'))),
     tutorialOffer('create'),
     h('div', { class: 'fc-edgrid' },
-      h('div', { class: 'stack' }, setForm, subCard, h('div', { class: 'card stack u5' }, h('h2', { style: { margin: 0 } }, 'Delete'), h('p', { class: 'small muted', style: { margin: 0 } }, 'Removes it with its subdecks and cards, and everyone\'s progress on them.'), h('div', null, delBtn))),
+      h('div', { class: 'stack' }, setForm, subCard, h('div', { class: 'card stack u5' }, h('h2', { style: { margin: 0 } }, 'Delete'), h('p', { class: 'small muted', style: { margin: 0 } }, 'Moves it, with its subdecks and cards, to your recycle bin. You can restore it (and everyone\'s progress) for 30 days.'), h('div', null, delBtn))),
       h('div', { class: 'stack' },
         h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: 0 } }, 'Cards'), h('span', { class: 'row', style: { gap: '8px' } }, h('a', { class: 'btn light', href: '#/bulk/' + d.id }, '＋ Add many cards'), addBtn)),
         formArea,
@@ -8181,6 +8411,66 @@ function downloadPanel(area, S, focusId) {
     hasProg ? h('label', { class: 'check' }, withProg, 'Include my progress') : null,
     B.root.owner_id !== (api.me() || {}).id ? h('p', { class: 'small muted', style: { margin: 0 } }, 'Your copy keeps ' + (B.root.credit_name || B.root.owner_name) + '\'s name as credit.') : null,
     msg, h('div', { class: 'row' }, go2, h('button', { class: 'btn light sm', type: 'button', onclick: () => { fill(area); area.dataset.open = ''; } }, 'Cancel'))));
+}
+// (version 26) one game from a game file (or a collection file) → a new game of mine; the picture is copied into my space
+async function importGameData(d) {
+  if (!d || !Array.isArray(d.pins) || !d.image_url) throw new Error('not a game file');
+  const pins = d.pins.slice(0, MAX_PINS).map(p => ({ label: String(p.label || '').trim().slice(0, 200), x: round4(clamp01(+p.x)), y: round4(clamp01(+p.y)) })).filter(p => p.label);
+  if (pins.length < 1 || !safeImg(d.image_url) || /^blob:/.test(d.image_url)) throw new Error('missing dots or picture');
+  const img = await copyImage(d.image_url);
+  return api.saveGame({ id: null, title: String(d.title || 'Imported game').slice(0, 120) || 'Imported game', description: String(d.description || '').slice(0, 1000), category: CATEGORIES.includes(d.category) ? d.category : 'Other', image_url: img.url, image_path: img.path, img_w: +d.img_w || 700, img_h: +d.img_h || 550, pins, is_public: d.is_public !== false && !d.is_private, is_private: !!d.is_private, chances: chanceInfo(d.chances).v, group_same: !!d.group_same, credit_name: d.credit_name || null, credit_url: safeLink(d.credit_url), source_url: safeLink(d.source_url), source_site: d.source_site || null, credit_locked: !!d.credit_locked });
+}
+// (version 26) A collection file: the collection with every game and deck in it (pictures inside), from its page's Download button
+async function makeCollectionFile(c, cdecks, onStep) {
+  const me = api.me() || {}, items = [];
+  let missing = 0, done = 0;
+  const total = c.games.length + cdecks.length;
+  for (const g0 of c.games) {
+    onStep && onStep(++done, total);
+    const g = await api.getGame(g0.id).catch(() => null);
+    if (!g) { missing++; continue; }
+    const gf = gameFile(g);
+    if (g.owner_id !== me.id && !g.credit_locked) {   // someone else's game: they stay credited in the copy
+      gf.credit_name = g.owner_name; gf.credit_url = siteBase() + '#/user/' + encodeURIComponent(g.owner_name);
+      gf.source_url = siteBase() + '#/play/' + g.id; gf.source_site = SITE_NAME; gf.credit_locked = true;
+    }
+    try { if (!/^data:/.test(g.image_url)) { const r = await fetch(g.image_url, { referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('picture'); gf.image_url = await blobToDataUrl(await r.blob()); } }
+    catch (e) { missing++; }   // keeps the picture's link instead
+    items.push({ type: 'game', game: gf });
+  }
+  for (const x of cdecks) {
+    onStep && onStep(++done, total);
+    try {
+      const B = await api.getDeck(x.id);
+      if (!B) throw new Error('deck');
+      const r = await makeDeckFile(B, x.id, null);
+      missing += r.missing; items.push({ type: 'deck', deck: r.file });
+    } catch (e) { missing++; }
+  }
+  const file = { pinquiz_collection: 1, exported_at: new Date().toISOString(), site: SITE_NAME, title: c.title, description: c.description || '',
+    credit: c.owner_id !== me.id ? { name: c.owner_name, url: siteBase() + '#/collection/' + c.id } : null, items };
+  return { file, missing };
+}
+// (version 26) Upload a collection file: a new private collection, with private copies of its games and decks (creators stay credited)
+async function importCollectionFile(d, onStep) {
+  const me = api.me();
+  if (!me) throw new Error('Please log in first.');
+  if (me.banned) throw new Error('Your account is banned, so you can\'t do that.');
+  if (!d || d.pinquiz_collection !== 1 || !Array.isArray(d.items)) throw new Error('That isn\'t a PinQuiz collection file.');
+  const items = d.items.filter(x => x && (x.type === 'game' || x.type === 'deck')).slice(0, 1000);
+  const credit = d.credit && d.credit.name ? 'Copied from ' + String(d.credit.name).slice(0, 40) + '\'s collection. ' : '';
+  const col = await api.saveCollection({ title: String(d.title || 'Imported collection').trim().slice(0, 80) || 'Imported collection',
+    description: (credit + String(d.description || '')).slice(0, 500), is_public: false });
+  let games = 0, decks = 0; const bad = [];
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i], name = String((it.game || it.deck || {}).title || (it.type === 'game' ? 'a game' : 'a deck')).slice(0, 60);
+    onStep && onStep('Bringing in ' + (i + 1) + ' of ' + items.length + ': ' + name);
+    try {
+      if (it.type === 'game') { const g = await importGameData(Object.assign({}, it.game, { is_public: false, is_private: true })); await api.addToCollection(col.id, g.id); games++; }
+      else { const r = await importDeckFile(it.deck); await api.addDeckToCollection(col.id, r.id); decks++; }
+    } catch (e) { bad.push(name); }
+  }
+  return { id: col.id, title: col.title, games, decks, bad };
 }
 // Upload a PinQuiz deck file: makes a new private deck (with subdecks, cards, pictures and, if included, your progress)
 async function importDeckFile(d, onStep) {
@@ -9650,7 +9940,7 @@ async function viewPlay(id) {
         } catch (e) { cb.checked = !cb.checked; toast(errText(e), true); }
         cb.disabled = false;
       });
-      return h('label', null, cb, h('span', null, c.title), c.is_public ? null : h('span', { class: 'tag' }, 'Private'));
+      return h('label', null, cb, h('span', null, c.title), VIS_TAG[colVis(c)] ? h('span', { class: 'tag' }, VIS_TAG[colVis(c)]) : null);
     }));
     const name = h('input', { class: 'inp', placeholder: 'New collection name', maxlength: '80', style: { flex: '1 1 200px', width: 'auto', minWidth: '0' } });
     const make = h('button', { class: 'btn accent sm', type: 'submit' }, '+ Create & add');
@@ -9957,7 +10247,8 @@ async function viewEditor(id) {
   const title = h('input', { class: 'inp', maxlength: '120', placeholder: 'e.g. Countries of South America', value: g.title });
   const desc = h('textarea', { class: 'inp', maxlength: '1000', placeholder: 'Optional: a short description or instructions' }); desc.value = g.description;
   const cat = h('select', { class: 'inp' }, CATEGORIES.map(c => h('option', { value: c }, c))); cat.value = g.category;
-  const vis = h('select', { class: 'inp' }, h('option', { value: '1' }, 'Public (listed in Browse)'), h('option', { value: '0' }, 'Unlisted (link only)')); vis.value = g.is_public ? '1' : '0';
+  const vis = h('select', { class: 'inp' }, h('option', { value: '1' }, 'Public (listed in Browse)'), h('option', { value: '0' }, 'Unlisted (link only)'), h('option', { value: 'p' }, 'Private (only you)'));
+  vis.value = g.is_private ? 'p' : g.is_public ? '1' : '0';
   const chances = chanceSelect(g.chances);
   const chanceHelp = h('p', { class: 'muted small', style: { margin: '6px 0 0' } }, chanceInfo(g.chances).rule);
   chances.addEventListener('change', () => { chanceHelp.textContent = chanceInfo(chances.value).rule + (g.id && chances.value !== g.chances ? ' Changing this starts a fresh leaderboard.' : ''); });
@@ -10148,7 +10439,7 @@ async function viewEditor(id) {
   const saveBtn = h('button', { class: 'btn accent', type: 'button' }, 'Save game');
   saveBtn.addEventListener('click', async () => {
     formErr.hidden = true;
-    g.title = title.value; g.description = desc.value; g.category = cat.value; g.is_public = vis.value === '1'; g.chances = chances.value; g.group_same = groupBox.checked;
+    g.title = title.value; g.description = desc.value; g.category = cat.value; g.is_public = vis.value === '1'; g.is_private = vis.value === 'p'; g.chances = chances.value; g.group_same = groupBox.checked;
     if (!g.credit_locked) {
       g.credit_name = creditName.value.trim() || null;
       const cu = creditUrl.value.trim();
@@ -10177,9 +10468,9 @@ async function viewEditor(id) {
     delBtn = h('button', { class: 'btn danger', type: 'button' }, icon('trash', 16), 'Delete game');
     let armed = false, t;
     delBtn.addEventListener('click', async () => {
-      if (!armed) { armed = true; delBtn.classList.add('armed'); delBtn.lastChild.textContent = 'Click again to delete forever'; t = setTimeout(() => { armed = false; delBtn.classList.remove('armed'); delBtn.lastChild.textContent = 'Delete game'; }, 4000); return; }
+      if (!armed) { armed = true; delBtn.classList.add('armed'); delBtn.lastChild.textContent = 'Click again: it goes to the recycle bin'; t = setTimeout(() => { armed = false; delBtn.classList.remove('armed'); delBtn.lastChild.textContent = 'Delete game'; }, 4000); return; }
       clearTimeout(t); delBtn.disabled = true;
-      try { await api.deleteGame(g); dirty = false; toast('Game deleted'); go('/mine'); } catch (e) { toast(errText(e), true); delBtn.disabled = false; }
+      try { const r = await api.deleteGame(g); dirty = false; toast(r && r.binned ? 'Moved to the recycle bin 🗑 You can restore it for 30 days.' : 'Game deleted'); go('/mine'); } catch (e) { toast(errText(e), true); delBtn.disabled = false; }
     });
     onCleanup(() => clearTimeout(t));
   }
@@ -10214,11 +10505,80 @@ async function viewEditor(id) {
 /* =====================================================================
    VIEW: My games
    ===================================================================== */
+// ---- (version 26) the recycle bin: deleted games, decks and collections wait here for 30 days ----
+async function viewBin() {
+  const me = api.me();
+  if (!me) { needLogin('/bin'); return; }
+  const gen = renderGen;
+  const box = h('div', { class: 'stack' }, h('p', { class: 'muted' }, 'Looking in the bin…'));
+  app.append(h('div', { class: 'bin-head' },
+    h('div', { class: 'stack', style: { gap: '8px' } }, pageTitle('Recycle bin'),
+      h('p', { style: { margin: 0 } }, 'Games, decks and collections you delete wait here for 30 days, then they\'re deleted forever. ',
+        'Restore puts one back just as it was: its scores, everyone\'s study progress, and its place in collections.'),
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'Things in the bin still count toward your picture space and limits. Delete them forever to free the space right away.'),
+      h('div', { class: 'row' }, h('a', { class: 'btn light sm', href: '#/mine' }, '‹ My games'))),
+    artEl(adrianSweepSVG(230), 'bin-art')), box);
+  let items;
+  try { await api.binPurge(); items = await api.binList(); }
+  catch (e) { if (gen !== renderGen) return; fill(box, h('div', { class: e.needSql ? 'note' : 'err' }, errText(e))); return; }
+  if (gen !== renderGen) return;
+  const ICON = { game: '🎯', deck: '🃏', collection: '📚' };
+  const what = b => {
+    const i = b.info || {};
+    if (b.kind === 'game') return 'Image quiz · ' + plural(i.dots || 0, 'dot');
+    if (b.kind === 'deck') return (i.parent_id ? 'Subdeck of ' + (i.parent_title || 'a deck') : 'Flashcard deck') + ' · ' + plural(i.cards || 0, 'card') + (i.subdecks ? ' · ' + plural(i.subdecks, 'subdeck') : '');
+    return 'Collection · ' + plural(i.games || 0, 'game') + (i.decks ? ' · ' + plural(i.decks, 'deck') : '');
+  };
+  const openLink = r => r.kind === 'game' ? '#/play/' + r.id : r.kind === 'deck' ? '#/editdeck/' + r.id : '#/collection/' + r.id;
+  const twoClick = (label, armedLabel, run, cls) => {
+    const b = h('button', { class: 'btn sm ' + (cls || 'danger'), type: 'button' }, label);
+    let armed = false, t;
+    b.addEventListener('click', async () => {
+      if (!armed) { armed = true; b.classList.add('armed'); b.textContent = armedLabel; t = setTimeout(() => { armed = false; b.classList.remove('armed'); b.textContent = label; }, 4000); return; }
+      clearTimeout(t); b.disabled = true;
+      try { await run(); } catch (e) { toast(errText(e), true); b.disabled = false; armed = false; b.classList.remove('armed'); b.textContent = label; }
+    });
+    return b;
+  };
+  function draw() {
+    if (!items.length) {
+      fill(box, h('div', { class: 'card empty stack' }, h('b', null, 'The bin is empty ♪'), h('div', { class: 'muted' }, 'Adrian-chan swept it all up. Anything you delete will wait here for 30 days.')));
+      return;
+    }
+    fill(box,
+      h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('b', null, plural(items.length, 'thing') + ' in the bin'),
+        twoClick('🗑 Empty bin', 'Click again: delete all ' + items.length + ' forever', async () => { await api.binEmpty(); items = []; toast('The bin is empty ♪'); draw(); })),
+      h('ul', { class: 'bin-list' }, items.map(b => {
+        const li = h('li', { class: 'card bin-item', 'data-bin': b.id });
+        const restore = h('button', { class: 'btn accent sm', type: 'button' }, '↩ Restore');
+        restore.addEventListener('click', async () => {
+          restore.disabled = true;
+          try {
+            const r = await api.binRestore(b.id);
+            items = items.filter(x => x !== b);
+            fill(li, h('span', { class: 'bin-ico', 'aria-hidden': 'true' }, ICON[b.kind]), h('div', { class: 'bin-main' }, h('b', null, b.title),
+              h('div', { class: 'small okmsg' }, '✓ Restored, just as it was. ', h('a', { href: openLink(r || { kind: b.kind, id: b.item_id }) }, 'Open it'))));
+            li.classList.add('done'); toast('Restored ☆');
+            if (!items.length) setTimeout(() => { if (gen === renderGen) draw(); }, 2500);
+          } catch (e) { toast(errText(e), true); restore.disabled = false; }
+        });
+        const left = b.days_left;
+        fill(li, h('span', { class: 'bin-ico', 'aria-hidden': 'true' }, ICON[b.kind]),
+          h('div', { class: 'bin-main' }, h('b', null, b.title || 'Untitled'), h('div', { class: 'small muted' }, what(b)),
+            h('div', { class: 'small ' + (left <= 3 ? 'bin-soon' : 'muted') }, 'Deleted ' + new Date(b.deleted_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' +
+              (left <= 0 ? 'deleted forever today' : left === 1 ? '1 day left' : left + ' days left'))),
+          h('div', { class: 'row bin-acts' }, restore,
+            twoClick('Delete forever', 'Click again: gone for good', async () => { await api.binDelete(b.id); items = items.filter(x => x !== b); toast('Deleted forever'); draw(); })));
+        return li;
+      })));
+  }
+  draw();
+}
 async function viewMine() {
   const me = api.me();
   if (!me) { needLogin('/mine'); return; }
   app.append(h('div', { class: 'mine-head' }, h('div', null, h('h1', null, 'My games'), h('p', null, 'Games and flashcard decks you made, copied or imported. Tick the box on one to pick it (Shift-click to pick a whole row).')),
-    h('div', { class: 'row' }, h('a', { class: 'btn accent', href: '#/create' }, '+ Make a game'), h('a', { class: 'btn accent kjbtn', href: '#/newdeck' }, '+ Make a deck'), h('a', { class: 'btn ghost', href: '#/import' }, 'Import'))));
+    h('div', { class: 'row' }, h('a', { class: 'btn accent', href: '#/create' }, '+ Make a game'), h('a', { class: 'btn accent kjbtn', href: '#/newdeck' }, '+ Make a deck'), h('a', { class: 'btn ghost', href: '#/import' }, 'Import'), h('a', { class: 'btn ghost', href: '#/bin' }, '🗑 Recycle bin'))));
   const gen = renderGen;
   const [games, decks] = await Promise.all([api.myGames(), api.listDecks({ owner: me.id, sort: 'new', offset: 0, limit: 1000 }).catch(e => { if (e.needSql) return []; throw e; })]);
   if (gen !== renderGen) return;
@@ -10246,7 +10606,7 @@ async function viewMine() {
   window.addEventListener('keydown', keyWatch); window.addEventListener('keyup', keyWatch);
   onCleanup(() => { window.removeEventListener('keydown', keyWatch); window.removeEventListener('keyup', keyWatch); });
   const time = d => Date.parse(d || 0) || 0;
-  const visOf = g => g.isDeck ? g.visibility : (g.is_public ? 'public' : 'unlisted');
+  const visOf = g => g.isDeck ? g.visibility : gameVis(g);
   const pop = g => g.isDeck ? g.studiers : g.plays;
   const noun = n => { const d = [...picked].filter(id => (all.find(x => x.id === id) || {}).isDeck).length, gm = n - d; return d && gm ? plural(n, 'item') : d ? plural(n, 'deck') : plural(n, 'game'); };
   function shown() {
@@ -10279,7 +10639,7 @@ async function viewMine() {
         : gameCard(g, h('div', { class: 'row', style: { marginTop: '10px' } },
             h('a', { class: 'btn sm light', href: '#/edit/' + encodeURIComponent(g.id) }, icon('edit', 15), 'Edit'),
             h('button', { class: 'btn sm light', onclick: () => downloadJSON(fileName(g.title) + '.pinquiz.json', gameFile(g)) }, icon('dl', 15), 'File'),
-            g.is_public ? null : h('span', { class: 'tag' }, 'Unlisted')), i);
+            VIS_TAG[gameVis(g)] ? h('span', { class: 'tag' }, VIS_TAG[gameVis(g)]) : null), i);
       card.classList.add('selwrap');
       if (cb.checked) card.classList.add('picked');
       card.prepend(h('label', { class: 'selbox', title: 'Pick this' }, cb));
@@ -10333,7 +10693,7 @@ async function viewMine() {
       let mine;
       try { mine = await api.myCollections(null); } catch (e) { box.replaceChildren(h('span', { class: 'err' }, errText(e))); return; }
       const pickCol = h('select', { class: 'inp', 'aria-label': 'Collection' },
-        mine.map(c => h('option', { value: c.id }, c.title + (c.is_public ? '' : ' (private)'))),
+        mine.map(c => h('option', { value: c.id }, c.title + (VIS_TAG[colVis(c)] ? ' (' + VIS_TAG[colVis(c)].toLowerCase() + ')' : ''))),
         h('option', { value: '__new' }, '+ New collection…'));
       const name = h('input', { class: 'inp', placeholder: 'New collection name', maxlength: '80', hidden: mine.length ? true : null });
       if (!mine.length) pickCol.value = '__new';
@@ -10369,13 +10729,13 @@ async function viewMine() {
   }
   function deleteConfirm() {
     const n = picked.size;
-    const yes = h('button', { class: 'btn danger sm armed', type: 'button' }, icon('trash', 15), 'Yes, delete ' + noun(n) + ' forever');
+    const yes = h('button', { class: 'btn danger sm armed', type: 'button' }, icon('trash', 15), 'Yes, move ' + noun(n) + ' to the recycle bin');
     yes.addEventListener('click', async () => {
       const gone = list.filter(g => picked.has(g.id));
       yes.disabled = true;
       let done = 0, failed = 0;
       for (const g of gone) {
-        yes.lastChild.textContent = 'Deleting ' + (++done) + ' of ' + gone.length + '…';
+        yes.lastChild.textContent = 'Moving ' + (++done) + ' of ' + gone.length + '…';
         try {
           if (g.isDeck) { const b = await api.getDeck(g.id); await api.deleteDeck(g.id, b ? b.notes.flatMap(notePaths) : []); }
           else await api.deleteGame(g);
@@ -10383,12 +10743,12 @@ async function viewMine() {
         }
         catch (e) { failed++; }
       }
-      toast(failed ? (gone.length - failed) + ' deleted, ' + failed + ' could not be deleted' : plural(gone.length, 'item') + ' deleted', !!failed);
+      toast(failed ? (gone.length - failed) + ' moved to the recycle bin, ' + failed + ' could not be deleted' : plural(gone.length, 'item') + ' moved to the recycle bin 🗑', !!failed);
       barMode = '';
       if (!all.length) { render(); return; }
       draw();
     });
-    return h('div', { class: 'grp' }, h('span', { class: 'small', style: { color: 'var(--coral3)', fontWeight: 700 } }, 'Scores, cards and progress go too, and they\'re taken out of any collections. This can\'t be undone.'),
+    return h('div', { class: 'grp' }, h('span', { class: 'small', style: { color: 'var(--coral3)', fontWeight: 700 } }, 'They wait in your recycle bin for 30 days, with their scores, cards and progress. Restore puts them back as they were. After 30 days they\'re gone for good.'),
       yes, h('button', { class: 'btn light sm', type: 'button', onclick: () => { barMode = ''; drawBar(); } }, 'Cancel'));
   }
 
@@ -10439,7 +10799,7 @@ async function viewImport(params) {
     g.pins.forEach(p => { const b = S.makePin(p, 'static'); b.addEventListener('pointerenter', () => { if (HOVER.matches) S.showTip(p, p.label); }); b.addEventListener('pointerleave', () => { if (HOVER.matches) S.hideTip(); }); b.addEventListener('click', () => { if (!HOVER.matches) S.showTip(p, p.label); }); });
     const title = h('input', { class: 'inp', maxlength: '120', value: pg.title });
     const cat = h('select', { class: 'inp' }, CATEGORIES.map(c => h('option', { value: c }, c))); cat.value = 'Other';
-    const vis = h('select', { class: 'inp' }, h('option', { value: '1' }, 'Public (listed in Browse)'), h('option', { value: '0' }, 'Unlisted (link only)'));
+    const vis = h('select', { class: 'inp' }, h('option', { value: '1' }, 'Public (listed in Browse)'), h('option', { value: '0' }, 'Unlisted (link only)'), h('option', { value: 'p' }, 'Private (only you)'));
     const chances = chanceSelect('all');
     const reps = repeatedNames(pg.pins);
     const groupBox = h('input', { type: 'checkbox' }); groupBox.checked = pg.group != null ? pg.group : reps.length > 0;
@@ -10457,7 +10817,7 @@ async function viewImport(params) {
       saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
       try {
         const img = await copyImage(pg.imageUrl);
-        const saved = await api.saveGame(Object.assign({ id: null, title: title.value, description: '', category: cat.value, image_url: img.url, image_path: img.path, img_w: pg.w, img_h: pg.h, pins: pg.pins, is_public: vis.value === '1', chances: chances.value, group_same: groupBox.checked, credit_locked: true }, credit));
+        const saved = await api.saveGame(Object.assign({ id: null, title: title.value, description: '', category: cat.value, image_url: img.url, image_path: img.path, img_w: pg.w, img_h: pg.h, pins: pg.pins, is_public: vis.value === '1', is_private: vis.value === 'p', chances: chances.value, group_same: groupBox.checked, credit_locked: true }, credit));
         store.del(PKEY, true);
         toast('Imported! The original creator is credited on the game page.');
         go('/play/' + saved.id);
@@ -10494,26 +10854,29 @@ async function viewImport(params) {
   fileIn.addEventListener('change', async () => {
     const files = [...fileIn.files]; fileIn.value = '';
     if (!api.me()) { go('/login?next=' + encodeURIComponent('/import')); return; }
-    let ok = 0; const bad = [], decksIn = [];
+    let ok = 0; const bad = [], decksIn = [], colsIn = [];
     fileMsg.replaceChildren(h('p', { class: 'muted' }, 'Importing…'));
     for (const f of files) {
       try {
         const d = JSON.parse(await f.text());
+        if (d && d.pinquiz_collection) {   // (version 26) a whole collection
+          const r = await importCollectionFile(d, t => fill(fileMsg, h('p', { class: 'muted' }, f.name + ': ' + t)));
+          colsIn.push(r); continue;
+        }
         if (d && d.pinquiz_deck) {   // a flashcard deck file (version 26)
           const r = await importDeckFile(d, t => fill(fileMsg, h('p', { class: 'muted' }, f.name + ': ' + t)));
           decksIn.push({ id: r.id, title: String(d.title || 'deck') }); continue;
         }
-        if (!d || !Array.isArray(d.pins) || !d.image_url) throw new Error('not a game file');
-        const pins = d.pins.slice(0, MAX_PINS).map(p => ({ label: String(p.label || '').trim().slice(0, 200), x: round4(clamp01(+p.x)), y: round4(clamp01(+p.y)) })).filter(p => p.label);
-        if (pins.length < 1 || !safeImg(d.image_url) || /^blob:/.test(d.image_url)) throw new Error('missing dots or picture');
-        const img = await copyImage(d.image_url);
-        await api.saveGame({ id: null, title: String(d.title || 'Imported game').slice(0, 120) || 'Imported game', description: String(d.description || '').slice(0, 1000), category: CATEGORIES.includes(d.category) ? d.category : 'Other', image_url: img.url, image_path: img.path, img_w: +d.img_w || 700, img_h: +d.img_h || 550, pins, is_public: d.is_public !== false, chances: chanceInfo(d.chances).v, group_same: !!d.group_same, credit_name: d.credit_name || null, credit_url: safeLink(d.credit_url), source_url: safeLink(d.source_url), source_site: d.source_site || null, credit_locked: !!d.credit_locked });
+        await importGameData(d);
         ok++;
       } catch (e) { bad.push(f.name + (e && e.message && !/not a game file|missing dots|JSON/.test(e.message) ? ' (' + errText(e) + ')' : '')); }
     }
     fileMsg.replaceChildren(...[
       ok ? h('div', { class: 'okmsg' }, plural(ok, 'game'), ' imported. ', h('a', { href: '#/mine' }, 'See my games')) : null,
       decksIn.length ? h('div', { class: 'okmsg', style: { marginTop: '8px' } }, plural(decksIn.length, 'deck'), ' uploaded (private until you share them): ', decksIn.map((x, i) => [i ? ', ' : '', h('a', { href: '#/deck/' + x.id }, x.title)])) : null,
+      ...colsIn.map(r => h('div', { class: 'okmsg', style: { marginTop: '8px' } }, 'Collection ', h('a', { href: '#/collection/' + r.id }, r.title), ' uploaded with ',
+        [r.games ? plural(r.games, 'game') : null, r.decks ? plural(r.decks, 'deck') : null].filter(Boolean).join(' and ') || 'nothing in it', '. It and everything in it are private until you share them.',
+        r.bad.length ? h('div', { class: 'small', style: { color: 'var(--coral3)' } }, 'Couldn\'t bring in: ' + r.bad.join(', ')) : null)),
       bad.length ? h('div', { class: 'err', style: { marginTop: '8px' } }, 'Could not read: ', bad.join(', ')) : null].filter(Boolean));
   });
 
@@ -10531,6 +10894,7 @@ async function viewImport(params) {
       h('h2', null, 'From a game or deck file'),
       h('p', { class: 'muted', style: { margin: 0 } }, 'Every game and flashcard deck on ' + SITE_NAME + ' can be downloaded as a file (look for the Download button). Load one or more here to add them to your games and decks. Uploaded decks start private.'),
       h('div', null, h('button', { class: 'btn', type: 'button', onclick: () => fileIn.click() }, icon('up', 18), 'Choose game or deck files')),
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'Collection files work here too: you get the collection with everything in it.'),
       fileIn, fileMsg),
     h('div', { class: 'card stack u2' },
       h('h2', null, 'Many flashcards at once'),
@@ -10662,7 +11026,8 @@ function viewAccount(params) {
         'Almost full ♡ Delete collections you don\'t need.'));
     }
     fill(storageBox, h('label', { class: 'f' }, 'Your space and limits'), h('div', { class: 'fc-limitsbox' }, meters),
-      h('p', { class: 'small muted', style: { margin: 0 } }, 'Only you can see this. ', h('a', { href: '#/tutorial/create?s=limits' }, 'All the limits'), ' are in the tutorial.'));
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'Only you can see this. ', h('a', { href: '#/tutorial/create?s=limits' }, 'All the limits'), ' are in the tutorial.',
+        li && (+li.cards.in_bin || +li.decks.in_bin || +li.collections.in_bin) ? [' Things in your ', h('a', { href: '#/bin' }, 'recycle bin'), ' count too, until they\'re deleted forever.'] : [' Deleted things wait in your ', h('a', { href: '#/bin' }, 'recycle bin'), ' for 30 days.']));
     storageBox.hidden = false;
   }, () => {});
   form.addEventListener('submit', async e => {
@@ -10821,7 +11186,7 @@ function collectionCard(c, i) {
       h('div', { class: 'gthumb' }, cover, h('span', { class: 'gbadge' }, '★ ' + [n || !c.deck_count ? plural(n, 'game') : null, c.deck_count ? plural(c.deck_count, 'deck') : null].filter(Boolean).join(' · '))),
       h('div', { class: 'gbody' },
         h('div', { class: 'gtitle' }, c.title),
-        h('div', { class: 'gmeta' }, 'collection by ', nameLink(c.owner_name, true), c.is_public ? '' : ' · Private'))));
+        h('div', { class: 'gmeta' }, 'collection by ', nameLink(c.owner_name, true), VIS_TAG[colVis(c)] ? ' · ' + VIS_TAG[colVis(c)] : ''))));
 }
 // how many flashcard decks each collection has (version 26; quietly nothing before the newest setup.sql)
 async function withDeckCounts(list) {
@@ -10836,8 +11201,8 @@ function collectionForm(c, onSaved, onCancel) {
   const title = h('input', { class: 'inp', maxlength: '80', placeholder: 'e.g. World capitals practice', value: c ? c.title : '' });
   const desc = h('textarea', { class: 'inp', rows: '2', maxlength: '500', placeholder: 'What is this collection about? (optional)' });
   desc.value = c ? c.description : '';
-  const vis = h('select', { class: 'inp' }, h('option', { value: 'public' }, 'Public: anyone can find it'), h('option', { value: 'private' }, 'Private: only you can see it'));
-  vis.value = c && !c.is_public ? 'private' : 'public';
+  const vis = h('select', { class: 'inp' }, h('option', { value: 'public' }, 'Public: anyone can find it'), h('option', { value: 'unlisted' }, 'Unlisted: anyone with the link can see it'), h('option', { value: 'private' }, 'Private: only you can see it'));
+  vis.value = c ? colVis(c) : 'public';
   const msg = h('div');
   const btn = h('button', { class: 'btn accent sm', type: 'submit' }, c ? 'Save changes' : 'Create collection');
   const form = h('form', { class: 'card stack' },
@@ -10851,7 +11216,7 @@ function collectionForm(c, onSaved, onCancel) {
     const t = title.value.trim();
     if (!t) { msg.replaceChildren(h('div', { class: 'err' }, 'Please give your collection a name.')); title.focus(); return; }
     btn.disabled = true;
-    try { const saved = await api.saveCollection({ id: c ? c.id : null, title: t, description: desc.value.trim(), is_public: vis.value === 'public' }); onSaved(saved); }
+    try { const saved = await api.saveCollection({ id: c ? c.id : null, title: t, description: desc.value.trim(), is_public: vis.value === 'public', is_unlisted: vis.value === 'unlisted', had_unlisted: !!(c && c.is_unlisted) }); onSaved(saved); }
     catch (e2) { msg.replaceChildren(h('div', { class: 'err' }, errText(e2))); btn.disabled = false; }
   });
   setTimeout(() => title.focus(), 0);
@@ -10867,7 +11232,7 @@ async function viewCollections() {
     const newBtn = h('button', { class: 'btn accent', type: 'button', onclick: () => {
       formArea.replaceChildren(collectionForm(null, saved => { toast('Collection created ☆'); go('/collection/' + saved.id); }, () => formArea.replaceChildren()));
     } }, '+ New collection');
-    app.append(h('div', { class: 'mine-head' }, h('div', null, h('h2', { style: { margin: 0 } }, 'My collections')), h('div', { class: 'row' }, newBtn)), formArea, mineGrid);
+    app.append(h('div', { class: 'mine-head' }, h('div', null, h('h2', { style: { margin: 0 } }, 'My collections')), h('div', { class: 'row' }, newBtn, h('a', { class: 'btn ghost', href: '#/bin' }, '🗑 Recycle bin'))), formArea, mineGrid);
     try {
       const mine = await withDeckCounts(await api.myCollections(null));
       if (gen !== renderGen) return;
@@ -10924,19 +11289,32 @@ async function viewCollection(id) {
     const b = h('button', { class: 'btn danger sm', type: 'button' }, icon('trash', 16), label);
     let armed = false, t;
     b.addEventListener('click', async () => {
-      if (!armed) { armed = true; b.classList.add('armed'); b.lastChild.textContent = 'Click again to delete this collection (its games stay)'; t = setTimeout(() => { armed = false; b.classList.remove('armed'); b.lastChild.textContent = label; }, 5000); return; }
+      if (!armed) { armed = true; b.classList.add('armed'); b.lastChild.textContent = 'Click again: the collection goes to the recycle bin (its games stay)'; t = setTimeout(() => { armed = false; b.classList.remove('armed'); b.lastChild.textContent = label; }, 5000); return; }
       clearTimeout(t); b.disabled = true;
-      try { await api.deleteCollection(c.id); toast('Collection deleted. Its games are still on the site.'); go('/collections'); }
+      try { const r = await api.deleteCollection(c.id); toast(r && r.binned ? 'Collection moved to the recycle bin 🗑 Its games are still on the site.' : 'Collection deleted. Its games are still on the site.'); go('/collections'); }
       catch (e) { toast(errText(e), true); b.disabled = false; }
     });
     onCleanup(() => clearTimeout(t));
     return b;
   }
+  // (version 26) download the whole collection: every game and deck in it, pictures included
+  const dlBtn = h('button', { class: 'btn light sm', type: 'button', title: 'One file with every game and deck in this collection. Upload it on the Import page.' }, icon('dl', 16), 'Download');
+  dlBtn.addEventListener('click', async () => {
+    if (!c.games.length && !cdecks.length) { toast('This collection is empty, so there\'s nothing to download yet.'); return; }
+    dlBtn.disabled = true;
+    try {
+      const { file, missing } = await makeCollectionFile(c, cdecks, (i, n) => { dlBtn.lastChild.textContent = 'Getting ' + i + ' of ' + n + '…'; });
+      downloadBlob(fileName(c.title) + '.pinquiz-collection.json', new Blob([JSON.stringify(file)], { type: 'application/json' }));
+      toast(missing ? 'Downloaded, but ' + plural(missing, 'picture or item') + ' couldn\'t be fetched' : 'Collection file downloaded ☆ Upload it on the Import page.', !!missing);
+    } catch (e) { toast(errText(e), true); }
+    dlBtn.disabled = false; dlBtn.lastChild.textContent = 'Download';
+  });
   const actions = h('div', { class: 'row' },
     canEdit ? h('button', { class: 'btn light sm', type: 'button', onclick: () => {
       formArea.replaceChildren(collectionForm(c, () => { toast('Saved ☆'); render(); }, () => formArea.replaceChildren()));
     } }, icon('edit', 16), 'Edit') : null,
-    c.is_public ? copyBtn : null,
+    c.is_public || c.is_unlisted || isOwner ? copyBtn : null,
+    dlBtn,
     isOwner ? deleteButton('Delete collection') : (me && me.isMod ? deleteButton('Delete (moderator)') : null));
   app.append(h('div', { class: 'card stack u3', style: { marginBottom: '20px' } },
     h('div', { class: 'colhead' },
@@ -10944,11 +11322,12 @@ async function viewCollection(id) {
         h('div', { class: 'kicker' }, '★ Collection'),
         h('h1', { style: { margin: 0 } }, c.title),
         h('div', { class: 'row muted small', style: { gap: '8px' } }, h('span', null, 'by ', nameLink(c.owner_name)), h('span', null, '·'), countEl,
-          h('span', { class: 'tag' }, c.is_public ? 'Public' : 'Private'))),
+          h('span', { class: 'tag' }, { public: 'Public', unlisted: 'Unlisted', private: 'Private' }[colVis(c)]))),
       actions),
     c.description ? h('p', { style: { margin: 0 } }, c.description) : null,
     isOwner && me.banned ? h('div', { class: 'note' }, 'Your account is banned, so your collections are only visible to you.')
-      : canEdit && !c.is_public ? h('div', { class: 'note' }, 'This collection is private, so only you can see it. Change it to public to share it.') : null),
+      : canEdit && colVis(c) === 'private' ? h('div', { class: 'note' }, 'This collection is private, so only you can see it. Change it to public or unlisted to share it.')
+      : canEdit && colVis(c) === 'unlisted' ? h('div', { class: 'note' }, 'This collection is unlisted: only people you send the link to can see it.') : null),
     formArea);
   const grid = h('div', { class: 'grid' });
   function emptyNote() {
