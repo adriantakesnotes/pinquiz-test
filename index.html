@@ -397,6 +397,7 @@ textarea.inp{resize:vertical;min-height:76px}
 .oc-sidehead:empty{display:none}
 .oc-piccol{min-width:0}
 .oc-listbtn{margin-left:auto}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--lav3);text-decoration:underline;cursor:pointer}
 .oc-note{display:flex;align-items:center;gap:8px;justify-content:space-between;background:var(--lav1,#f3efff);border:1.5px dashed var(--lav2);border-radius:12px;padding:6px 10px;font-size:.88rem}
 @media (min-width:700px){.ocwrap .oczoom{max-width:min(100%,max(300px,calc((100dvh - var(--topbar-h,62px) - 230px) * var(--ar,1.5))));margin-left:auto;margin-right:auto}}
 .oc-selbar .inp{flex:1 1 120px;min-width:0;padding-top:7px;padding-bottom:7px}
@@ -546,6 +547,8 @@ body.fsopen{overflow:hidden}
 
 /* ---------- toasts ---------- */
 #toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast-undo{pointer-events:auto;margin-left:6px;background:var(--lav3);color:#fff;border:0;border-radius:999px;padding:3px 12px;font:inherit;font-size:.9em;cursor:pointer}
+.toast-undo:disabled{opacity:.6}
 .toast{background:#fff;color:var(--pink3);border:2.4px solid var(--pink);padding:9px 20px;border-radius:999px;font-family:var(--head);font-weight:600;
   box-shadow:3px 3px 0 var(--pink2),0 8px 24px rgba(74,51,85,.15);animation:tin .2s}
 .toast.bad{color:var(--coral3);border-color:var(--coral);box-shadow:3px 3px 0 #ffd6dc}
@@ -1401,11 +1404,6 @@ function santaHat(x, y, w, rot) {
     `<rect x="-22" y="-3" width="44" height="10" rx="5" fill="#fff" stroke="#c9b2bf" stroke-width="1.8"/></g>`;
 }
 // pad = extra room above the picture so the hat isn't cut off
-function withHat(svg, hat, pad) {
-  pad = pad == null ? 14 : pad;
-  return svg.replace(/viewBox="0 0 (\d+) (\d+)"/, (m, w, hh) => `viewBox="0 -${pad} ${w} ${+hh + pad}"`)
-    .replace(/ height="(\d+)"/, (m, hh) => ` height="${Math.round(hh * 1)}"`).replace(/<\/svg>$/, hat + '</svg>');
-}
 // Fuku without his graduation cap (for hats and the nightcap)
 function fukuBare(size, mood) { return fukuSVG(size, mood).replace(/<path d="M30,22 L50,13[\s\S]*<\/svg>$/, '</svg>'); }
 
@@ -1457,15 +1455,6 @@ function cafeStamp(w) {   // Fuku mid-stamp: ka-chunk!
     txt(86, 22, 'ka-chunk!', 14, KJ.SKY_SH, 12) + `<path d="M34,96 l-8,-3 M68,96 l8,-3 M51,100 l0,4" stroke="${KJ.SUN_SH}" stroke-width="2" stroke-linecap="round"/>`;
   return scene('0 0 172 112', w, body);
 }
-function cafeBell(w) {   // Fuku rings the café bell: ding!
-  const body = place(fukuSVG(100, 'happy'), 0, 4, 1) +
-    `<ellipse cx="124" cy="98" rx="26" ry="5" fill="#cfe0f2"/><rect x="100" y="88" width="48" height="8" rx="3" fill="#c98b5a" stroke="#8a5a2b" stroke-width="1.4"/>` +
-    `<path d="M104,88 C104,64 144,64 144,88 Z" fill="${KJ.SUN}" stroke="${KJ.SUN_SH}" stroke-width="2"/><path d="M112,76 Q118,68 126,68" stroke="#fff" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/>` +
-    `<rect x="121" y="58" width="6" height="8" rx="2" fill="${KJ.SUN_SH}"/>` +
-    wing('M80,58 C96,50 114,50 124,56 C118,64 96,66 82,66Z') +
-    txt(132, 30, 'ding!', 16, KJ.SKY_SH) + `<path d="M118,44 l-4,-6 M128,42 l0,-7 M138,44 l4,-6" stroke="${KJ.SUN_SH}" stroke-width="2.2" stroke-linecap="round"/>`;
-  return scene('0 0 176 110', w, body);
-}
 function cafeClosed(w) {   // Fuku flips the sign to CLOSED
   const sign = `<path d="M132,4 L112,30 M132,4 L152,30" stroke="#a8743f" stroke-width="2"/><circle cx="132" cy="4" r="3" fill="#a8743f"/>` +
     `<g transform="rotate(-12 132 50)"><rect x="104" y="30" width="58" height="34" rx="6" fill="#fff" stroke="${KJ.HOODIE}" stroke-width="3"/>` +
@@ -1494,21 +1483,6 @@ function cafeSweep(w) {   // Fuku sweeps the empty café
   const broom = `<path d="M88,30 L46,96" stroke="#a8743f" stroke-width="4.5" stroke-linecap="round"/><path d="M38,92 L56,104 L44,112 L26,104Z" fill="${KJ.SUN}" stroke="${KJ.SUN_SH}" stroke-width="1.8" stroke-linejoin="round"/><path d="M34,100 L48,108 M30,104 L42,110" stroke="${KJ.SUN_SH}" stroke-width="1.2"/>` +
     `<circle cx="18" cy="108" r="4" fill="#e1e8f2"/><circle cx="10" cy="102" r="2.6" fill="#e1e8f2"/><circle cx="24" cy="98" r="2" fill="#e1e8f2"/>`;
   return scene('0 0 196 116', w, table + place(fukuSVG(100, 'happy'), 6, 6, .95) + broom + wing('M72,60 C80,52 86,42 88,36 C94,44 88,58 76,66Z') + wing('M24,62 C34,66 42,70 48,76 C40,80 28,76 22,70Z'));
-}
-function cafeCorkboard(w) {   // Memo pins a new card on the menu board
-  const board = `<rect x="78" y="2" width="96" height="74" rx="6" fill="#e0b07a" stroke="#a8743f" stroke-width="4"/>` +
-    `<rect x="88" y="12" width="26" height="18" rx="2" fill="#fff" stroke="#cfe0f2" stroke-width="1.4"/><circle cx="101" cy="13" r="3" fill="${KJ.SKY_SH}"/>` +
-    `<rect x="140" y="14" width="24" height="18" rx="2" fill="#fff" stroke="#cfe0f2" stroke-width="1.4"/><circle cx="152" cy="15" r="3" fill="#e5484d"/>` +
-    `<rect x="94" y="44" width="24" height="18" rx="2" fill="#fff" stroke="#cfe0f2" stroke-width="1.4"/><circle cx="106" cy="45" r="3" fill="${KJ.SUN_SH}"/>` +
-    `<g transform="rotate(8 146 52)"><rect x="132" y="40" width="30" height="22" rx="2" fill="#fff8d6" stroke="${KJ.SUN_SH}" stroke-width="1.8"/><path d="M137,48 L156,48 M137,54 L150,54" stroke="#e8c76a" stroke-width="1.6"/></g>` +
-    `<circle cx="146" cy="41" r="3.6" fill="#ff86b6" stroke="#d14b85" stroke-width="1"/>` + hkStar(170, 84, 5, KJ.SUN) + hkStar(122, 86, 3.5, KJ.SKY);
-  return scene('0 0 184 112', w, board + place(memoWith({ look: [3, -2], noArms: true }), 0, 16, .82) + `<path d="M12,62 C4,62 0,70 4,76" fill="none" stroke="${NAVY}" stroke-width="3" stroke-linecap="round"/><path d="M86,58 C108,56 124,50 140,44" fill="none" stroke="${NAVY}" stroke-width="3" stroke-linecap="round"/>`);
-}
-function cafeChef(w) {   // Memo the house special: chef's hat and a gold rosette
-  const hat = `<g transform="rotate(-6 60 54) translate(9 9) scale(.85)"><rect x="40" y="8" width="38" height="13" rx="3" fill="#fff" stroke="#cfe0f2" stroke-width="2"/>` +
-    `<path d="M40,10 C30,6 30,-12 44,-10 C44,-22 62,-24 64,-12 C70,-22 88,-16 80,-4 C90,0 86,12 78,10 Z" fill="#fff" stroke="#cfe0f2" stroke-width="2" stroke-linejoin="round"/></g>`;
-  const rosette = `<path d="M22,80 L16,100 L24,96 L28,104 L32,84 Z" fill="${KJ.SKY_SH}"/><circle cx="26" cy="76" r="11" fill="${KJ.SUN}" stroke="${KJ.SUN_SH}" stroke-width="2"/>` + hkStar(26, 76, 6.5, '#fff');
-  return scene('0 -26 124 130', w, place(memoSVG(120, 'happy'), 0, 0, 1) + hat + rosette);
 }
 function cafeCookie(w) {   // Fuku vs. a cookie as big as he is
   const cookie = `<path d="M70,58 A32,32 0 1 1 46,92 A10,10 0 0 0 52,74 A10,10 0 0 0 70,58Z" fill="#e0aa6a" stroke="#a8743f" stroke-width="2.5" stroke-linejoin="round"/>` +
@@ -1582,14 +1556,6 @@ function starGift(w) {   // Mochi presents a star with a bow: new best!
   const star = hkStar(60, 14, 20, '#ffd166', '#f0a830') + `<path d="M60,22 L46,14 L46,30 Z M60,22 L74,14 L74,30 Z" fill="#ff86b6" stroke="#d14b85" stroke-width="1.4" stroke-linejoin="round"/><circle cx="60" cy="22" r="3.6" fill="#d14b85"/>`;
   return scene('0 -12 120 112', w, place(m, 0, 0, 1) + star + `<path d="M28,10 l-6,-4 M92,10 l6,-4 M60,-8 l0,-3" stroke="#f0a830" stroke-width="2" stroke-linecap="round"/>`);
 }
-function starPodium(w) {   // Hoshi crowned on the podium, silver and bronze beside
-  const face = (x, y) => `<ellipse cx="${x - 4}" cy="${y}" rx="1.8" ry="2.3" fill="${INK}"/><ellipse cx="${x + 4}" cy="${y}" rx="1.8" ry="2.3" fill="${INK}"/><path d="M${x - 2.5},${y + 4} q2.5,2.5 5,0" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`;
-  const podium = `<rect x="56" y="70" width="48" height="40" rx="3" fill="#ff86b6" stroke="#d14b85" stroke-width="2"/>` + txt(74, 98, '1', 18, '#fff') +
-    `<rect x="10" y="84" width="46" height="26" rx="3" fill="#c5b3ff" stroke="#8a6fd8" stroke-width="2"/>` + txt(28, 104, '2', 15, '#fff') +
-    `<rect x="104" y="92" width="46" height="18" rx="3" fill="#ffd5e6" stroke="#ff86b6" stroke-width="2"/>` + txt(122, 107, '3', 13, '#d14b85');
-  return scene('0 0 160 112', w, podium + place(hoshiCrownSVG(100), 55, 12, .5) +
-    hkStar(33, 70, 13, '#e3e8f0', '#9aa5b8') + face(33, 71) + hkStar(127, 80, 11, '#f0b27a', '#b9733a') + face(127, 81));
-}
 function starTelescope(w) {   // Mochi searches the sky through a telescope
   const scope = `<path d="M92,96 L104,64 L116,96 M104,64 L104,98" stroke="#8a6fd8" stroke-width="3" stroke-linecap="round" fill="none"/>` +
     `<g transform="rotate(-30 100 58)"><rect x="74" y="50" width="62" height="16" rx="5" fill="#b9a3ff" stroke="#8a6fd8" stroke-width="2"/><rect x="132" y="46" width="12" height="24" rx="4" fill="#8a6fd8"/><rect x="66" y="53" width="10" height="10" rx="2" fill="#8a6fd8"/><rect x="96" y="50" width="5" height="16" fill="#ffd166"/></g>`;
@@ -1660,10 +1626,6 @@ const beanie = (x, y, k, rot, col) => `<g transform="translate(${x} ${y}) rotate
   `<path d="M-10,-10 L-10,2 M0,-14 L0,2 M10,-10 L10,2" stroke="#fff" stroke-width="2" opacity=".6"/><rect x="-22" y="0" width="44" height="9" rx="4" fill="#ffd23f" stroke="#e8a91c" stroke-width="1.4"/>` +
   `<circle cx="0" cy="-18" r="6" fill="#fff" stroke="#c9b2bf" stroke-width="1.6"/></g>`;
 const earmuffs = `<path d="M26,30 C40,2 80,2 94,30" fill="none" stroke="#b9a3ff" stroke-width="4.5" stroke-linecap="round"/><circle cx="26" cy="34" r="11" fill="#ffd5e6" stroke="#ff86b6" stroke-width="2"/><circle cx="94" cy="34" r="11" fill="#ffd5e6" stroke="#ff86b6" stroke-width="2"/><circle cx="23" cy="31" r="3" fill="#fff" opacity=".8"/><circle cx="91" cy="31" r="3" fill="#fff" opacity=".8"/>`;
-function seasonalCozyUnused(name) {
-  const base = { hoshi: hoshiSVG(100), mochi: mochiSVG(120), fuku: fukuBare(100), memo: memoSVG(120) }[name];
-  return withHat(base, { hoshi: beanie(50, 14, .9, 0, '#ff86b6'), mochi: earmuffs, fuku: beanie(50, 22, 1.05, 0), memo: beanie(44, 20, .9, -8) }[name]);
-}
 
 /* ---- seasonal looks for the four friends (they change by themselves with the date) ---- */
 /* ---------------- Due dates: Fuku and Memo remind you to study ---------------- */
@@ -1917,7 +1879,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '8';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '9';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -2053,8 +2015,13 @@ const store = {
   set(k, v, session) { try { (session ? sessionStorage : localStorage).setItem(k, v); } catch (e) { mem[k] = v; } },
   del(k, session) { try { (session ? sessionStorage : localStorage).removeItem(k); } catch (e) { delete mem[k]; } }
 };
-function toast(msg, bad) {
+function toast(msg, bad, opts) {
   const t = h('div', { class: 'toast' + (bad ? ' bad' : '') }, msg);
+  if (opts && opts.undo) {   // (version 26) "Moved to the recycle bin … Undo"
+    const u = h('button', { class: 'toast-undo', type: 'button' }, 'Undo');
+    u.addEventListener('click', async () => { u.disabled = true; try { await opts.undo(); t.remove(); } catch (e) { t.remove(); toast(errText(e), true); } });
+    t.append(' ', u);
+  }
   const main = document.getElementById('toasts'), dlg = [...document.querySelectorAll('dialog[open]')].pop();
   let box = main;
   if (dlg && main && !dlg.contains(main)) {   // (version 26) a pop-up covers the page: show it inside the pop-up
@@ -2062,7 +2029,13 @@ function toast(msg, bad) {
     if (!box) { box = h('div', { class: 'dlg-toasts', 'aria-live': 'polite' }); dlg.append(box); }
   }
   (box || document.body).append(t);
-  setTimeout(() => t.remove(), bad ? 5000 : 2800);
+  setTimeout(() => t.remove(), opts && opts.undo ? 9000 : bad ? 5000 : 2800);
+}
+// (version 26) after moving things to the recycle bin: a message with Undo, which puts them straight back
+function binToast(results, msg, after) {
+  const ids = (Array.isArray(results) ? results : [results]).filter(r => r && r.binned && r.binId).map(r => r.binId);
+  if (!ids.length) { toast(msg); return; }
+  toast(msg, false, { undo: async () => { for (const id of ids) await api.binRestore(id); toast('Put back ☆'); if (after) after(); } });
 }
 function errText(e) {
   const m = (e && (e.message || e.error_description || e.error)) || String(e);
@@ -2090,6 +2063,7 @@ function normCollection(r) {
   if (typeof games === 'string') { try { games = JSON.parse(games); } catch (e) { games = []; } }
   return { id: r.id, title: r.title || 'Untitled collection', description: r.description || '', is_public: r.is_public !== false,
     is_unlisted: r.is_public === false && !!r.is_unlisted,   // (version 26) not public and not unlisted = private
+    show_unlisted: !!r.show_unlisted,   // (version 26) its owner's own unlisted games and decks show to people who can open it
     owner_id: r.owner_id, owner_name: r.owner_name || 'unknown', games: (games || []).map(normGame).filter(Boolean) };
 }
 function normGame(r) {
@@ -2296,7 +2270,7 @@ function makeSupabaseBackend() {
     async deleteGame(g) {
       need();
       const r = await sb.rpc('bin_game', { gid: g.id });   // (version 26) into the recycle bin
-      if (!r.error) return { binned: true };
+      if (!r.error) return { binned: true, binId: r.data };
       if (!missingFn(r.error)) throw r.error;
       const { error } = await sb.from('games').delete().eq('id', g.id);   // a database from before the bin
       if (error) throw error;
@@ -2467,6 +2441,7 @@ function makeSupabaseBackend() {
       need();
       const f = { title: c.title, description: c.description || '', is_public: c.is_public !== false };
       if (c.is_unlisted || c.had_unlisted) f.is_unlisted = !!c.is_unlisted && c.is_public === false;   // (version 26) only when it matters, for older databases
+      if (c.show_unlisted || c.had_show) f.show_unlisted = !!c.show_unlisted;
       const q = c.id ? sb.from('collections').update(f).eq('id', c.id) : sb.from('collections').insert(f);
       const { data, error } = await q.select().single();
       if (error) throw error; return data;
@@ -2474,7 +2449,7 @@ function makeSupabaseBackend() {
     async deleteCollection(id) {
       need();
       const r = await sb.rpc('bin_collection', { cid: id });   // (version 26) your own go to the recycle bin; a moderator's removal doesn't
-      if (!r.error) return { binned: true };
+      if (!r.error) return { binned: true, binId: r.data };
       if (!missingFn(r.error) && !(this.me() && this.me().isMod)) throw r.error;
       const { data, error } = await sb.from('collections').delete().eq('id', id).select('id');
       if (error) throw error;
@@ -2525,7 +2500,7 @@ function makeSupabaseBackend() {
     async deleteDeck(id, paths) {
       need();
       const r = await sb.rpc('bin_deck', { did: id });   // (version 26) into the recycle bin
-      if (!r.error) return { binned: true };
+      if (!r.error) return { binned: true, binId: r.data };
       if (!missingFn(r.error)) throw r.error;
       const { data, error } = await sb.from('decks').delete().eq('id', id).select('id');
       if (error) throw error;
@@ -2706,6 +2681,9 @@ function makeDemoBackend() {
   if (!db.climits || typeof db.climits !== 'object') db.climits = {};   // player id → { cards: n | null, decks: n | null } (no key = the default)
   // a player's card or deck limit (null = no limit); in the demo everyone is a moderator, so it's "no limit" unless set
   const contentLimit = (u, k) => { const c = db.climits[u] || {}; return c.hasOwnProperty(k) ? c[k] : null; };
+  // (version 26) what a player has in the recycle bin still counts toward their limits, like on the real site
+  const binHeld = (u, k) => (db.bin || []).filter(b => b.owner_id === u).reduce((n, b) => n + (k === 'cards' ? (b.kind === 'deck' ? +b.info.cards || 0 : 0)
+    : k === 'decks' ? (b.kind === 'deck' ? (+b.info.subdecks || 0) + 1 : 0) : (b.kind === 'collection' ? 1 : 0)), 0);
   // ---- (version 26) the recycle bin: what a delete took away is kept, so it can all be put back ----
   if (!Array.isArray(db.bin)) db.bin = [];
   const BIN_KEYS = ['games', 'scores', 'reports', 'collections', 'colGames', 'decks', 'notes', 'slog', 'deckReports', 'colDecks', 'starPicks'];
@@ -2715,7 +2693,9 @@ function makeDemoBackend() {
     del();
     const gone = {}; Object.keys(before).forEach(k => { const now = new Set(db[k] || []); const g = before[k].filter(x => !now.has(x)); if (g.length) gone[k] = g; });
     const prog = []; Object.keys(progBefore).forEach(u => Object.keys(progBefore[u]).forEach(k => { if (!db.prog[u] || !(k in db.prog[u])) prog.push([u, k, progBefore[u][k]]); }));
-    db.bin.unshift({ id: uid(), owner_id: db.me, kind, item_id: item.id, title: item.title, info, deleted_at: new Date().toISOString(), gone, prog });
+    const id = uid();
+    db.bin.unshift({ id, owner_id: db.me, kind, item_id: item.id, title: item.title, info, deleted_at: new Date().toISOString(), gone, prog });
+    return id;
   }
   const binDaysLeft = b => Math.max(0, Math.ceil((Date.parse(b.deleted_at) + 30 * 864e5 - Date.now()) / 864e5));
   // remove anything that belonged to something deleted (like the database's "on delete cascade")
@@ -2898,10 +2878,10 @@ function makeDemoBackend() {
     },
     async deleteGame(g) {
       need(); const cur = db.games.find(x => x.id === g.id); if (!cur || cur.owner_id !== db.me) return;
-      binTake('game', cur, { dots: (cur.pins || []).length, image_url: cur.image_url, is_public: cur.is_public, is_private: !!cur.is_private }, () => {
+      const binId = binTake('game', cur, { dots: (cur.pins || []).length, image_url: cur.image_url, is_public: cur.is_public, is_private: !!cur.is_private }, () => {
         db.games = db.games.filter(x => x.id !== g.id); db.scores = db.scores.filter(s => s.game_id !== g.id); db.reports = db.reports.filter(r => r.game_id !== g.id); tidyCollections(); fcTidy();
       });
-      save(); return { binned: true };
+      save(); return { binned: true, binId };
     },
     async uploadImage(blob) { need(); const st = await this.myStorage(); if (st && st.limit != null && st.used + blob.size > st.limit) throw new Error(storageFullMsg(st)); return { url: await blobToDataUrl(blob), path: null }; },
     async removeImage() {},
@@ -3098,8 +3078,9 @@ function makeDemoBackend() {
       const title = (c.title || '').trim(), now = new Date().toISOString();
       if (!title || title.length > 80) throw new Error('Please give your collection a name (up to 80 characters).');
       const f = { title, description: (c.description || '').slice(0, 500), is_public: c.is_public !== false, is_unlisted: c.is_public === false && !!c.is_unlisted, updated_at: now };
+      if ('show_unlisted' in c) f.show_unlisted = !!c.show_unlisted;
       if (c.id) { const cur = myCol(c.id); Object.assign(cur, f); save(); return cur; }
-      { const lim = contentLimit(db.me, 'collections'); if (lim != null && db.collections.filter(x => x.owner_id === db.me).length >= lim) throw new Error('You can have up to ' + lim.toLocaleString('en-US') + ' collections.'); }
+      { const lim = contentLimit(db.me, 'collections'); if (lim != null && db.collections.filter(x => x.owner_id === db.me).length + binHeld(db.me, 'collections') >= lim) throw new Error('You can have up to ' + lim.toLocaleString('en-US') + ' collections.'); }
       const row = Object.assign({ id: uid(), owner_id: db.me, created_at: now }, f); db.collections.push(row); save(); return row;
     },
     async deleteCollection(id) {
@@ -3107,8 +3088,8 @@ function makeDemoBackend() {
       if (!c || (c.owner_id !== db.me && !this.me().isMod)) throw new Error('That collection could not be deleted.');
       const drop = () => { db.collections = db.collections.filter(x => x.id !== id); tidyCollections(); fcTidy(); };
       if (c.owner_id !== db.me) { drop(); save(); return; }   // a moderator's removal skips the bin
-      binTake('collection', c, { games: db.colGames.filter(x => x.collection_id === id).length, decks: db.colDecks.filter(x => x.collection_id === id).length, is_public: c.is_public, is_unlisted: !!c.is_unlisted }, drop);
-      save(); return { binned: true };
+      const binId = binTake('collection', c, { games: db.colGames.filter(x => x.collection_id === id).length, decks: db.colDecks.filter(x => x.collection_id === id).length, is_public: c.is_public, is_unlisted: !!c.is_unlisted }, drop);
+      save(); return { binned: true, binId };
     },
     async addToCollection(cid, gid) {
       const c = myCol(cid);
@@ -3176,7 +3157,7 @@ function makeDemoBackend() {
         }
         save(); return cur;
       }
-      { const lim = contentLimit(db.me, 'decks'); if (lim != null && db.decks.filter(x => x.owner_id === db.me).length >= lim) throw new Error('You can have up to ' + lim.toLocaleString('en-US') + ' decks (subdecks count too).'); }
+      { const lim = contentLimit(db.me, 'decks'); if (lim != null && db.decks.filter(x => x.owner_id === db.me).length + binHeld(db.me, 'decks') >= lim) throw new Error('You can have up to ' + lim.toLocaleString('en-US') + ' decks (subdecks count too).'); }
       const row = Object.assign({ id: uid(), owner_id: db.me, created_at: now, updated_at: now, position: 0 }, f);
       if (row.parent_id) {
         const p = db.decks.find(x => x.id === row.parent_id);
@@ -3193,9 +3174,9 @@ function makeDemoBackend() {
       const gone = new Set([id]); let grew = true;
       while (grew) { grew = false; db.decks.forEach(x => { if (x.parent_id && gone.has(x.parent_id) && !gone.has(x.id)) { gone.add(x.id); grew = true; } }); }
       const par = d.parent_id ? db.decks.find(x => x.id === d.parent_id) : null, cards = db.notes.filter(n => gone.has(n.deck_id));
-      binTake('deck', d, { cards: cards.length, subdecks: gone.size - 1, visibility: d.visibility, parent_id: d.parent_id || null, parent_title: par ? par.title : null,
+      const binId = binTake('deck', d, { cards: cards.length, subdecks: gone.size - 1, visibility: d.visibility, parent_id: d.parent_id || null, parent_title: par ? par.title : null,
         cover: (cards.find(n => n.image_url) || {}).image_url || null }, () => { db.decks = db.decks.filter(x => !gone.has(x.id)); fcTidy(); });
-      save(); return { binned: true };
+      save(); return { binned: true, binId };
     },
     async removeUnused() {},
     // ---- (version 26) the recycle bin ----
@@ -3211,7 +3192,16 @@ function makeDemoBackend() {
         throw new Error('Its main deck "' + (b.info.parent_title || '') + '" isn\'t here any more. If it\'s in the recycle bin, restore that first.');
       Object.keys(b.gone).forEach(k => { db[k] = (db[k] || []).concat(b.gone[k].filter(x => !db[k] || !db[k].includes(x))); });
       (b.prog || []).forEach(([u, k, v]) => { if (db.users.some(x => x.id === u)) { db.prog[u] = db.prog[u] || {}; db.prog[u][k] = v; } });
-      db.bin = db.bin.filter(x => x !== b); tidyCollections(); fcTidy(); save();
+      db.bin = db.bin.filter(x => x !== b);
+      // a collection link whose other half is in someone's bin: keep it with that half, so it comes back with it
+      const keep = (key, col, kind) => (db[key] || []).forEach(r => {
+        const other = !db.collections.some(c => c.id === r.collection_id) ? db.bin.find(x => x.kind === 'collection' && x.item_id === r.collection_id)
+          : kind === 'game' && !db.games.some(g => g.id === r[col]) ? db.bin.find(x => x.kind === 'game' && x.item_id === r[col])
+          : kind === 'deck' && !db.decks.some(d => d.id === r[col]) ? db.bin.find(x => x.kind === 'deck' && ((x.gone.decks || []).some(d => d.id === r[col]))) : null;
+        if (other) { other.gone[key] = other.gone[key] || []; if (!other.gone[key].includes(r)) other.gone[key].push(r); }
+      });
+      keep('colGames', 'game_id', 'game'); keep('colDecks', 'deck_id', 'deck');
+      tidyCollections(); fcTidy(); save();
       return { kind: b.kind, id: b.item_id, title: b.title, parent_id: b.info.parent_id || null };
     },
     async binDelete(id) { need(); db.bin = db.bin.filter(x => !(x.id === id && x.owner_id === db.me)); save(); },
@@ -3234,7 +3224,7 @@ function makeDemoBackend() {
       }
       if (db.notes.filter(x => x.deck_id === f.deck_id).length >= MAX_NOTES) throw new Error('A deck can hold up to 2,000 cards. Make a subdeck for more.');
       if (db.notes.filter(x => x.root_id === d.root_id).length >= 10000) throw new Error('A main deck can hold up to 10,000 cards, counting its subdecks.');
-      { const lim = contentLimit(db.me, 'cards'); if (lim != null && db.notes.filter(x => x.owner_id === db.me).length >= lim) throw new Error('You can have up to ' + lim.toLocaleString('en-US') + ' cards across all your decks.'); }
+      { const lim = contentLimit(db.me, 'cards'); if (lim != null && db.notes.filter(x => x.owner_id === db.me).length + binHeld(db.me, 'cards') >= lim) throw new Error('You can have up to ' + lim.toLocaleString('en-US') + ' cards across all your decks.'); }
       const row = Object.assign({ id: uid(), owner_id: db.me, root_id: d.root_id, created_at: now, updated_at: now,
         position: Math.max(-1, ...db.notes.filter(x => x.deck_id === f.deck_id).map(x => x.position)) + 1 }, f);
       row.n_cards = noteOrds(row).length;
@@ -3252,8 +3242,8 @@ function makeDemoBackend() {
       if (demoHiddenFor(db.me, r.id)) r = db.decks.find(x => x.id === (demoEntryFor(db.me, r.id, id) || r.id));   // they only have this part
       const inTree = new Set(demoSubtree(r.id)), tree = db.decks.filter(x => inTree.has(x.id));
       { const dl = contentLimit(db.me, 'decks'), cl = contentLimit(db.me, 'cards');
-        if (dl != null && db.decks.filter(x => x.owner_id === db.me).length + tree.length > dl) throw new Error('You can have up to ' + dl.toLocaleString('en-US') + ' decks (subdecks count too).');
-        if (cl != null && db.notes.filter(n => n.owner_id === db.me).length + db.notes.filter(n => inTree.has(n.deck_id)).length > cl) throw new Error('You can have up to ' + cl.toLocaleString('en-US') + ' cards across all your decks.'); }
+        if (dl != null && db.decks.filter(x => x.owner_id === db.me).length + binHeld(db.me, 'decks') + tree.length > dl) throw new Error('You can have up to ' + dl.toLocaleString('en-US') + ' decks (subdecks count too).');
+        if (cl != null && db.notes.filter(n => n.owner_id === db.me).length + binHeld(db.me, 'cards') + db.notes.filter(n => inTree.has(n.deck_id)).length > cl) throw new Error('You can have up to ' + cl.toLocaleString('en-US') + ' cards across all your decks.'); }
       const map = {}, now = new Date().toISOString();
       const order = []; const walk = pid => tree.filter(x => (x.parent_id || null) === pid).sort((a, b) => a.position - b.position).forEach(x => { order.push(x); walk(x.id); });
       order.push(r); walk(r.id);
@@ -3289,7 +3279,7 @@ function makeDemoBackend() {
       const total = items.reduce((a, x) => a + x.cards, 0);
       if (parts.length > 1 && !o.split) throw new Error('Together these decks have ' + total.toLocaleString('en-US') + ' cards. A main deck can hold up to 10,000.');
       const addCards = items.filter(x => x.will === 'copy').reduce((a, x) => a + x.cards, 0), addDecks = items.filter(x => x.will === 'copy').reduce((a, x) => a + x.ndecks, 0);
-      const myCards = db.notes.filter(n => n.owner_id === db.me).length, myDecks = db.decks.filter(d => d.owner_id === db.me).length;
+      const myCards = db.notes.filter(n => n.owner_id === db.me).length + binHeld(db.me, 'cards'), myDecks = db.decks.filter(d => d.owner_id === db.me).length + binHeld(db.me, 'decks');
       const cl = contentLimit(db.me, 'cards'), dl = contentLimit(db.me, 'decks');
       if (cl != null && myCards + addCards > cl) throw new Error('You\'d have ' + (myCards + addCards).toLocaleString('en-US') + ' cards. You can have up to ' + cl.toLocaleString('en-US') + ' across all your decks. Choose fewer decks to copy.');
       if (dl != null && myDecks + addDecks + parts.length > dl) throw new Error('You can have up to ' + dl.toLocaleString('en-US') + ' decks (subdecks count too). Combining these would make ' + (myDecks + addDecks + parts.length) + '.');
@@ -3502,9 +3492,10 @@ function makeDemoBackend() {
     },
     async myLimits() {
       if (!db.me) return null;
-      return { cards: { used: db.notes.filter(n => n.owner_id === db.me).length, limit: contentLimit(db.me, 'cards') },
-        decks: { used: db.decks.filter(d => d.owner_id === db.me).length, limit: contentLimit(db.me, 'decks') },
-        collections: { used: db.collections.filter(c => c.owner_id === db.me).length, limit: contentLimit(db.me, 'collections') }, main_deck_cards: 10000 };
+      const held = k => binHeld(db.me, k);
+      return { cards: { used: db.notes.filter(n => n.owner_id === db.me).length + held('cards'), limit: contentLimit(db.me, 'cards'), in_bin: held('cards') },
+        decks: { used: db.decks.filter(d => d.owner_id === db.me).length + held('decks'), limit: contentLimit(db.me, 'decks'), in_bin: held('decks') },
+        collections: { used: db.collections.filter(c => c.owner_id === db.me).length + held('collections'), limit: contentLimit(db.me, 'collections'), in_bin: held('collections') }, main_deck_cards: 10000 };
     },
     async modContentLimits() {
       need();
@@ -3847,9 +3838,11 @@ function parseHash() {
 }
 function go(path) { location.hash = '#' + path; }
 let renderGen = 0;   // each page change gets a new number, so a slow, outdated page can't cover the new one
+let binSwept = false;   // (version 26) things over 30 days old in the recycle bin go, once a visit
 async function render() {
   const myGen = ++renderGen;
   runCleanups();
+  if (!binSwept && api.me() && api.binPurge) { binSwept = true; api.binPurge().catch(() => {}); }
   const { parts, params } = parseHash();
   const v = parts[0] || '';
   currentView = v;
@@ -5322,10 +5315,6 @@ function shapeSvg(s, W, H, attrs) {
   if (s.type === 'polygon') return svgEl('polygon', Object.assign({ points: (s.pts || []).map(p => (p[0] * W).toFixed(1) + ',' + (p[1] * H).toFixed(1)).join(' ') }, a));
   return svgEl('rect', Object.assign({ x: s.x * W, y: s.y * H, width: s.w * W, height: s.h * H, rx: Math.min(s.w * W, s.h * H) * 0.08 }, a));
 }
-function shapeCenter(s) {
-  if (s.type === 'polygon' && s.pts && s.pts.length) { const xs = s.pts.map(p => p[0]), ys = s.pts.map(p => p[1]); return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: Math.min(...ys) }; }
-  return { x: s.x + s.w / 2, y: s.y };
-}
 const OC_COLORS = { mask: '#fde9a7', maskLine: '#c27a05', ask: '#ff86b6', askLine: '#d14b85', done: 'rgba(79,207,174,.18)', doneLine: '#1f9677' };
 // the picture with its boxes: side 'front' hides (the asked box in pink), 'back' reveals the asked box
 function occlusionPic(note, groupId, side, revealAll) {
@@ -6438,7 +6427,7 @@ function studyPage(S, o) {
   const cardsNow = () => S.cardsFor(focusId, [...picked]);
   const studyHref = mode => '#' + studyBase + '?' + new URLSearchParams(Object.assign({}, picked.size ? { tags: [...picked].join(',') } : {}, mode ? { mode } : {})).toString();
 
-  const countsBox = h('div'), streakBox = h('div'), studyBtns = h('div', { class: 'row' });
+  const countsBox = h('div'), studyBtns = h('div', { class: 'row' });
   const st = streakFrom(S.days, now);
   function drawCounts() {
     const cards = cardsNow(), c = deckCounts(cards, S.prog, S.today, S.settings, Date.now());
@@ -7797,7 +7786,7 @@ async function viewDeckEditor(id) {
     const n = B.notes.filter(x => deckOrder(B, d.id).some(y => y.id === x.deck_id)).length;
     if (!armed) { armed = true; delBtn.classList.add('armed'); delBtn.lastChild.textContent = 'Click again: it, its subdecks and ' + plural(n, 'card') + ' go to the recycle bin'; t = setTimeout(() => { armed = false; delBtn.classList.remove('armed'); delBtn.lastChild.textContent = isRoot ? 'Delete this deck' : 'Delete this subdeck'; }, 5000); return; }
     clearTimeout(t); delBtn.disabled = true;
-    try { const r = await api.deleteDeck(d.id, allPaths()); toast(r && r.binned ? 'Moved to the recycle bin 🗑 You can restore it for 30 days.' : 'Deleted'); go(isRoot ? '/mine' : '/editdeck/' + d.parent_id); }
+    try { const r = await api.deleteDeck(d.id, allPaths()); if (r && r.binned) binToast(r, 'Moved to the recycle bin 🗑', () => go('/editdeck/' + d.id)); else toast('Deleted'); go(isRoot ? '/mine' : '/editdeck/' + d.parent_id); }
     catch (e) { toast(errText(e), true); delBtn.disabled = false; }
   });
   onCleanup(() => clearTimeout(t));
@@ -9171,7 +9160,7 @@ async function viewBulk(deckId) {
   const checkBtn = h('button', { class: 'btn accent', type: 'button' }, 'Check my cards');
   const inMsg = h('div', { 'aria-live': 'polite' });
   const nextMsg = h('div', { 'aria-live': 'polite' });   // about the parts: what's being checked now, and what's next
-  let file = null, zipCards = null, nameHint = '', onlyIdx = null, curPart = null, lastWhich = null, sheetNote = '';
+  let file = null, nameHint = '', onlyIdx = null, curPart = null, lastWhich = null, sheetNote = '';
   const deckKey = () => B ? into.id : null;
   // a deck name from the file's name ("Spanish words.csv" → "Spanish words"), unless it's a plain one like cards.json
   const nameFromFile = n => { const t = String(n || '').replace(/\.[a-z0-9]+$/i, '').replace(/[\s_-]*part[\s_-]*\d+([\s_-]*(of|-)[\s_-]*\d+)?$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -9183,7 +9172,7 @@ async function viewBulk(deckId) {
   const useFiles = (fs, note) => {
     if (!fs.length) return;
     const [f, ...rest] = byPart(fs);
-    file = f; zipCards = null;
+    file = f;
     if (!note) { onlyIdx = null; curPart = null; }
     bulkQueue = rest.length ? { deckId: deckKey(), items: rest.map(x => ({ name: x.name, file: x })) } : (note ? bulkQueue : null);
     fill(fileLabel, '📎 ', h('b', null, f.name), ' (' + fmtBytes(f.size) + ') ', h('button', { class: 'btn light sm', type: 'button', onclick: () => { file = null; bulkQueue = null; onlyIdx = null; curPart = null; fill(fileLabel); fill(inMsg); fill(nextMsg); } }, 'Remove'));
@@ -10107,6 +10096,7 @@ async function viewPlay(id) {
           h('h1', null, g.title),
           h('div', { class: 'row muted small', style: { gap: '8px' } }, h('span', { class: 'tag' }, g.category), h('span', { class: 'tag alt', title: rule.rule }, rule.short), g.group_same ? h('span', { class: 'tag', title: 'Dots with the same name count as one question' }, 'Same names grouped') : null, h('span', null, 'by ', nameLink(g.owner_name)), h('span', null, '· ' + plural(total, 'question')), h('span', null, '· ' + plural(g.plays, 'play')), g.is_public ? null : h('span', { class: 'tag' }, 'Unlisted'))),
         creditBox(g),
+        isOwner && g.is_private ? h('div', { class: 'note' }, '🔒 Private: only you can see this game. Change it in ', h('a', { href: '#/edit/' + encodeURIComponent(g.id) }, 'Edit'), ' to share it.') : null,
         h('div', null,
           gameBox),
         h('div', { class: 'row' },
@@ -10470,7 +10460,7 @@ async function viewEditor(id) {
     delBtn.addEventListener('click', async () => {
       if (!armed) { armed = true; delBtn.classList.add('armed'); delBtn.lastChild.textContent = 'Click again: it goes to the recycle bin'; t = setTimeout(() => { armed = false; delBtn.classList.remove('armed'); delBtn.lastChild.textContent = 'Delete game'; }, 4000); return; }
       clearTimeout(t); delBtn.disabled = true;
-      try { const r = await api.deleteGame(g); dirty = false; toast(r && r.binned ? 'Moved to the recycle bin 🗑 You can restore it for 30 days.' : 'Game deleted'); go('/mine'); } catch (e) { toast(errText(e), true); delBtn.disabled = false; }
+      try { const r = await api.deleteGame(g); dirty = false; if (r && r.binned) binToast(r, 'Moved to the recycle bin 🗑', () => go('/edit/' + g.id)); else toast('Game deleted'); go('/mine'); } catch (e) { toast(errText(e), true); delBtn.disabled = false; }
     });
     onCleanup(() => clearTimeout(t));
   }
@@ -10733,17 +10723,18 @@ async function viewMine() {
     yes.addEventListener('click', async () => {
       const gone = list.filter(g => picked.has(g.id));
       yes.disabled = true;
-      let done = 0, failed = 0;
+      let done = 0, failed = 0; const results = [];
       for (const g of gone) {
         yes.lastChild.textContent = 'Moving ' + (++done) + ' of ' + gone.length + '…';
         try {
-          if (g.isDeck) { const b = await api.getDeck(g.id); await api.deleteDeck(g.id, b ? b.notes.flatMap(notePaths) : []); }
-          else await api.deleteGame(g);
+          if (g.isDeck) { const b = await api.getDeck(g.id); results.push(await api.deleteDeck(g.id, b ? b.notes.flatMap(notePaths) : [])); }
+          else results.push(await api.deleteGame(g));
           const k = all.findIndex(x => x.id === g.id); if (k >= 0) all.splice(k, 1); picked.delete(g.id);
         }
         catch (e) { failed++; }
       }
-      toast(failed ? (gone.length - failed) + ' moved to the recycle bin, ' + failed + ' could not be deleted' : plural(gone.length, 'item') + ' moved to the recycle bin 🗑', !!failed);
+      if (failed) toast((gone.length - failed) + ' moved to the recycle bin, ' + failed + ' could not be deleted', true);
+      else binToast(results, plural(gone.length, 'item') + ' moved to the recycle bin 🗑', () => { if (currentView === 'mine') render(); });
       barMode = '';
       if (!all.length) { render(); return; }
       draw();
@@ -11098,7 +11089,7 @@ async function viewProfile(name, params) {
           pl.banned && !hidden ? h('span', { class: 'bantag' }, 'Banned') : null)),
       jarBox,
       isMe ? h('div', { class: 'row' }, h('a', { class: 'btn light sm', href: '#/mine' }, icon('edit', 15), 'Manage my games'), h('a', { class: 'btn light sm', href: '#/account' }, 'My account')) : null),
-    isMe && all.some(g => !g.is_public) ? h('div', { class: 'note' }, 'Only you can see your unlisted games here. Everyone else sees just your public ones.') : null,
+    isMe && all.some(g => !g.is_public) ? h('div', { class: 'note' }, 'Only you can see your unlisted and private games here. Everyone else sees just your public ones.') : null,
     isMe && pl.banned ? h('div', { class: 'note' }, 'Your account is banned, so other players can\'t see your games.') : null));
   if (hidden) {
     app.append(h('div', { class: 'card empty' }, say('think', 64, [h('b', null, 'This player\'s games aren\'t available.'),
@@ -11204,19 +11195,33 @@ function collectionForm(c, onSaved, onCancel) {
   const vis = h('select', { class: 'inp' }, h('option', { value: 'public' }, 'Public: anyone can find it'), h('option', { value: 'unlisted' }, 'Unlisted: anyone with the link can see it'), h('option', { value: 'private' }, 'Private: only you can see it'));
   vis.value = c ? colVis(c) : 'public';
   const msg = h('div');
+  // (version 26) only when the collection has some of your own unlisted games or decks
+  const showCb = h('input', { type: 'checkbox', id: 'colShowUnl' }); showCb.checked = !!(c && c.show_unlisted);
+  const showWarn = h('div', { class: 'small', role: 'note', style: { color: 'var(--coral3)', marginTop: '4px' } });
+  const showRow = c && (c.ownUnlisted || c.show_unlisted) ? h('div', null,
+    h('label', { for: 'colShowUnl', style: { display: 'flex', gap: '8px', alignItems: 'flex-start', cursor: 'pointer' } }, showCb,
+      h('span', null, 'Show my unlisted games and decks to people who can open this collection')), showWarn) : null;
+  const showSync = () => {
+    if (!showRow) return;
+    showRow.hidden = vis.value === 'private';
+    showWarn.textContent = showCb.checked && vis.value === 'public' ? 'Anyone can find this collection, so your unlisted games and decks in it can be seen by everyone.' : '';
+  };
+  vis.addEventListener('change', showSync); showCb.addEventListener('change', showSync); showSync();
   const btn = h('button', { class: 'btn accent sm', type: 'submit' }, c ? 'Save changes' : 'Create collection');
   const form = h('form', { class: 'card stack' },
     h('h2', { style: { margin: 0 } }, c ? 'Edit collection' : 'New collection'),
     h('div', null, h('label', { class: 'f' }, 'Name'), title),
     h('div', null, h('label', { class: 'f' }, 'Description'), desc),
     h('div', null, h('label', { class: 'f' }, 'Who can see it'), vis),
+    showRow,
     msg, h('div', { class: 'row' }, btn, h('button', { class: 'btn light sm', type: 'button', onclick: onCancel }, 'Cancel')));
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const t = title.value.trim();
     if (!t) { msg.replaceChildren(h('div', { class: 'err' }, 'Please give your collection a name.')); title.focus(); return; }
     btn.disabled = true;
-    try { const saved = await api.saveCollection({ id: c ? c.id : null, title: t, description: desc.value.trim(), is_public: vis.value === 'public', is_unlisted: vis.value === 'unlisted', had_unlisted: !!(c && c.is_unlisted) }); onSaved(saved); }
+    try { const saved = await api.saveCollection({ id: c ? c.id : null, title: t, description: desc.value.trim(), is_public: vis.value === 'public', is_unlisted: vis.value === 'unlisted', had_unlisted: !!(c && c.is_unlisted),
+      show_unlisted: showRow ? showCb.checked && vis.value !== 'private' : !!(c && c.show_unlisted), had_show: !!(c && c.show_unlisted) }); onSaved(saved); }
     catch (e2) { msg.replaceChildren(h('div', { class: 'err' }, errText(e2))); btn.disabled = false; }
   });
   setTimeout(() => title.focus(), 0);
@@ -11291,7 +11296,7 @@ async function viewCollection(id) {
     b.addEventListener('click', async () => {
       if (!armed) { armed = true; b.classList.add('armed'); b.lastChild.textContent = 'Click again: the collection goes to the recycle bin (its games stay)'; t = setTimeout(() => { armed = false; b.classList.remove('armed'); b.lastChild.textContent = label; }, 5000); return; }
       clearTimeout(t); b.disabled = true;
-      try { const r = await api.deleteCollection(c.id); toast(r && r.binned ? 'Collection moved to the recycle bin 🗑 Its games are still on the site.' : 'Collection deleted. Its games are still on the site.'); go('/collections'); }
+      try { const r = await api.deleteCollection(c.id); if (r && r.binned) binToast(r, 'Collection moved to the recycle bin 🗑', () => go('/collection/' + c.id)); else toast('Collection deleted. Its games are still on the site.'); go('/collections'); }
       catch (e) { toast(errText(e), true); b.disabled = false; }
     });
     onCleanup(() => clearTimeout(t));
@@ -11301,6 +11306,23 @@ async function viewCollection(id) {
   const dlBtn = h('button', { class: 'btn light sm', type: 'button', title: 'One file with every game and deck in this collection. Upload it on the Import page.' }, icon('dl', 16), 'Download');
   dlBtn.addEventListener('click', async () => {
     if (!c.games.length && !cdecks.length) { toast('This collection is empty, so there\'s nothing to download yet.'); return; }
+    // (version 26) a big collection makes a big file (its pictures go inside): say so first
+    const cards = cdecks.reduce((n, d) => n + (+d.note_count || 0), 0);
+    const estMB = Math.max(1, Math.round(c.games.length * 0.35 + cards * 0.06));
+    if (estMB >= 25) {
+      const ok = await new Promise(res => {
+        const P = pqDialog('A big download');
+        let answered = false; const done = v => { if (answered) return; answered = true; P.close(); res(v); };
+        P.onClose(() => done(false));
+        const go2 = h('button', { class: 'btn accent', type: 'button', onclick: () => done(true) }, icon('dl', 16), 'Download anyway');
+        fill(P.body, h('p', { style: { margin: 0 } }, 'This collection has ' + [plural(c.games.length, 'game'), cdecks.length ? plural(cdecks.length, 'deck') + ' (' + plural(cards, 'card') + ')' : null].filter(Boolean).join(' and ') +
+            '. Its file will be roughly ' + estMB.toLocaleString('en-US') + ' MB, because the pictures go inside it.'),
+          h('p', { class: 'small muted', style: { margin: 0 } }, 'On a phone, that can be slow or stop part-way. A computer works best for big collections.'),
+          h('div', { class: 'row' }, go2, h('button', { class: 'btn light', type: 'button', onclick: () => done(false) }, 'Cancel')));
+        setTimeout(() => go2.focus(), 0);
+      });
+      if (!ok) return;
+    }
     dlBtn.disabled = true;
     try {
       const { file, missing } = await makeCollectionFile(c, cdecks, (i, n) => { dlBtn.lastChild.textContent = 'Getting ' + i + ' of ' + n + '…'; });
@@ -11309,11 +11331,14 @@ async function viewCollection(id) {
     } catch (e) { toast(errText(e), true); }
     dlBtn.disabled = false; dlBtn.lastChild.textContent = 'Download';
   });
+  // (version 26) how many of the owner's own unlisted games and decks are here (they're hidden from visitors unless the owner says)
+  c.ownUnlisted = isOwner ? c.games.filter(g => g.owner_id === me.id && !g.is_public && !g.is_private).length + cdecks.filter(d => d.owner_id === me.id && d.visibility === 'unlisted').length : 0;
+  const openForm = () => formArea.replaceChildren(collectionForm(c, () => { toast('Saved ☆'); render(); }, () => formArea.replaceChildren()));
   const actions = h('div', { class: 'row' },
     canEdit ? h('button', { class: 'btn light sm', type: 'button', onclick: () => {
       formArea.replaceChildren(collectionForm(c, () => { toast('Saved ☆'); render(); }, () => formArea.replaceChildren()));
     } }, icon('edit', 16), 'Edit') : null,
-    c.is_public || c.is_unlisted || isOwner ? copyBtn : null,
+    c.is_public || c.is_unlisted ? copyBtn : null,
     dlBtn,
     isOwner ? deleteButton('Delete collection') : (me && me.isMod ? deleteButton('Delete (moderator)') : null));
   app.append(h('div', { class: 'card stack u3', style: { marginBottom: '20px' } },
@@ -11327,7 +11352,10 @@ async function viewCollection(id) {
     c.description ? h('p', { style: { margin: 0 } }, c.description) : null,
     isOwner && me.banned ? h('div', { class: 'note' }, 'Your account is banned, so your collections are only visible to you.')
       : canEdit && colVis(c) === 'private' ? h('div', { class: 'note' }, 'This collection is private, so only you can see it. Change it to public or unlisted to share it.')
-      : canEdit && colVis(c) === 'unlisted' ? h('div', { class: 'note' }, 'This collection is unlisted: only people you send the link to can see it.') : null),
+      : canEdit && colVis(c) === 'unlisted' ? h('div', { class: 'note' }, 'This collection is unlisted: only people you send the link to can see it.') : null,
+    isOwner && c.ownUnlisted && !c.show_unlisted && colVis(c) !== 'private' ? h('div', { class: 'note' },
+      (c.ownUnlisted === 1 ? '1 of your unlisted games or decks here is' : c.ownUnlisted + ' of your unlisted games and decks here are') + ' hidden from visitors. ',
+      h('button', { class: 'linkbtn', type: 'button', onclick: openForm }, 'Show them')) : null),
     formArea);
   const grid = h('div', { class: 'grid' });
   function emptyNote() {
@@ -11911,11 +11939,11 @@ function viewPrivacy() {
           h('li', null, h('b', null, 'Your player name: '), 'shown publicly on your games and leaderboards.'),
           h('li', null, h('b', null, 'Your email address: '), 'private. It\'s only used to log you in and to send password-reset emails.'),
           h('li', null, h('b', null, 'Your password: '), 'never stored as-is. It\'s kept only as a scrambled one-way code, so nobody can read it, not even the person who runs this site.'),
-          h('li', null, h('b', null, 'Games you make: '), 'the picture, dots, title and settings. Public games can be seen by anyone; unlisted games by anyone with the link.'),
+          h('li', null, h('b', null, 'Games you make: '), 'the picture, dots, title and settings. Public games can be seen by anyone, unlisted games by anyone with the link, and private games only by you.'),
           h('li', null, h('b', null, 'Your scores: '), 'shown on each game\'s leaderboard.'),
           h('li', null, h('b', null, 'Flashcard decks you make: '), 'public ones can be seen by anyone, unlisted ones by anyone with the link, and private ones only by you.'),
           h('li', null, h('b', null, 'Your flashcard progress: '), 'which cards you studied, your answers and your study settings. Only you can see these. Decks only show how many people study them, never who.'),
-          h('li', null, h('b', null, 'Your collections: '), 'public ones can be seen by anyone; private ones only by you.'),
+          h('li', null, h('b', null, 'Your collections: '), 'public ones can be seen by anyone, unlisted ones by anyone with the link, and private ones only by you.'),
           h('li', null, h('b', null, 'Reports you send: '), 'only the site\'s moderators can see them, along with your player name. The game\'s creator can\'t.'),
           h('li', null, h('b', null, 'Messages: '), 'what you write to the moderators and their answers. Only you and the moderators can see them. The site also remembers which messages you\'ve read or deleted, so it\'s the same on every device. Deleting a conversation only removes it from your list; the moderators keep a copy.'))),
       sec('Moderation',
