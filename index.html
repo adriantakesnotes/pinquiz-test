@@ -880,6 +880,7 @@ body.cafe .tipbox .tip-h{color:#8a5a00}
 .kj-cup{display:inline-flex;align-items:center;line-height:0}
 .kj-moment{display:flex;align-items:center;gap:12px;background:#fffbe6;border:2px dashed #e8a91c;border-radius:16px;padding:8px 14px;font-size:.93rem}
 .kj-moment svg{flex:none}
+.kj-moment{transition:opacity .4s}.kj-moment.kj-gone{opacity:0}
 .kj-finished{margin:14px auto 0;max-width:560px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .sh-scene svg{max-width:100%}
@@ -1879,7 +1880,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '9';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '10';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -6737,8 +6738,8 @@ async function viewStudySession(kind, id, params) {
     h('a', { class: 'btn light sm', href: backHref, title: 'Back to the deck' }, '✕'),
     h('h1', null, title, practice ? h('span', { class: 'muted', style: { fontWeight: 500 } }, mode === 'harder' ? ' · study harder' : ' · practice') : null), cupEl, nums, tipped(undoBtn, 'undo'),
     practice ? null : tipped(menu, 'more'), h('a', { class: 'btn light sm', href: '#/tutorial/study', title: 'How studying works' }, '📖'));
-  // fullscreen for cards with a picture (version 26)
-  const fsBtn = h('button', { class: 'btn light sm fc-fsbtn', type: 'button', title: 'Fullscreen (F)', hidden: true, onclick: () => fsv.toggle() }, '⛶ Fullscreen');
+  // fullscreen for every card (version 26)
+  const fsBtn = h('button', { class: 'btn light sm fc-fsbtn', type: 'button', title: 'Fullscreen (F)', onclick: () => fsv.toggle() }, '⛶ Fullscreen');
   bar.insertBefore(fsBtn, bar.lastChild);
   const notices = h('div', { class: 'stack', style: { gap: '8px', marginBottom: '10px' } });
   const cardEl = h('div', { class: 'fc-card', 'aria-live': 'polite' });
@@ -6750,17 +6751,27 @@ async function viewStudySession(kind, id, params) {
     S.guest && !S.sqlMissing && !practice ? h('p', { class: 'small muted', style: { textAlign: 'center' } }, h('a', { href: '#/login?next=' + encodeURIComponent(location.hash.slice(1)) }, 'Log in'), ' to save your progress.') : null,
     tags.length ? h('p', { class: 'small muted', style: { textAlign: 'center' } }, 'Only cards tagged ', tags.map(t => '#' + t).join(', ')) : null);
   app.append(studyEl);
-  const hasPic = () => !!(cur && cardEl.querySelector('.fc-zhost'));
   const fsv = makeFullscreen(studyEl, on => {
     fsBtn.textContent = on ? '✕ Exit fullscreen' : '⛶ Fullscreen'; fsBtn.title = on ? 'Leave fullscreen (Esc)' : 'Fullscreen (F)';
-    fsBtn.hidden = !on && !hasPic();
     cardEl.querySelectorAll('.fc-zhost').forEach(b => b.style.removeProperty('--lim'));
-    if (on) requestAnimationFrame(fitFsPic);
+    requestAnimationFrame(fitFsPic);
   });
   // in fullscreen the picture gets all the room that's left, so the buttons stay on screen
   function fitFsPic() {
-    if (!fsv.isOn()) return;
     const box = cardEl.querySelector('.fc-zhost'); if (!box) return;
+    if (!fsv.isOn()) {   // normal page: shrink the picture (never grow it) so the buttons under the card fit on the screen
+      box.style.removeProperty('--lim');
+      const hgt = box.getBoundingClientRect().height, end = bottom.getBoundingClientRect().bottom + window.scrollY + 10;
+      if (!hgt || end <= window.innerHeight) return;
+      let lim = hgt - (end - window.innerHeight);
+      if (lim < 220) {   // too little room under the page's header and notes: fit the card itself to the window and scroll to it
+        const top = Math.max(0, cardEl.getBoundingClientRect().top + window.scrollY - 8);
+        lim = Math.min(hgt, hgt - (end - top - window.innerHeight));
+        if (Math.abs(window.scrollY - top) > 2) window.scrollTo(0, top);
+      }
+      box.style.setProperty('--lim', Math.max(140, Math.floor(lim)) + 'px');
+      return;
+    }
     box.style.setProperty('--lim', '100vh');
     const extra = studyEl.scrollHeight - studyEl.clientHeight, hgt = box.getBoundingClientRect().height;
     if (extra > 0) box.style.setProperty('--lim', Math.max(140, Math.floor(hgt - extra - 2)) + 'px');
@@ -6803,7 +6814,6 @@ async function viewStudySession(kind, id, params) {
       const z = makeZoom(box, box.pic, { state: k ? undefined : cur.zoom, keys: k === 0, plainWheel: () => fsv.isOn(), ratio: () => +box.dataset.ratio, tip: 'zoom' });
       box.after(h('div', { class: 'zrow' }, z.bar));
     });
-    fsBtn.hidden = !fsv.isOn() && !hasPic();
     fitFsPic();
   }
   function drawBottom() {
@@ -6830,7 +6840,7 @@ async function viewStudySession(kind, id, params) {
   function show(next) {
     clearInterval(waitTimer);
     cur = { sc: next.card, from: next.from || 'p', side: 'front', shownAt: Date.now(), pv: null, revealAll: false, hint: false, zoom: { s: 1, cx: 0.5, cy: 0.5 } };
-    drawNums(); drawCard(); drawBottom(); drawMenu();
+    drawNums(); drawCard(); drawBottom(); fitFsPic(); drawMenu();
     fill(editArea, );
     if (S.settings.autoRead) { const parts = ttsParts(cur.sc, 'front', S.deckLangs); if (parts.length && String(parts[0][0] || '').trim()) tts.speak(parts[0][0], parts[0][1]); }
   }
@@ -6846,25 +6856,31 @@ async function viewStudySession(kind, id, params) {
     if (!cur || cur.side !== 'front') return;
     cur.side = 'back';
     if (!practice) { cur.pv = fsrs.preview(progOf(cur.sc), Date.now(), S.settings.retention, cur.sc.key); if (S.settings.dueCapMs) dueClamp(cur.pv, S.settings.dueCapMs, Date.now()); }
-    drawCard(); drawBottom();
+    drawCard(); drawBottom(); fitFsPic();
     if (S.settings.autoRead) { const parts = ttsParts(cur.sc, 'back', S.deckLangs); if (parts.length && String(parts[0][0] || '').trim()) tts.speak(parts[0][0], parts[0][1]); }
     const good = bottom.querySelector('.fc-ans.r3') || bottom.querySelector('.fc-ans'); if (good && HOVER.matches) good.focus({ preventScroll: true });
   }
   function clean(c) { const o = Object.assign({}, c); delete o.ivlMs; delete o.becameLeech; return o; }
   function queueSave(fn) { const pr = saving.then(fn); saving = pr.then(() => {}, () => {}); return pr; }
   // little café moments while studying: a tough cookie (Again 3 times on one card), Kenji's cat face (5 Easys in a row)
+  // Kenji's moments fade away by themselves after 10 seconds, so the card moves back up
+  function moment(el) {
+    notices.append(el); fitFsPic();
+    const t = setTimeout(() => { el.classList.add('kj-gone'); setTimeout(() => { el.remove(); fitFsPic(); }, 450); }, 10000);
+    onCleanup(() => clearTimeout(t));
+  }
   function cafeMoment(sc, g) {
     easyRun = g === 4 ? easyRun + 1 : 0;
     if (g === 1) {
       const n = (againCount.get(sc.key) || 0) + 1; againCount.set(sc.key, n);
       if (n >= 3 && !cookieShown.has(sc.key)) {
         cookieShown.add(sc.key);
-        notices.append(h('div', { class: 'kj-moment' }, artEl(cafeCookie(78)), h('div', null, h('b', null, 'Hoo! This one\'s a tough cookie. '), 'Kenji will bring it back soon. Maybe add a hint to it~')));
+        moment(h('div', { class: 'kj-moment' }, artEl(cafeCookie(78)), h('div', null, h('b', null, 'Hoo! This one\'s a tough cookie. '), 'Kenji will bring it back soon. Maybe add a hint to it~')));
       }
     }
     if (easyRun === 5 && !catShown) {
       catShown = true;
-      notices.append(h('div', { class: 'kj-moment' }, artEl(cafeCatCopy(110)), h('div', null, h('b', null, 'Nya-ha. Five Easys in a row? '), 'Show-off~ :3 If they really are that easy, great job!')));
+      moment(h('div', { class: 'kj-moment' }, artEl(cafeCatCopy(110)), h('div', null, h('b', null, 'Nya-ha. Five Easys in a row? '), 'Show-off~ :3 If they really are that easy, great job!')));
     }
   }
   async function answer(g) {
@@ -7012,7 +7028,7 @@ async function viewStudySession(kind, id, params) {
     if (cur.side === 'back' && /^[1-4]$/.test(k)) { e.preventDefault(); if (practice) answer(k === '1' ? 1 : 3); else answer(+k); return; }
     if (k === 'r' || k === 'R') { e.preventDefault(); speakCard(cur.sc, cur.side, S.deckLangs); return; }
     if ((k === 'h' || k === 'H') && cur.side === 'front' && cardHint(cur.sc)) { e.preventDefault(); cur.hint = true; drawCard(); return; }
-    if ((k === 'f' || k === 'F') && (hasPic() || fsv.isOn())) { e.preventDefault(); fsv.toggle(); return; }
+    if (k === 'f' || k === 'F') { e.preventDefault(); fsv.toggle(); return; }
     if (practice) return;
     if (k === 'b' || k === 'B') { e.preventDefault(); mark('bury'); return; }
     if (k === 's' || k === 'S') { e.preventDefault(); mark('suspend'); return; }
