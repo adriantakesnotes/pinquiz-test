@@ -623,6 +623,25 @@ body.fsopen{overflow:hidden}
 dialog.qpv.fs,dialog.bulk-pv.fs{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border-radius:0;padding-bottom:8px}
 dialog.qpv.fs .bulk-pvnav,dialog.qpv.fs .fc-card{margin-top:0}
 .bulk-pv .fc-card{min-height:200px}
+.upd-list{list-style:none;padding-left:0;margin:4px 0 0}
+.upd-list>li{padding:8px 0;border-top:1px solid var(--line)}
+.upd-list>li:first-child{border-top:0}
+label.upd-row{align-items:flex-start}
+label.upd-row>input{margin-top:3px}
+.upd-what{font-weight:700}
+.upd-cmp{margin:6px 0 2px;display:flex;flex-direction:column;gap:3px}
+.upd-part{font-weight:700;color:var(--ink)}
+.upd-line{display:flex;gap:8px;align-items:baseline;line-height:1.45}
+.upd-tag{flex:none;display:inline-block;min-width:3.6em;text-align:center;font-size:.78em;font-weight:700;border-radius:999px;padding:1px 8px}
+.upd-was .upd-tag,.upd-tag.upd-was{background:#ece8f1;color:#5d5268}
+.upd-now .upd-tag,.upd-tag.upd-now{background:var(--mint2);color:var(--mint3)}
+.upd-was{color:var(--muted)}
+.upd-del{text-decoration:line-through;text-decoration-thickness:2px;color:var(--coral3);background:#ffe8ec;border-radius:4px;padding:0 2px}
+.upd-add{background:var(--mint2);color:var(--mint3);font-weight:700;border-radius:4px;padding:0 2px}
+.upd-key{margin:4px 0 6px}
+.upd-key .upd-tag{margin-right:2px}
+.upd-newlist li{margin:6px 0}
+.upd-sent{color:var(--ink)}
 .pv-foot{display:flex;flex-direction:column;gap:10px;position:sticky;bottom:0;z-index:3;background:#fff;padding:8px 0 calc(4px + env(safe-area-inset-bottom,0px));margin-bottom:-4px}
 @media (max-width:699px){body:has(.fc-study:not(.fs) .fc-card) .topbar{position:relative}
   .fc-study.fs .fc-bottom{position:sticky;bottom:-16px;z-index:5;background:rgba(255,255,255,.96);padding:6px 0 calc(16px + env(safe-area-inset-bottom,0px));margin-top:auto}
@@ -1917,7 +1936,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '20';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '21';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -9618,15 +9637,23 @@ function deckUpdatePlan(B, cards, baseId) {
       || (n.image_url || null) !== next.image_url || (n.back_image_url || null) !== next.back_image_url
       || (n.kind === 'occlusion' && sameJson(n.occl, next.occl) === false);
     const oldOrds = noteOrds(n), newOrds = noteOrds(next);
+    // (update 21) what every question of this card shares: when one of these changed, each question looks different when studied
+    const shared = !!P.path || n.hint !== next.hint || sortT(n.tags) !== sortT(next.tags) || (n.back_image_url || null) !== next.back_image_url
+      || ((n.kind === 'cloze' || n.kind === 'occlusion') && n.back !== next.back)
+      || (n.kind === 'occlusion' && ((n.occl && n.occl.mode) || 'hide_all') !== next.occl.mode);
     P.cards = [];
     newOrds.forEach(ord => {
       if (!oldOrds.includes(ord) || n.kind !== next.kind) { P.cards.push({ ord, cat: 'new' }); return; }
       const A = updQA(n, ord), Z = updQA(next, ord);
       const ans = !typoSame(A.a, Z.a) || A.apic !== Z.apic || (A.box && Z.box && boxCover(A.box, Z.box) < .5) || (n.kind === 'occlusion' && A.qpic !== Z.qpic);
       const qlot = !ans && (wordsChanged(A.q, Z.q) > 3 || A.qpic !== Z.qpic);
-      P.cards.push({ ord, cat: ans ? 'answer' : qlot ? 'question' : P.changed ? 'small' : 'same', was: A, now: Z });
+      // (update 21) a small change only if this question itself looks different: other boxes or blanks of a changed card aren't listed
+      const own = A.q !== Z.q || A.a !== Z.a || (A.box && Z.box && boxCover(A.box, Z.box) < .99);
+      P.cards.push({ ord, cat: ans ? 'answer' : qlot ? 'question' : P.changed && (own || shared) ? 'small' : 'same', was: A, now: Z });
     });
     P.gone = n.kind === next.kind ? oldOrds.filter(o => !newOrds.includes(o)) : oldOrds;
+    // (update 21) a change none of the questions shows (like a box's shape): list them all, as before, so nothing changes unseen
+    if (P.changed && !P.gone.length && P.cards.length && P.cards.every(x => x.cat === 'same')) P.cards.forEach(x => { x.cat = 'small'; });
     gone += P.gone.length;
     if (!P.changed) unchanged++;
   });
@@ -9635,6 +9662,42 @@ function deckUpdatePlan(B, cards, baseId) {
 const updLabel = (note, ord) => { try { return qLabel({ kind: note.kind, note, ord }); } catch (e) { return note.front || 'Card'; } };
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 // the preview: what will change, the "Start these cards fresh" choices, the missing cards; then it updates the deck (and offers Undo)
+// (update 21) the words of two texts, with what was taken out (before) and what was put in (after) marked
+function updWordDiff(was, now) {
+  const A = String(was || '').split(/(\s+)/), Z = String(now || '').split(/(\s+)/);
+  if (A.length * Z.length > 250000) return [[was], [now]];
+  const L = Array.from({ length: A.length + 1 }, () => new Uint16Array(Z.length + 1));
+  for (let i = A.length - 1; i >= 0; i--) for (let j = Z.length - 1; j >= 0; j--) L[i][j] = A[i] === Z[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const a = [], z = [];
+  let i = 0, j = 0;
+  const put = (arr, t, cls) => { if (cls && /\S/.test(t)) arr.push(h('span', { class: cls }, t)); else arr.push(t); };
+  while (i < A.length || j < Z.length) {
+    if (i < A.length && j < Z.length && A[i] === Z[j]) { put(a, A[i]); put(z, Z[j]); i++; j++; }
+    else if (j < Z.length && (i >= A.length || L[i][j + 1] >= L[i + 1][j])) { put(z, Z[j], 'upd-add'); j++; }
+    else { put(a, A[i], 'upd-del'); i++; }
+  }
+  return [a, z];
+}
+function updBeforeNow(part, was, now, empty) {
+  was = String(was || '').replace(/\s+/g, ' ').trim().slice(0, 600); now = String(now || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+  const [a, z] = was && now ? updWordDiff(was, now) : [[was], [now]];
+  return h('div', { class: 'upd-cmp' }, h('div', { class: 'upd-part small' }, part),
+    h('div', { class: 'upd-line upd-was' }, h('span', { class: 'upd-tag' }, 'Before'), h('span', null, was ? a : h('i', { class: 'muted' }, empty || '(empty)'))),
+    h('div', { class: 'upd-line upd-now' }, h('span', { class: 'upd-tag' }, 'After'), h('span', null, now ? z : h('i', { class: 'muted' }, empty || '(empty)'))));
+}
+// (update 21) a new blank, box or reversed side inside a card the deck already has, said plainly
+function updNewInRow(x) {
+  const nx = x.Pr.next, ord = x.cd.ord;
+  if (nx.kind === 'occlusion') { const g = String(ord).slice(2), lab = occlShapes(nx).filter(s => (s.group || s.id) === g).map(s => s.label || '').filter(Boolean).join(' / ');
+    return h('li', null, h('b', null, '🆕 A new box: '), lab ? '“' + cut(lab, 80) + '”' : '(no label)', h('div', { class: 'small muted' }, 'on the picture card “' + cut(nx.front || 'Picture', 80) + '”')); }
+  if (nx.kind === 'cloze') { const k = +String(ord).slice(1);
+    const sent = []; let last = 0, t = String(nx.front || ''); CLOZE_RE.lastIndex = 0;
+    for (let m; (m = CLOZE_RE.exec(t));) { sent.push(t.slice(last, m.index)); sent.push(+m[1] === k ? h('span', { class: 'upd-add' }, m[2]) : m[2]); last = m.index + m[0].length; }
+    sent.push(t.slice(last)); CLOZE_RE.lastIndex = 0;
+    return h('li', null, h('b', null, '🆕 A new blank: '), '“' + cut(clozeAns(nx.front, k), 80) + '”', h('div', { class: 'small muted' }, 'in the sentence: ', h('span', { class: 'upd-sent' }, sent))); }
+  if (nx.kind === 'reversed') return h('li', null, h('b', null, '🆕 Now also asked the other way round: '), cut(nx.back, 60) + ' → ' + cut(nx.front, 60));
+  return h('li', null, h('b', null, '🆕 '), cut(updLabel(nx, ord), 120));
+}
 function deckUpdateDialog(B, plan, o) {
   o = o || {};
   const P = pqDialog('Update "' + B.root.title + '"', 'x');
@@ -9647,13 +9710,19 @@ function deckUpdateDialog(B, plan, o) {
   const rowsOf = (list, on) => h('ul', { class: 'upd-list' }, list.slice(0, 400).map(x => {
     const cb = h('input', { type: 'checkbox', checked: x.fresh ? true : null, 'aria-label': 'Start fresh: ' + cut(updLabel(x.Pr.next, x.cd.ord), 80) });
     cb.addEventListener('change', () => { x.fresh = cb.checked; on(); });
-    const w = x.cd.was, z = x.cd.now, bits = [];
-    if (w && z) {
-      if (updNorm(w.q) !== updNorm(z.q) || w.q !== z.q) bits.push(h('div', { class: 'small' }, h('b', null, 'Question: '), cut(w.q, 70), ' → ', cut(z.q, 70)));
-      if (w.a !== z.a) bits.push(h('div', { class: 'small' }, h('b', null, 'Answer: '), cut(w.a, 60), ' → ', cut(z.a, 60)));
-      if (w.qpic !== z.qpic || w.apic !== z.apic) bits.push(h('div', { class: 'small' }, '🖼 A new picture'));
-      if (w.box && z.box && boxCover(w.box, z.box) < .99 && w.a === z.a) bits.push(h('div', { class: 'small' }, '▭ The box moved' + (boxCover(w.box, z.box) < .5 ? ' a lot' : ' a little')));
-      if (!bits.length) bits.push(h('div', { class: 'small muted' }, 'Something else changed (hint, tags, extra text or subdeck)'));
+    const w = x.cd.was, z = x.cd.now, bits = [], Pn = x.Pr.n, Pz = x.Pr.next;
+    if (w && z) {   // (update 21) each part that changed, as "Before" and "After", with the changed words marked
+      if (w.q !== z.q) bits.push(updBeforeNow('Question', w.q, z.q));
+      if (w.a !== z.a) bits.push(updBeforeNow(Pz.kind === 'occlusion' ? 'Label on the box' : Pz.kind === 'cloze' ? 'Answer in the blank' : 'Answer', w.a, z.a));
+      if (w.qpic !== z.qpic || w.apic !== z.apic) bits.push(h('div', { class: 'small upd-part' }, '🖼 A new picture'));
+      if (w.box && z.box && boxCover(w.box, z.box) < .99) bits.push(h('div', { class: 'small upd-part' }, '▭ The box moved' + (boxCover(w.box, z.box) < .5 ? ' a lot' : ' a little')));
+      if ((Pn.hint || '') !== (Pz.hint || '')) bits.push(updBeforeNow('Hint', Pn.hint, Pz.hint, '(no hint)'));
+      const tg = t => (t || []).slice().sort().join(', ');
+      if (tg(Pn.tags) !== tg(Pz.tags)) bits.push(updBeforeNow('Tags', tg(Pn.tags), tg(Pz.tags), '(no tags)'));
+      if ((Pn.kind === 'cloze' || Pn.kind === 'occlusion') && (Pn.back || '') !== (Pz.back || '')) bits.push(updBeforeNow('Extra text', Pn.back, Pz.back, '(none)'));
+      if (Pn.kind === 'occlusion' && ((Pn.occl && Pn.occl.mode) || 'hide_all') !== Pz.occl.mode) bits.push(h('div', { class: 'small upd-part' }, '🙈 How the boxes are hidden changed'));
+      if (x.Pr.path) bits.push(h('div', { class: 'small upd-part' }, '📁 Moves to the subdeck: ' + (x.Pr.path.length ? x.Pr.path.join(' › ') : 'the top of the deck')));
+      if (!bits.length) bits.push(h('div', { class: 'small muted' }, 'Something else in this card changed'));
     }
     return h('li', null, h('label', { class: 'check upd-row' }, cb, h('span', null, h('span', { class: 'upd-what' }, cut(updLabel(x.Pr.next, x.cd.ord), 120)), ...bits)));
   }), list.length > 400 ? h('li', { class: 'small muted' }, '…and ' + (list.length - 400) + ' more (they follow the group\'s tickbox)') : null);
@@ -9663,7 +9732,7 @@ function deckUpdateDialog(B, plan, o) {
     const sync = () => { const n = list.filter(x => x.fresh).length; all.checked = n === list.length; all.indeterminate = n > 0 && n < list.length; drawFoot(); };
     all.addEventListener('change', () => { list.forEach(x => { x.fresh = all.checked; }); drawRows(); });
     const rows = h('div');
-    const drawRows = () => { fill(rows, rowsOf(list, sync)); sync(); };
+    const drawRows = () => { fill(rows, h('p', { class: 'small muted upd-key' }, h('span', { class: 'upd-tag upd-was' }, 'Before'), ' = the card in your deck today (words that go are ', h('span', { class: 'upd-del' }, 'crossed out'), ')   ', h('span', { class: 'upd-tag upd-now' }, 'After'), ' = how it will be after updating (new words are ', h('span', { class: 'upd-add' }, 'marked'), ')'), rowsOf(list, sync)); sync(); };
     drawRows();
     return h('section', { class: 'card stack upd-sec upd-' + key },
       h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'baseline' } }, h('h3', { style: { margin: 0 } }, title + ' (' + list.length + ')'),
@@ -9742,11 +9811,11 @@ function deckUpdateDialog(B, plan, o) {
     section('small', 'Small changes', 'Typos (a letter or two, capitals, spaces, punctuation), a hint or tags, or a box that moved a little. They keep their progress unless you tick them.'),
     section('question', 'Question changed a lot', 'The answer is the same, but the question is quite different. They keep their progress unless you tick them: check them in case one is really a new question.'),
     section('answer', 'Answer changed', 'A different answer or label, or a box that now points somewhere else. These start fresh, unless you untick them.'),
-    newCards ? h('div', { class: 'stack upd-newin', style: { gap: '4px' } },
-      h('p', { class: 'small', style: { margin: 0 } }, '➕ ' + plural(newCards, 'new question') + ' inside changed cards (like a new blank or a new box). They start as new.'),
-      h('details', null, h('summary', { class: 'small', style: { cursor: 'pointer' } }, 'Show them'),   // (update 20) which boxes or blanks are new
-        h('ul', { class: 'upd-list' }, groups.new.slice(0, 400).map(x => h('li', null, h('span', { class: 'upd-what' }, cut(updLabel(x.Pr.next, x.cd.ord), 120)),
-          h('span', { class: 'small muted' }, ' · ' + ({ occlusion: 'a new box', cloze: 'a new blank', reversed: 'the other way round' }[x.Pr.next.kind] || 'new') + ' in “' + cut(x.Pr.next.front || x.Pr.n.front || 'a card', 60) + '”')))))) : null,
+    newCards ? h('div', { class: 'stack upd-newin', style: { gap: '4px' } },   // (update 21) said more plainly, with each new blank or box spelled out
+      h('p', { class: 'small', style: { margin: 0 } }, h('b', null, '➕ ' + plural(newCards, 'new question') + ' inside cards you already have. '),
+        'For example a blank added to a sentence, or a box added to a picture. ' + (newCards === 1 ? 'It starts as a new question' : 'They start as new questions') + '; the rest of the card keeps its progress.'),
+      h('details', null, h('summary', { class: 'small', style: { cursor: 'pointer' } }, 'Show which ' + (newCards === 1 ? 'one' : 'ones')),
+        h('ul', { class: 'upd-list upd-newlist' }, groups.new.slice(0, 400).map(updNewInRow)))) : null,
     plan.gone ? h('p', { class: 'small muted', style: { margin: 0 } }, plural(plan.gone, 'question') + ' (a blank or a box) are gone from changed cards. Their progress is kept in case you undo.') : null,
     o.part && missing.length ? h('div', { class: 'note small' }, '🧩 This file is part ' + o.part + '. Cards in the other parts show as "not in the file": they\'re kept, so just bring in the next part afterwards.') : null,
     addBox, missBox, foot);
