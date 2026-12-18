@@ -623,6 +623,9 @@ body.fsopen{overflow:hidden}
 dialog.qpv.fs,dialog.bulk-pv.fs{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border-radius:0;padding-bottom:8px}
 dialog.qpv.fs .bulk-pvnav,dialog.qpv.fs .fc-card{margin-top:0}
 .bulk-pv .fc-card{min-height:200px}
+.bulk-savebar{position:sticky;bottom:0;z-index:4;background:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));margin-bottom:-6px;border-top:1px solid var(--line);box-shadow:0 -8px 12px -10px rgba(74,51,85,.25)}
+.bulk-savebar .bulk-savecount{flex:1 1 auto}
+.bulk-savebar>.small{flex:1 1 100%}
 .upd-list{list-style:none;padding-left:0;margin:4px 0 0}
 .upd-list>li{padding:8px 0;border-top:1px solid var(--line)}
 .upd-list>li:first-child{border-top:0}
@@ -1936,7 +1939,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '22';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '23';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -10452,7 +10455,8 @@ async function viewBulk(deckId) {
                 c.ok && !c.checked && c.warnings.length ? h('button', { class: 'btn light sm', type: 'button', 'data-act': 'ok', 'aria-label': 'Card ' + (i + 1) + ' looks right',
                   onclick: async () => { looksRight(c); await recheck(); toast('Checked ☆'); backTo(i, 'pv'); } }, '✓ Looks right') : null)));
         })))),
-      h('div', { class: 'row' }, saveBtn, prog)));
+      // (update 23) the button stays at the bottom of the screen while the list scrolls, with how many cards are ticked
+      h('div', { class: 'bulk-savebar' }, h('div', { class: 'bulk-savecount' }, h('b', null, (picked.length === cards.length ? plural(picked.length, 'card') : picked.length + ' of ' + plural(cards.length, 'card')) + ' ticked')), saveBtn, prog)));
   }
 
   app.append(
