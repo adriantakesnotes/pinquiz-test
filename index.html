@@ -625,6 +625,7 @@ dialog.qpv.fs .bulk-pvnav,dialog.qpv.fs .fc-card{margin-top:0}
 .bulk-pv .fc-card{min-height:200px}
 .pv-foot{display:flex;flex-direction:column;gap:10px;position:sticky;bottom:0;z-index:3;background:#fff;padding:8px 0 calc(4px + env(safe-area-inset-bottom,0px));margin-bottom:-4px}
 @media (max-width:699px){body:has(.fc-study:not(.fs) .fc-card) .topbar{position:relative}
+  .fc-study.fs .fc-bottom{position:sticky;bottom:-16px;z-index:5;background:rgba(255,255,255,.96);padding:6px 0 calc(16px + env(safe-area-inset-bottom,0px));margin-top:auto}
   .fc-study:not(.fs) .fc-bottom{position:sticky;bottom:0;z-index:5;background:rgba(255,255,255,.94);padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px));margin:0 -4px}
   .fc-study:not(.fs) .fc-bottom .fc-answers{margin-top:0}}.fc-card.fc-split{flex-direction:row;align-items:center;gap:24px}
 .fc-splitl{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:8px}.fc-splitr .zrow{margin-top:0;justify-content:center;flex-wrap:wrap;gap:6px}
@@ -1916,7 +1917,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '16';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '19';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -2593,6 +2594,19 @@ function makeSupabaseBackend() {
     // (update 12) the player's own keyboard shortcuts, kept with their study settings
     async myKeys() { if (!user) return null; const r = await sb.from('study_settings').select('data').eq('user_id', user.id).eq('scope', 'keys').maybeSingle(); if (r.error) throw r.error; return r.data ? r.data.data : {}; },
     async saveKeys(data) { need(); await this.rpcF('study_settings_save', { scope: 'keys', data }); },
+    // (update 19) updating a deck from a file
+    async findMyNotes(ids) {
+      if (!user || !ids.length) return [];
+      const out = [];
+      for (let i = 0; i < ids.length; i += 150) {
+        const r = await sb.from('deck_cards').select('id, root_id').eq('owner_id', user.id).in('id', ids.slice(i, i + 150));
+        if (r.error) throw r.error; out.push(...r.data);
+      }
+      return out;
+    },
+    async deckUpdate(rootId, ch) { need(); return await this.rpcF('deck_update_apply', { root: rootId, ch }); },
+    async deckUpdateUndo(id) { need(); await this.rpcF('deck_update_undo', { uid: id }); },
+    async deckLastUpdate(rootId) { if (!user) return null; return await this.rpcF('deck_update_last', { root: rootId }); },
     async setDeckParts(id, rec) {   // (version 26) which parts of a big upload are in this deck
       need();
       const { error } = await sb.from('decks').update({ parts_in: rec }).eq('id', id);
@@ -3452,6 +3466,58 @@ function makeDemoBackend() {
     async studySettingsSave(scope, data) { need(); (db.sset[db.me] = db.sset[db.me] || {})[scope] = data; save(); },
     async myKeys() { if (!db.me) return null; return ((db.sset[db.me] || {}).keys) || {}; },
     async saveKeys(data) { need(); (db.sset[db.me] = db.sset[db.me] || {}).keys = data; save(); },
+    // (update 19) updating a deck from a file (like the database's deck_update_apply / deck_update_undo)
+    async findMyNotes(ids) { const want = new Set(ids); return db.notes.filter(n => want.has(n.id) && n.owner_id === db.me).map(n => ({ id: n.id, root_id: n.root_id })); },
+    async deckUpdate(rootId, ch) {
+      need(); notBanned();
+      const d = db.decks.find(x => x.id === rootId);
+      if (!d || d.parent_id) throw new Error('Deck not found.');
+      if (d.owner_id !== db.me) throw new Error('Only the deck\'s owner can update it.');
+      const inTree = new Set(db.decks.filter(x => x.root_id === rootId).map(x => x.id));
+      const ups = ch.updates || [], ads = ch.adds || [], rms = ch.removes || [], rsts = ch.resets || [];
+      const noteIn = id => { const n = db.notes.find(x => x.id === id); return n && n.root_id === rootId ? n : null; };
+      if (ups.some(u => !noteIn(u.id) || !inTree.has(u.deck_id)) || ads.some(a => !inTree.has(a.deck_id)) || rms.some(id => !noteIn(id))
+        || rsts.some(r => !noteIn(r.note_id) || !String(r.key).startsWith('n:' + r.note_id + ':'))) throw new Error('Some of those cards aren\'t in this deck.');
+      const clone = x => JSON.parse(JSON.stringify(x)), upIds = new Set(ups.map(u => u.id)), rmIds = new Set(rms);
+      const before = { notes: db.notes.filter(n => upIds.has(n.id) || rmIds.has(n.id)).map(clone), progress: [], log_links: db.slog.filter(l => l.note_id && rmIds.has(l.note_id)).map(l => [l.id, l.note_id]) };
+      Object.keys(db.prog).forEach(u => Object.keys(db.prog[u] || {}).forEach(k => { const p = db.prog[u][k]; if ((p.note_id && rmIds.has(p.note_id)) || rsts.some(r => r.note_id === p.note_id && r.key === k)) before.progress.push([u, k, clone(p)]); }));
+      const studying = Object.keys(db.prog).filter(u => u !== db.me && Object.values(db.prog[u] || {}).some(p => p.deck_id === rootId));
+      for (const u of ups) await this.saveNote(Object.assign({}, u));
+      const added = [];
+      for (const a of ads) { const r = await this.saveNote(Object.assign({}, a, { id: undefined })); added.push(r.id); }
+      rsts.forEach(r => Object.keys(db.prog).forEach(u => { if (db.prog[u]) delete db.prog[u][r.key]; }));
+      db.notes = db.notes.filter(n => !rmIds.has(n.id));
+      Object.keys(db.prog).forEach(u => { const m = db.prog[u] || {}; Object.keys(m).forEach(k => { if (m[k].note_id && rmIds.has(m[k].note_id)) delete m[k]; }); });
+      db.slog.forEach(l => { if (l.note_id && rmIds.has(l.note_id)) l.note_id = null; });
+      const M = db.msg || (db.msg = { news: [], threads: [], posts: [], states: {}, pauses: [] }); M.notices = M.notices || [];
+      const now = new Date().toISOString(), notices = [];
+      studying.forEach(u => { const id = uid(); notices.push(id); M.notices.push({ id, user_id: u, kind: 'updated', deck_id: rootId, main_id: null, deck_title: d.title, main_title: '', by_name: ownerName(db.me), vis: d.visibility,
+        details: { counts: ch.counts || {}, reset: (ch.reset_names || []).slice(0, 60) }, created_at: now }); });
+      db.deckUpdates = db.deckUpdates || [];
+      const id = uid();
+      db.deckUpdates.push({ id, owner_id: db.me, root_id: rootId, created_at: now, undone_at: null, counts: ch.counts || {}, data: Object.assign(before, { added, notices }) });
+      save(); return id;
+    },
+    async deckUpdateUndo(id) {
+      need();
+      const u = (db.deckUpdates || []).find(x => x.id === id && x.owner_id === db.me && !x.undone_at);
+      if (!u) throw new Error('That update can\'t be undone any more.');
+      if (Date.now() - Date.parse(u.created_at) > 7 * 86400000) throw new Error('Updates can be undone for 7 days. This one is older.');
+      if (db.deckUpdates.some(x => x.root_id === u.root_id && !x.undone_at && x.created_at > u.created_at)) throw new Error('Undo the newer update of this deck first.');
+      const D = u.data, added = new Set(D.added || []);
+      db.notes = db.notes.filter(n => !added.has(n.id));
+      Object.keys(db.prog).forEach(k => { const m = db.prog[k] || {}; Object.keys(m).forEach(c => { if (m[c].note_id && added.has(m[c].note_id)) delete m[c]; }); });
+      (D.notes || []).forEach(sn => { const cur = db.notes.find(n => n.id === sn.id); if (cur) Object.assign(cur, sn); else if (db.decks.some(x => x.id === sn.deck_id)) db.notes.push(sn); });
+      (D.progress || []).forEach(([who, k, p]) => { if (db.notes.some(n => n.id === p.note_id)) (db.prog[who] = db.prog[who] || {})[k] = p; });
+      (D.log_links || []).forEach(([lid, nid]) => { const l = db.slog.find(x => x.id === lid); if (l && db.notes.some(n => n.id === nid)) l.note_id = nid; });
+      const gone = new Set(D.notices || []); if (db.msg && db.msg.notices) db.msg.notices = db.msg.notices.filter(n => !gone.has(n.id));
+      u.undone_at = new Date().toISOString(); save();
+    },
+    async deckLastUpdate(rootId) {
+      const u = (db.deckUpdates || []).filter(x => x.root_id === rootId && x.owner_id === db.me && !x.undone_at && Date.now() - Date.parse(x.created_at) < 7 * 86400000)
+        .sort((a, b) => a.created_at < b.created_at ? 1 : -1)[0];
+      return u ? { id: u.id, created_at: u.created_at, counts: u.counts || {} } : null;
+    },
     async setDeckParts(id, rec) {
       need();
       const d = db.decks.find(x => x.id === id);
@@ -4626,6 +4692,7 @@ function noticeTitle(n) {
     : n.kind === 'unlisted' ? '“' + n.deck_title + '” is now unlisted'
     : n.kind === 'public' ? '“' + n.deck_title + '” is public again'
     : n.kind === 'due' ? (n.due_was ? 'New due date for “' + n.deck_title + '”: ' : '“' + n.deck_title + '” has a due date: ') + (n.due ? fmtDue(String(n.due).slice(0, 10)) : '')
+    : n.kind === 'updated' ? '“' + n.deck_title + '” was updated'
     : '“' + n.deck_title + '” is no longer shared';
 }
 function noticeBody(n) {
@@ -4639,6 +4706,16 @@ function noticeBody(n) {
     const d = n.due ? fmtDue(String(n.due).slice(0, 10)) : '', was = n.due_was ? fmtDue(String(n.due_was).slice(0, 10)) : '';
     return [h('div', { class: 'msgtext' }, who + (was ? ' moved the suggested due date for “' + n.deck_title + '” from ' + was + ' to ' + d + '.' : ' suggested a due date for “' + n.deck_title + '”: ' + d + '.'),
       ' It\'s used for your studying unless you\'ve picked your own date or turned it off, and PinQuiz sets your daily pace so you finish in time. You can change it on the deck\'s page.'),
+      h('div', { class: 'row' }, open(n.deck_id, n.deck_title))];
+  }
+  if (n.kind === 'updated') {   // (update 19) the deck's owner updated it from a file
+    const D = n.details || {}, C = D.counts || {}, reset = Array.isArray(D.reset) ? D.reset : [];
+    const bits = [C.changed ? plural(C.changed, 'card') + ' changed' : '', C.added ? plural(C.added, 'card') + ' added' : '', C.removed ? plural(C.removed, 'card') + ' removed' : ''].filter(Boolean);
+    return [h('div', { class: 'msgtext' }, who + ' updated “' + n.deck_title + '”' + (bits.length ? ': ' + bits.join(', ') : '') + '. ',
+        reset.length ? 'These cards were changed a lot, so they start fresh for you (as new cards):' : 'Your study progress is kept.'),
+      reset.length ? h('ul', { class: 'small', style: { margin: '4px 0 0' } }, reset.slice(0, 60).map(t => h('li', null, String(t)))) : null,
+      reset.length && (C.reset || 0) > reset.length ? h('div', { class: 'small muted' }, '…and ' + ((C.reset || 0) - reset.length) + ' more.') : null,
+      reset.length ? h('div', { class: 'msgtext small' }, 'Everything else keeps your progress.') : null,
       h('div', { class: 'row' }, open(n.deck_id, n.deck_title))];
   }
   if (n.kind === 'public') return [h('div', { class: 'msgtext' }, who + ' made “' + n.deck_title + '” public again, so anyone can find it in Browse. Your study progress is kept.'), h('div', { class: 'row' }, open(n.deck_id, n.deck_title))];
@@ -6463,7 +6540,8 @@ function fitDialogPic(dlg, body, big) {
   const box = body.querySelector('.fc-zhost'); if (!box || !dlg.isConnected) return;
   box.style.setProperty('--lim', (big ? Math.max(150, window.innerHeight) : Math.min(440, Math.max(150, window.innerHeight * .55))) + 'px');
   dlg.scrollTop = 0;
-  if (!big && window.innerWidth < 700) {   // phones: the picture keeps the whole width (the buttons stay at the bottom); on the answer side, scroll to the answer
+  if (window.innerWidth < 700) {   // phones: the picture keeps the whole width (the buttons stay at the bottom); on the answer side, scroll to the answer
+    if (big) box.style.setProperty('--lim', Math.round(window.innerHeight * .8) + 'px');   // (fullscreen: never smaller than without it)
     const card = body.querySelector('.fc-card'), foot = body.querySelector('.pv-foot');
     if (card && foot && /\bAnswer\b|\bback\b/.test((body.querySelector('[aria-live]') || {}).textContent || '')) {
       const over = card.getBoundingClientRect().bottom - foot.getBoundingClientRect().top + 8;
@@ -6500,7 +6578,9 @@ function questionPreview(S, list, start, o) {
   const P = pqDialog('Preview', true); P.dlg.classList.add('qpv');
   let i = start, side = 'front', editing = false, hint = false;
   // fullscreen: the preview fills the screen (and the picture gets bigger); Esc leaves fullscreen first, then closes
-  const fs = dialogFullscreen(P, k => draw(k));
+  // (update 18) never redraw while the Edit form is open: on phones the screen size changes a little while you draw or
+  // use the editor's fullscreen, and a redraw would close the form
+  const fs = dialogFullscreen(P, k => { if (!editing) draw(k); });
   const move = d => { const n = i + d; if (n < 0 || n >= list.length) return; i = n; side = 'front'; hint = false; draw(d < 0 ? 'prev' : 'next'); };
   const flip = () => { side = side === 'front' ? 'back' : 'front'; draw('flip'); };
   function draw(keep) {
@@ -6520,15 +6600,15 @@ function questionPreview(S, list, start, o) {
         h('b', { class: 'small', 'aria-live': 'polite' }, side === 'front' ? 'Question' : 'Answer'), h('span', { class: 'small muted' }, 'Practice look · nothing is saved')),
       face,
       h('div', { class: 'pv-foot' }, h('div', { class: 'row qpv-btns', style: { gap: '6px', justifyContent: 'center' } },
-        fs.isOn() ? btn('prev', '‹ Previous', () => move(-1), { disabled: i <= 0, class: 'btn light sm qpv-side' }) : null,
+        fs.isOn() && !narrow ? btn('prev', '‹ Previous', () => move(-1), { disabled: i <= 0, class: 'btn light sm qpv-side' }) : null,
         btn('flip', side === 'front' ? 'Show answer' : narrow ? 'Show question' : 'Show the question again', flip, { class: 'btn accent sm' }),
         hasHint ? btn('hint', 'Show the hint', () => { hint = true; draw('hint'); }) : null,
         tts.ok ? btn('read', narrow ? '🔊' : '🔊 Read aloud', () => speakCard(sc, side, S.deckLangs), { title: 'Read aloud', 'aria-label': 'Read aloud' }) : null,
         canEdit ? btn('edit', narrow ? '✏' : '✏ Edit', () => editCard(sc), { title: 'Edit', 'aria-label': 'Edit' }) : null,
         btn('fs', narrow ? (fs.isOn() ? '✕' : '⛶') : fs.isOn() ? '✕ Leave fullscreen' : '⛶ Fullscreen', () => fs.toggle(), { title: (fs.isOn() ? 'Leave fullscreen' : 'Fullscreen') + ' (' + keyLabel(keyOf('preview', 'fs')) + ')', 'aria-label': fs.isOn() ? 'Leave fullscreen' : 'Fullscreen' }),
-        fs.isOn() ? btn('next', 'Next ›', () => move(1), { disabled: i >= list.length - 1, class: 'btn light sm qpv-side' }) : null),
+        fs.isOn() && !narrow ? btn('next', 'Next ›', () => move(1), { disabled: i >= list.length - 1, class: 'btn light sm qpv-side' }) : null),
       // (in fullscreen, Previous and Next sit on the same row as the other buttons, so the picture can be bigger)
-      fs.isOn() ? null : h('div', { class: 'bulk-pvnav' }, btn('prev', '‹ Previous', () => move(-1), { disabled: i <= 0 }), btn('next', 'Next ›', () => move(1), { disabled: i >= list.length - 1 })),
+      fs.isOn() && !narrow ? null : h('div', { class: 'bulk-pvnav' }, btn('prev', '‹ Previous', () => move(-1), { disabled: i <= 0 }), btn('next', 'Next ›', () => move(1), { disabled: i >= list.length - 1 })),
       HOVER.matches ? h('div', { class: 'fc-keys small muted' }, kbdOf('preview', 'prev'), ' ', kbdOf('preview', 'next'), ' move · ', kbdOf('preview', 'flip'), ' flip · ', kbdOf('preview', 'fs'), ' fullscreen · ', h('kbd', null, 'Esc'), fs.isOn() ? ' leave fullscreen' : ' close', keysBtn('preview', () => draw(keep))) : null));
     const b = P.body.querySelector('[data-pv="' + keep + '"]:not([disabled])') || P.body.querySelector('[data-pv="flip"]');
     if (b && keep) b.focus({ preventScroll: true });
@@ -6617,8 +6697,18 @@ async function viewDeck(id, params) {
 function deckActions(S, d, root, isOwner, me) {
   const link = siteBase() + '#/deck/' + d.id;
   const area = h('div');
+  // (update 19) the latest update from a file can be undone for 7 days
+  const lastUpd = h('div');
+  if (isOwner && api.deckLastUpdate) api.deckLastUpdate(root.id).then(u => {
+    if (!u || !lastUpd.isConnected) return;
+    const C = u.counts || {}, b = h('button', { class: 'btn light sm', type: 'button' }, '↩ Undo it');
+    b.addEventListener('click', async () => { b.disabled = true; try { await api.deckUpdateUndo(u.id); toast('The update was undone ☆'); render(); } catch (e) { toast(errText(e), true); b.disabled = false; } });
+    fill(lastUpd, h('div', { class: 'note row', style: { alignItems: 'center' } }, h('span', null, '↻ You updated this deck from a file ' + timeAgo(u.created_at) + ' (' +
+      [plural(C.changed || 0, 'card') + ' changed', plural(C.added || 0, 'card') + ' added', C.removed ? plural(C.removed, 'card') + ' removed' : '', C.reset ? plural(C.reset, 'card') + ' started fresh' : ''].filter(Boolean).join(', ') + '). '), b));
+  }).catch(() => {});
   const row = h('div', { class: 'row' },
     isOwner ? h('a', { class: 'btn light sm', href: '#/editdeck/' + encodeURIComponent(d.id) }, icon('edit', 16), 'Edit deck & cards') : null,
+    isOwner && !me.banned ? h('button', { class: 'btn light sm', type: 'button', onclick: () => updateWithAiDialog(S.bundle, d.id) }, '🤖 Update with AI') : null,
     isOwner && !me.banned ? h('button', { class: 'btn light sm', type: 'button', onclick: () => moveDeckDialog(d.id) }, '⇲ Move into another deck…') : null,
     isOwner && !me.banned && d.parent_id ? h('button', { class: 'btn light sm', type: 'button', onclick: () => makeOwnDialog(d.id) }, '⇱ Make it its own deck again') : null,
     h('button', { class: 'btn light sm', type: 'button', onclick: () => { if (area.firstChild && area.dataset.open === 'dl') { fill(area); area.dataset.open = ''; return; } area.dataset.open = 'dl'; downloadPanel(area, S, d.id); } }, icon('dl', 16), 'Download'),
@@ -6635,7 +6725,7 @@ function deckActions(S, d, root, isOwner, me) {
       area.dataset.open = 'report'; reportPanel(area, 'deck "' + root.title + '"', (reason, details) => api.reportDeck(root.id, reason, details));
     } }, '⚑ Report') : null,
     me && me.isMod && !isOwner ? modDeleteDeckButton(d) : null);
-  return h('div', { class: 'stack', style: { gap: '10px', flex: '0 1 auto' } }, row, area);
+  return h('div', { class: 'stack', style: { gap: '10px', flex: '0 1 auto' } }, row, lastUpd, area);
 }
 function copyDeckButton(root) {
   const b = h('button', { class: 'btn light sm', type: 'button' }, icon('copy', 16), 'Copy to my decks');
@@ -7060,6 +7150,17 @@ async function viewStudySession(kind, id, params) {
         if (Math.abs(window.scrollY - top) > 2) window.scrollTo(0, top);
       }
       box.style.setProperty('--lim', Math.max(140, Math.floor(lim)) + 'px');
+      return;
+    }
+    if (window.innerWidth < 700 && !cardEl.classList.contains('fc-split')) {
+      // (update 17) phones in fullscreen: the picture keeps the whole width (never smaller than without fullscreen); the
+      // buttons stay at the bottom; on the answer side it scrolls so the answer shows above them
+      box.style.setProperty('--lim', Math.round(window.innerHeight * .8) + 'px');
+      studyEl.scrollTop = 0;
+      if (cur && cur.side === 'back') {
+        const over = cardEl.getBoundingClientRect().bottom - bottom.getBoundingClientRect().top + 8;
+        if (over > 0) studyEl.scrollTop = over;
+      }
       return;
     }
     box.style.setProperty('--lim', '100vh');
@@ -7995,7 +8096,9 @@ async function viewNewDeck(params) {
   const upMsg = h('div');
   upIn.addEventListener('change', async () => {
     const f = upIn.files[0]; upIn.value = ''; if (!f) return;
-    try { const d = JSON.parse(await f.text()); const r = await importDeckFile(d, t => fill(upMsg, h('p', { class: 'muted small' }, t))); toast('Deck uploaded ☆ It\'s private until you share it'); go('/deck/' + r.id); }
+    try { const d = JSON.parse(await f.text());
+      if (d && d.pinquiz_deck === 1) { const how = await deckFileChoice(d); if (how !== 'new') { fill(upMsg); return; } }   // (update 19) from one of my decks: update it instead?
+      const r = await importDeckFile(d, t => fill(upMsg, h('p', { class: 'muted small' }, t))); toast('Deck uploaded ☆ It\'s private until you share it'); go('/deck/' + r.id); }
     catch (e) { fill(upMsg, h('div', { class: 'err' }, /JSON/.test(String(e && e.message)) ? 'That file isn\'t a PinQuiz deck file.' : errText(e))); }
   });
   // (version 26) on a computer: the form on the left; making many cards and uploading a deck file on the right
@@ -8658,11 +8761,11 @@ async function makeDeckFile(B, focusId, prog, onStep) {
     };
     const pk = await grab(n.image_url), bk = await grab(n.back_image_url);
     const f = noteFields(n);
-    notes.push({ deck: key.get(n.deck_id), kind: f.kind, front: f.front, back: f.back, hint: f.hint, tags: f.tags, picture: pk, img_w: f.img_w, img_h: f.img_h,
-      back_picture: bk, back_img_w: f.back_img_w, back_img_h: f.back_img_h, occl: f.occl });
+    notes.push({ id: n.id, deck: key.get(n.deck_id), kind: f.kind, front: f.front, back: f.back, hint: f.hint, tags: f.tags, picture: pk, img_w: f.img_w, img_h: f.img_h,
+      back_picture: bk, back_img_w: f.back_img_w, back_img_h: f.back_img_h, occl: f.occl, picture_url: n.image_url || null, back_picture_url: n.back_image_url || null });
     if (prog) noteCards(n).forEach(sc => { const p = prog.get(sc.key); if (p) { const o = { n: notes.length - 1, ord: sc.ord }; PROG_FIELDS.forEach(x => { o[x] = p[x]; }); progress.push(o); } });
   }
-  const file = { pinquiz_deck: 1, exported_at: new Date().toISOString(), site: SITE_NAME,
+  const file = { pinquiz_deck: 1, exported_at: new Date().toISOString(), site: SITE_NAME, deck_id: top.id,   // (update 19) deck_id and each card's id: so the file can update this deck
     title: top.title, description: top.id === root.id ? root.description : '', category: root.category, front_lang: root.front_lang, back_lang: root.back_lang,
     credit: deckCreditFor(root),
     decks: decks.map(d => ({ key: key.get(d.id), parent: d.id === top.id ? null : key.get(d.parent_id), title: d.title })),
@@ -8673,14 +8776,14 @@ async function makeDeckFile(B, focusId, prog, onStep) {
 function csvCell(v) { v = String(v == null ? '' : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 function makeDeckCsv(B, focusId, prog) {
   const kindName = { basic: 'Basic', reversed: 'Basic + reversed', cloze: 'Fill in the blank', occlusion: 'Picture labels' };
-  const head = SHEET_COLUMNS.concat(prog ? ['Cards started', 'Next review'] : []);
+  const head = SHEET_COLUMNS.concat(['ID'], prog ? ['Cards started', 'Next review'] : []);   // (update 19) ID: so the file can update this deck
   const rows = [head];
   const base = deckDepth(B, focusId);
   deckOrder(B, focusId).forEach(d => {
     const path = deckPath(B, d.id).slice(base + 1).map(x => x.title).join(' > ');
     B.notes.filter(n => n.deck_id === d.id).sort((a, b) => a.position - b.position).forEach(n => {
       const f = noteFields(n);
-      const row = [path, kindName[n.kind], n.front, n.back, n.hint, n.tags.join(', '), n.image_url || '', n.back_image_url || '', n.kind === 'occlusion' ? JSON.stringify(f.occl) : ''];
+      const row = [path, kindName[n.kind], n.front, n.back, n.hint, n.tags.join(', '), n.image_url || '', n.back_image_url || '', n.kind === 'occlusion' ? JSON.stringify(f.occl) : '', n.id];
       if (prog) {
         const cards = noteCards(n), ps = cards.map(sc => prog.get(sc.key)).filter(Boolean);
         const started = ps.filter(p => p.state > 0).length;
@@ -8991,7 +9094,8 @@ function cardsFromJson(o) {
   const cards = list.map((c, i) => {
     c = c && typeof c === 'object' ? c : {};
     const type = typeOf(pick(c, 'type', 'kind'));
-    const card = { n: i + 1, type, rawType: pick(c, 'type', 'kind'), subdeck: subPath(pick(c, 'subdeck', 'deck', 'section')), hint: String(pick(c, 'hint')), tags: tagList(pick(c, 'tags')) };
+    const card = { n: i + 1, type, rawType: pick(c, 'type', 'kind'), subdeck: subPath(pick(c, 'subdeck', 'deck', 'section')), hint: String(pick(c, 'hint')), tags: tagList(pick(c, 'tags')),
+      id: isCardId(String(c.id || '').trim()) ? String(c.id).trim().toLowerCase() : null };   // (update 19) the card's hidden ID, when it came from the deck
     if (type === 'cloze') Object.assign(card, { front: String(pick(c, 'text', 'front', 'sentence')), back: String(pick(c, 'extra', 'back')), frontPic: pick(c, 'picture', 'front_picture', 'image') || null });
     else if (type === 'occlusion') Object.assign(card, { front: String(pick(c, 'question', 'front')), back: String(pick(c, 'extra', 'back')), frontPic: pick(c, 'picture', 'front_picture', 'image') || null,
       mode: String(pick(c, 'mode')).replace(/-/g, '_') === 'hide_one' ? 'hide_one' : 'hide_all', boxes: Array.isArray(c.boxes) ? c.boxes : [] , rough: true });
@@ -9001,7 +9105,8 @@ function cardsFromJson(o) {
   });
   const planned = o && !Array.isArray(o) ? +(o.planned_cards || o.total_planned || o.planned || 0) || null : null;
   const part = o && !Array.isArray(o) && o.part ? String(o.part).slice(0, 20) : null;   // "2 of 5" when the AI sends it in parts
-  return { from: 'ai', part, deck: { title: String(deck.title || deck.name || '').slice(0, 120), description: String(deck.description || '').slice(0, 1000), category: CATEGORIES.includes(deck.category) ? deck.category : '',
+  const update_of = o && !Array.isArray(o) && isCardId(String(o.update_of || '')) ? String(o.update_of).toLowerCase() : null;
+  return { from: 'ai', part, update_of, deck: { title: String(deck.title || deck.name || '').slice(0, 120), description: String(deck.description || '').slice(0, 1000), category: CATEGORIES.includes(deck.category) ? deck.category : '',
     front_lang: LANGS.some(l => l[0] === deck.front_language) ? deck.front_language : '', back_lang: LANGS.some(l => l[0] === deck.back_language) ? deck.back_language : '' }, planned, cards };
 }
 // a spreadsheet: a heading row (Subdeck, Type, Front, Back, Hint, Tags, Front picture, Back picture, Boxes, Notes)
@@ -9009,11 +9114,11 @@ function cardsFromSheet(rows) {
   const head = rows[0].map(x => String(x).trim().toLowerCase());
   const col = (...names) => head.findIndex(x => names.includes(x));
   const C = { sub: col('subdeck', 'deck', 'section'), type: col('type', 'kind'), front: col('front', 'question', 'text'), back: col('back', 'answer', 'extra'), hint: col('hint'), tags: col('tags', 'tag'),
-    fp: col('front picture', 'question picture', 'picture', 'image'), bp: col('back picture', 'answer picture'), boxes: col('boxes'), notes: col('notes', 'note') };
+    fp: col('front picture', 'question picture', 'picture', 'image'), bp: col('back picture', 'answer picture'), boxes: col('boxes'), notes: col('notes', 'note'), id: col('id', 'card id') };
   const get = (r, k) => C[k] >= 0 ? String(r[C[k]] == null ? '' : r[C[k]]).trim() : '';
   const cards = rows.slice(1).map((r, i) => {
     const type = typeOf(get(r, 'type')), card = { n: i + 2, type, rawType: get(r, 'type'), subdeck: subPath(get(r, 'sub')), front: get(r, 'front'), back: get(r, 'back'), hint: get(r, 'hint'), tags: tagList(get(r, 'tags')),
-      frontPic: get(r, 'fp') || null, backPic: get(r, 'bp') || null, example: /^example/i.test(get(r, 'notes')) };
+      frontPic: get(r, 'fp') || null, backPic: get(r, 'bp') || null, example: /^example/i.test(get(r, 'notes')), id: isCardId(get(r, 'id').toLowerCase()) ? get(r, 'id').toLowerCase() : null };
     if (type === 'occlusion') {
       let boxes = null; try { boxes = get(r, 'boxes') ? JSON.parse(get(r, 'boxes')) : null; } catch (e) { boxes = null; }
       const shapes = Array.isArray(boxes) ? boxes : boxes && Array.isArray(boxes.shapes) ? boxes.shapes : null;
@@ -9321,7 +9426,8 @@ function shapesFromBoxes(c) {
     w = Math.min(w, 1); hh = Math.min(hh, 1); x = Math.min(Math.max(0, x), 1 - w); y = Math.min(Math.max(0, y), 1 - hh);
     const q = b.question != null ? String(b.question) : '';
     if (q && !groups.has(q)) groups.set(q, 'g' + shortId());
-    return { id: shortId(), type: 'rect', x, y, w, h: hh, group: q ? groups.get(q) : '', label: String(b.answer || b.label || '').slice(0, 200) };
+    const bid = /^[\w-]{1,40}$/.test(String(b.id || '')) ? String(b.id) : shortId();   // (update 19) a box from the deck keeps its ID
+    return { id: bid, type: 'rect', x, y, w, h: hh, group: q ? groups.get(q) : '', label: String(b.answer || b.label || '').slice(0, 200) };
   });
 }
 async function saveBulk(parsed, target, onStep) {
@@ -9396,6 +9502,447 @@ async function saveBulk(parsed, target, onStep) {
     await api.saveNote(note); saved++;
   }
   return { id: root.id, saved, skipped, noPic, subdecks: subId.size };
+}
+
+// ---------- (update 19) updating a deck from a file ----------
+// The owner uploads a changed copy of their deck. Cards keep their hidden ID (from a download, a spreadsheet or "Update with AI"),
+// so each card in the file is matched to the card it came from; files without IDs are matched by nearly the same question.
+// Each study card is then sorted: small changes, question changed a lot, answer changed, new. Only the cards picked start fresh.
+const isCardId = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const updNorm = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+function editDist(a, b, max) {   // how many letters differ (stops counting past max)
+  if (a === b) return 0; if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let low = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); low = Math.min(low, cur[j]); }
+    if (low > max) return max + 1; prev = cur;
+  }
+  return prev[b.length];
+}
+// a typo: the same apart from capitals, spaces and punctuation, or 1–2 letters
+const typoSame = (a, b) => { const x = updNorm(a), y = updNorm(b); return x === y || editDist(x, y, 2) <= 2; };
+function wordsChanged(a, b) {   // how many words differ between two questions
+  const x = updNorm(a).split(' ').filter(Boolean), y = updNorm(b).split(' ').filter(Boolean);
+  if (x.length > 400 || y.length > 400) return x.join(' ') === y.join(' ') ? 0 : 99;
+  const dp = Array.from({ length: x.length + 1 }, () => new Array(y.length + 1).fill(0));
+  for (let i = 1; i <= x.length; i++) for (let j = 1; j <= y.length; j++) dp[i][j] = x[i - 1] === y[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+  return Math.max(x.length, y.length) - dp[x.length][y.length];
+}
+const clozeAns = (t, k) => { const out = []; String(t || '').replace(CLOZE_RE, (m, n, a) => { if (+n === k) out.push(a); return m; }); return out.join(' / '); };
+const clozeAsk = (t, k) => String(t || '').replace(CLOZE_RE, (m, n, a) => +n === k ? '___' : a);
+function shapeBox(list) {   // the area a box (or a group of boxes) covers
+  const bs = list.map(s => Array.isArray(s.points) && s.points.length && s.w == null
+    ? (() => { const xs = s.points.map(p => +p[0] || +p.x || 0), ys = s.points.map(p => +p[1] || +p.y || 0); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; })()
+    : { x: +s.x || 0, y: +s.y || 0, w: +s.w || 0, h: +s.h || 0 });
+  if (!bs.length) return null;
+  const x = Math.min(...bs.map(b => b.x)), y = Math.min(...bs.map(b => b.y));
+  return { x, y, w: Math.max(...bs.map(b => b.x + b.w)) - x, h: Math.max(...bs.map(b => b.y + b.h)) - y };
+}
+function boxCover(o, n) {   // how much of the old spot the new box still covers (0–1)
+  if (!o || !n || o.w <= 0 || o.h <= 0) return 0;
+  const w = Math.min(o.x + o.w, n.x + n.w) - Math.max(o.x, n.x), hh = Math.min(o.y + o.h, n.y + n.h) - Math.max(o.y, n.y);
+  return w > 0 && hh > 0 ? (w * hh) / (o.w * o.h) : 0;
+}
+// the file's boxes take the IDs (and groups) of the boxes they came from, so their progress stays with them
+function matchShapes(old, incoming) {
+  const used = new Set(), out = incoming.map(s => Object.assign({}, s)), match = new Map();
+  out.forEach(s => { if (s.id && !used.has(s.id) && old.some(o => o.id === s.id)) { used.add(s.id); match.set(s, old.find(o => o.id === s.id)); } });
+  out.forEach(s => {
+    if (match.has(s)) return;
+    let best = null, bv = 0;
+    old.forEach(o => {
+      if (used.has(o.id)) return;
+      const v = boxCover(shapeBox([o]), shapeBox([s])), lab = !!o.label && typoSame(o.label, s.label);
+      const score = v >= .5 ? v + (lab ? 1 : 0) : lab ? .3 + v : 0;
+      if (score > bv) { bv = score; best = o; }
+    });
+    if (best) { used.add(best.id); match.set(s, best); }
+  });
+  const groups = new Map();   // a group in the file → the old groups its boxes came from
+  out.forEach(s => { if (s.group) { if (!groups.has(s.group)) groups.set(s.group, new Set()); const o = match.get(s); groups.get(s.group).add(o && o.group ? o.group : null); } });
+  out.forEach(s => {
+    const o = match.get(s);
+    s.id = o ? o.id : (s.id && !old.some(x => x.id === s.id) && !out.some(x => x !== s && x.id === s.id) ? s.id : shortId());
+    if (s.group) { const g = groups.get(s.group); if (g.size === 1 && [...g][0]) s.group = [...g][0]; }
+  });
+  return out;
+}
+// what one study card asks and answers (to compare the old and the new)
+function updQA(n, ord) {
+  if (n.kind === 'cloze') { const k = +String(ord).slice(1); return { q: clozeAsk(n.front, k), a: clozeAns(n.front, k), qpic: n.image_url || '', apic: '' }; }
+  if (n.kind === 'occlusion') { const g = String(ord).slice(2), sh = occlShapes(n).filter(s => (s.group || s.id) === g); return { q: n.front, a: sh.map(s => s.label || '').join(' / '), qpic: n.image_url || '', apic: '', box: shapeBox(sh) }; }
+  if (n.kind === 'reversed' && ord === '1') return { q: n.back, a: n.front, qpic: n.back_image_url || '', apic: n.image_url || '' };
+  return { q: n.front, a: n.back, qpic: n.image_url || '', apic: n.back_image_url || '' };
+}
+// the same boxes? (key order and number formatting don't matter)
+const canonJson = v => Array.isArray(v) ? '[' + v.map(canonJson).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => v[k] !== undefined && v[k] !== '').sort().map(k => JSON.stringify(k) + ':' + canonJson(v[k])).join(',') + '}' : typeof v === 'number' ? String(Math.round(v * 1e4) / 1e4) : JSON.stringify(v == null ? null : v);
+const sameJson = (a, b) => canonJson(a || {}) === canonJson(b || {});
+const picRefKey = p => !p ? '' : p.url || ('file:' + (p.name || (p.file && p.file.name) || '?'));
+const notePathTitles = (B, deckId) => deckPath(B, deckId).slice(1).map(d => d.title.trim().toLowerCase());
+// cards: the file's cards (as the Import page reads them). Returns what would change.
+function deckUpdatePlan(B, cards, baseId) {
+  const notes = B.notes.slice(), byId = new Map(notes.map(n => [n.id, n])), taken = new Set();
+  const pairs = [], adds = [];
+  const baseDepth = baseId && baseId !== B.root.id ? deckPath(B, baseId).length - 1 : 0;
+  const keyOf = (kind, front, pic) => kind + '|' + updNorm(front) + '|' + (pic || '');
+  const loose = new Map();
+  notes.forEach(n => { const k = keyOf(n.kind, n.front, n.kind === 'occlusion' ? n.image_url : ''); if (!loose.has(k)) loose.set(k, []); loose.get(k).push(n); });
+  const lonely = [];
+  cards.forEach(c => {
+    let n = c.id && byId.get(c.id);
+    if (n && taken.has(n.id)) n = null;
+    if (!n) { const l = (loose.get(keyOf(c.type, c.front, c.type === 'occlusion' ? picRefKey(c.fp) : '')) || []).find(x => !taken.has(x.id)); n = l || null; }
+    if (n) { taken.add(n.id); pairs.push({ n, c }); } else lonely.push(c);
+  });
+  if (lonely.length * notes.length <= 400000) {   // nearly the same question (a typo), same kind of card
+    // (only for questions of 10 letters or more, with the same numbers in them: "word50" and "word501" are different cards)
+    const digits = t => String(t || '').replace(/\D/g, '');
+    lonely.forEach(c => { const n = updNorm(c.front).length >= 10 && notes.find(x => !taken.has(x.id) && x.kind === c.type && x.front && digits(x.front) === digits(c.front) && typoSame(x.front, c.front)); if (n) { taken.add(n.id); pairs.push({ n, c }); } else adds.push(c); });
+  } else adds.push(...lonely);
+  const missing = notes.filter(n => !taken.has(n.id));
+  let unchanged = 0, gone = 0;
+  pairs.forEach(P => {
+    const { n, c } = P;
+    // where it goes: the same subdeck if its name still matches, otherwise the subdeck the file names
+    const want = (c.subdeck || []).map(x => String(x).trim().toLowerCase()), have = notePathTitles(B, n.deck_id);
+    P.path = want.join('>') === have.slice(have.length - want.length).join('>') && (want.length || have.length === baseDepth) ? null : (c.subdeck || []);
+    const next = { kind: c.type, front: c.front || '', back: c.back || '', hint: c.hint || '', tags: [...new Set((c.tags || []).map(t => String(t).toLowerCase()))],
+      image_url: c.fp ? (c.fp.url === n.image_url ? n.image_url : picRefKey(c.fp)) : null,
+      back_image_url: c.bp ? (c.bp.url === n.back_image_url ? n.back_image_url : picRefKey(c.bp)) : null, occl: {} };
+    if (c.type === 'occlusion') next.occl = { mode: c.mode || (n.occl && n.occl.mode) || 'hide_all', shapes: matchShapes(occlShapes(n), shapesFromBoxes(c)) };
+    P.next = next;
+    P.newPic = !!(c.fp && next.image_url !== n.image_url); P.newBackPic = !!(c.bp && next.back_image_url !== n.back_image_url);
+    const sortT = t => (t || []).slice().sort().join(',');
+    P.changed = !!P.path || n.kind !== next.kind || n.front !== next.front || n.back !== next.back || n.hint !== next.hint || sortT(n.tags) !== sortT(next.tags)
+      || (n.image_url || null) !== next.image_url || (n.back_image_url || null) !== next.back_image_url
+      || (n.kind === 'occlusion' && sameJson(n.occl, next.occl) === false);
+    const oldOrds = noteOrds(n), newOrds = noteOrds(next);
+    P.cards = [];
+    newOrds.forEach(ord => {
+      if (!oldOrds.includes(ord) || n.kind !== next.kind) { P.cards.push({ ord, cat: 'new' }); return; }
+      const A = updQA(n, ord), Z = updQA(next, ord);
+      const ans = !typoSame(A.a, Z.a) || A.apic !== Z.apic || (A.box && Z.box && boxCover(A.box, Z.box) < .5) || (n.kind === 'occlusion' && A.qpic !== Z.qpic);
+      const qlot = !ans && (wordsChanged(A.q, Z.q) > 3 || A.qpic !== Z.qpic);
+      P.cards.push({ ord, cat: ans ? 'answer' : qlot ? 'question' : P.changed ? 'small' : 'same', was: A, now: Z });
+    });
+    P.gone = n.kind === next.kind ? oldOrds.filter(o => !newOrds.includes(o)) : oldOrds;
+    gone += P.gone.length;
+    if (!P.changed) unchanged++;
+  });
+  return { pairs, adds, missing, unchanged, gone };
+}
+const updLabel = (note, ord) => { try { return qLabel({ kind: note.kind, note, ord }); } catch (e) { return note.front || 'Card'; } };
+const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+// the preview: what will change, the "Start these cards fresh" choices, the missing cards; then it updates the deck (and offers Undo)
+function deckUpdateDialog(B, plan, o) {
+  o = o || {};
+  const P = pqDialog('Update "' + B.root.title + '"', 'x');
+  const groups = { small: [], question: [], answer: [], new: [] };
+  plan.pairs.forEach(Pr => Pr.cards.forEach(cd => { if (cd.cat !== 'same' && groups[cd.cat]) groups[cd.cat].push({ Pr, cd, fresh: cd.cat === 'answer' }); }));
+  const adds = plan.adds.map(c => ({ c, add: true }));
+  const missing = plan.missing.map(n => ({ n, remove: false }));
+  const changedNotes = plan.pairs.filter(x => x.changed).length;
+  const body = h('div', { class: 'stack' });
+  const rowsOf = (list, on) => h('ul', { class: 'upd-list' }, list.slice(0, 400).map(x => {
+    const cb = h('input', { type: 'checkbox', checked: x.fresh ? true : null, 'aria-label': 'Start fresh: ' + cut(updLabel(x.Pr.next, x.cd.ord), 80) });
+    cb.addEventListener('change', () => { x.fresh = cb.checked; on(); });
+    const w = x.cd.was, z = x.cd.now, bits = [];
+    if (w && z) {
+      if (updNorm(w.q) !== updNorm(z.q) || w.q !== z.q) bits.push(h('div', { class: 'small' }, h('b', null, 'Question: '), cut(w.q, 70), ' → ', cut(z.q, 70)));
+      if (w.a !== z.a) bits.push(h('div', { class: 'small' }, h('b', null, 'Answer: '), cut(w.a, 60), ' → ', cut(z.a, 60)));
+      if (w.qpic !== z.qpic || w.apic !== z.apic) bits.push(h('div', { class: 'small' }, '🖼 A new picture'));
+      if (w.box && z.box && boxCover(w.box, z.box) < .99 && w.a === z.a) bits.push(h('div', { class: 'small' }, '▭ The box moved' + (boxCover(w.box, z.box) < .5 ? ' a lot' : ' a little')));
+      if (!bits.length) bits.push(h('div', { class: 'small muted' }, 'Something else changed (hint, tags, extra text or subdeck)'));
+    }
+    return h('li', null, h('label', { class: 'check upd-row' }, cb, h('span', null, h('span', { class: 'upd-what' }, cut(updLabel(x.Pr.next, x.cd.ord), 120)), ...bits)));
+  }), list.length > 400 ? h('li', { class: 'small muted' }, '…and ' + (list.length - 400) + ' more (they follow the group\'s tickbox)') : null);
+  function section(key, title, help) {
+    const list = groups[key]; if (!list.length) return null;
+    const all = h('input', { type: 'checkbox' });
+    const sync = () => { const n = list.filter(x => x.fresh).length; all.checked = n === list.length; all.indeterminate = n > 0 && n < list.length; drawFoot(); };
+    all.addEventListener('change', () => { list.forEach(x => { x.fresh = all.checked; }); drawRows(); });
+    const rows = h('div');
+    const drawRows = () => { fill(rows, rowsOf(list, sync)); sync(); };
+    drawRows();
+    return h('section', { class: 'card stack upd-sec upd-' + key },
+      h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'baseline' } }, h('h3', { style: { margin: 0 } }, title + ' (' + list.length + ')'),
+        h('label', { class: 'check' }, all, 'Start these cards fresh')),
+      h('p', { class: 'small muted', style: { margin: 0 } }, help),
+      h('details', null, h('summary', { style: { cursor: 'pointer' } }, 'Show the cards'), rows));
+  }
+  const newCards = groups.new.length;
+  const addBox = adds.length ? h('section', { class: 'card stack upd-sec' }, h('h3', { style: { margin: 0 } }, 'New cards (' + adds.length + ')'),
+    h('p', { class: 'small muted', style: { margin: 0 } }, 'Cards in the file that aren\'t in the deck yet. They\'re added as new cards.'),
+    h('details', null, h('summary', { style: { cursor: 'pointer' } }, 'Show them'), h('ul', { class: 'upd-list' }, adds.slice(0, 400).map(x => {
+      const cb = h('input', { type: 'checkbox', checked: true, 'aria-label': 'Add: ' + cut(x.c.front || x.c.back || 'card', 80) }); cb.addEventListener('change', () => { x.add = cb.checked; drawFoot(); });
+      return h('li', null, h('label', { class: 'check upd-row' }, cb, h('span', null, cut((x.c.front || '🖼 picture') + (x.c.back ? ' → ' + x.c.back : ''), 140))));
+    })))) : null;
+  const missBox = missing.length ? h('section', { class: 'card stack upd-sec upd-missing' }) : null;
+  function drawMissing() {
+    if (!missBox) return;
+    const n = missing.filter(x => x.remove).length;
+    fill(missBox, h('h3', { style: { margin: 0 } }, 'Not in the file (' + missing.length + ')'),
+      h('p', { class: 'small muted', style: { margin: 0 } }, n ? plural(n, 'card') + ' will be removed. The rest are kept.' : 'These cards are in the deck but not in the file. They\'re kept, unless you pick some to remove.'),
+      h('div', null, h('button', { class: 'btn light sm', type: 'button', onclick: missingPopup }, 'See them' + (n ? ' (' + n + ' to remove)' : ''))));
+  }
+  function missingPopup() {
+    const M = pqDialog('Not in the file', 'x');
+    const all = h('input', { type: 'checkbox' });
+    const list = h('ul', { class: 'upd-list' }, missing.slice(0, 2000).map(x => {
+      const cb = h('input', { type: 'checkbox', checked: x.remove ? true : null, 'aria-label': 'Remove: ' + cut(x.n.front, 80) });
+      cb.addEventListener('change', () => { x.remove = cb.checked; sync(); });
+      const where = deckPath(B, x.n.deck_id).slice(1).map(d => d.title).join(' › ');
+      return h('li', null, h('label', { class: 'check upd-row' }, cb, h('span', null, cut(updLabel(x.n, noteOrds(x.n)[0] || '0'), 120), where ? h('span', { class: 'small muted' }, ' · 📁 ' + where) : null)));
+    }));
+    const sync = () => { const n = missing.filter(x => x.remove).length; all.checked = n === missing.length; all.indeterminate = n > 0 && n < missing.length; };
+    all.addEventListener('change', () => { missing.forEach(x => { x.remove = all.checked; }); list.querySelectorAll('input').forEach(i => { i.checked = all.checked; }); });
+    sync();
+    M.body.append(h('p', { class: 'small', style: { margin: 0 } }, 'Tick the cards to remove from the deck. Unticked cards are kept, with everyone\'s progress.'),
+      h('label', { class: 'check' }, all, 'Remove all of them'), list,
+      h('div', { class: 'row' }, h('button', { class: 'btn accent sm', type: 'button', onclick: () => M.close() }, 'Done')));
+    M.onClose(() => { drawMissing(); drawFoot(); });
+  }
+  const foot = h('div', { class: 'stack pv-foot' });
+  const go2 = h('button', { class: 'btn accent', type: 'button' }, 'Update the deck');
+  const prog = h('div', { class: 'small', 'aria-live': 'polite' });
+  function drawFoot() {
+    const fresh = Object.values(groups).flat().filter(x => x.fresh).length, rem = missing.filter(x => x.remove).length, add = adds.filter(x => x.add).length;
+    const nothing = !changedNotes && !add && !rem;
+    go2.disabled = nothing;
+    fill(foot, h('div', { class: 'small' }, nothing ? 'Nothing would change.' : [plural(changedNotes, 'card') + ' changed', ' · ' + plural(add, 'new card'), rem ? ' · ' + plural(rem, 'card') + ' removed' : '', fresh ? ' · ' + plural(fresh, 'card') + ' start fresh' : '']),
+      fresh ? h('div', { class: 'small muted' }, 'Cards that start fresh lose their progress for everyone studying this deck. Everything else keeps its progress.') : null,
+      prog, h('div', { class: 'row' }, go2, h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')));
+  }
+  go2.addEventListener('click', async () => {
+    go2.disabled = true;
+    try { const r = await applyDeckUpdate(B, plan, { groups, adds, missing }, t => { prog.textContent = t; }, o.baseId); done(r); }
+    catch (e) { prog.textContent = ''; toast(errText(e), true); go2.disabled = false; }
+  });
+  function done(r) {
+    const undoB = h('button', { class: 'btn light', type: 'button' }, '↩ Undo this update');
+    undoB.addEventListener('click', async () => {
+      undoB.disabled = true;
+      try { await api.deckUpdateUndo(r.id); toast('The update was undone ☆ The deck is back to how it was.'); P.close(); if (o.onDone) o.onDone(null); }
+      catch (e) { toast(errText(e), true); undoB.disabled = false; }
+    });
+    fill(P.body, h('div', { class: 'stack' },
+      h('div', { class: 'note' }, h('b', null, '☆ "' + B.root.title + '" is updated. '), [plural(r.changed, 'card') + ' changed', plural(r.added, 'card') + ' added', r.removed ? plural(r.removed, 'card') + ' removed' : '', r.reset ? plural(r.reset, 'card') + ' started fresh' : ''].filter(Boolean).join(' · ') + '.',
+        r.noPic ? h('div', { class: 'small' }, '⚠ ' + plural(r.noPic, 'picture') + ' couldn\'t be fetched, so those cards kept their old picture or weren\'t added.') : null),
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'Changed your mind? You can undo this update for 7 days (from the deck\'s page too), as long as it\'s the latest one.'),
+      h('div', { class: 'row' }, h('a', { class: 'btn accent', href: '#/deck/' + B.root.id, onclick: () => P.close() }, 'Go to the deck'), undoB)));
+    toast('Deck updated ☆', false, { undo: async () => { try { await api.deckUpdateUndo(r.id); toast('The update was undone ☆'); if (o.onDone) o.onDone(null); } catch (e) { toast(errText(e), true); } } });
+    if (o.onDone) o.onDone(r);
+  }
+  const hasWork = Object.values(groups).some(l => l.length) || adds.length || missing.length || changedNotes;
+  fill(body,
+    h('p', { style: { margin: 0 } }, 'I matched the file to your deck. ', h('b', null, plural(plan.pairs.length, 'card') + ' found'), ' (' + plural(plan.unchanged, 'card') + ' the same)',
+      adds.length ? ', ' + plural(adds.length, 'new card') : '', missing.length ? ', ' + plural(missing.length, 'card') + ' not in the file' : '', '.'),
+    !hasWork ? h('div', { class: 'note' }, 'The file and the deck are the same, so there\'s nothing to update.') : null,
+    section('small', 'Small changes', 'Typos (a letter or two, capitals, spaces, punctuation), a hint or tags, or a box that moved a little. They keep their progress unless you tick them.'),
+    section('question', 'Question changed a lot', 'The answer is the same, but the question is quite different. They keep their progress unless you tick them: check them in case one is really a new question.'),
+    section('answer', 'Answer changed', 'A different answer or label, or a box that now points somewhere else. These start fresh, unless you untick them.'),
+    newCards ? h('p', { class: 'small', style: { margin: 0 } }, '➕ ' + plural(newCards, 'new question') + ' inside changed cards (like a new blank or a new box). They start as new.') : null,
+    plan.gone ? h('p', { class: 'small muted', style: { margin: 0 } }, plural(plan.gone, 'question') + ' (a blank or a box) are gone from changed cards. Their progress is kept in case you undo.') : null,
+    o.part && missing.length ? h('div', { class: 'note small' }, '🧩 This file is part ' + o.part + '. Cards in the other parts show as "not in the file": they\'re kept, so just bring in the next part afterwards.') : null,
+    addBox, missBox, foot);
+  drawMissing(); drawFoot();
+  P.body.append(body);
+  return P;
+}
+// uploads new pictures, makes new subdecks, then updates the deck in one go
+async function applyDeckUpdate(B, plan, pick, step, baseId) {
+  const root = B.root;
+  const upload = bulkUploader(step), deckFor = subdeckMaker(B, baseId || root.id, step);
+  let noPic = 0;
+  const pic = async (ref, keep) => { if (!ref) return null; const r = await upload(ref); if (!r || r.failed) { noPic++; return keep || false; } return r; };
+  const picCols = (r, pre) => r ? { [pre + 'image_url']: r.url, [pre + 'image_path']: r.path || null, [pre + 'img_w']: r.w || null, [pre + 'img_h']: r.h || null } : { [pre + 'image_url']: null, [pre + 'image_path']: null, [pre + 'img_w']: null, [pre + 'img_h']: null };
+  const updates = [], adds = [], resets = [], names = [];
+  let k = 0;
+  for (const Pr of plan.pairs) {
+    if (!Pr.changed) continue;
+    step && step('Getting card ' + (++k) + ' ready…');
+    const n = Pr.n, x = Pr.next;
+    const row = { id: n.id, deck_id: Pr.path ? await deckFor(Pr.path) : n.deck_id, kind: x.kind, front: x.front, back: x.back, hint: x.hint, tags: x.tags, occl: x.occl };
+    const keepF = { url: n.image_url, path: n.image_path, w: n.img_w, h: n.img_h }, keepB = { url: n.back_image_url, path: n.back_image_path, w: n.back_img_w, h: n.back_img_h };
+    const F = x.image_url == null ? null : Pr.newPic ? await pic(Pr.c.fp, n.image_url ? keepF : null) : keepF;
+    const Bk = x.back_image_url == null ? null : Pr.newBackPic ? await pic(Pr.c.bp, n.back_image_url ? keepB : null) : keepB;
+    Object.assign(row, picCols(F && F.url ? F : null, ''), picCols(Bk && Bk.url ? Bk : null, 'back_'));
+    if (row.kind === 'occlusion' && !row.image_url) continue;   // (its new picture couldn't be fetched, and there was none before)
+    updates.push(row);
+  }
+  Object.values(pick.groups).flat().forEach(x => { if (x.fresh && x.cd.cat !== 'new') { resets.push({ note_id: x.Pr.n.id, key: 'n:' + x.Pr.n.id + ':' + x.cd.ord }); names.push(cut(updLabel(x.Pr.next, x.cd.ord), 150)); } });
+  for (const x of pick.adds.filter(a => a.add)) {
+    const c = x.c; step && step('Getting new card ' + (adds.length + 1) + ' ready…');
+    const F = c.fp ? await pic(c.fp) : null, Bk = c.bp ? await pic(c.bp) : null;
+    const row = { deck_id: await deckFor(c.subdeck || []), kind: c.type, front: c.front || '', back: c.back || '', hint: c.hint || '', tags: c.tags || [], occl: {} };
+    Object.assign(row, picCols(F || null, ''), picCols(Bk || null, 'back_'));
+    if (c.type === 'occlusion') { if (!F) continue; row.occl = { mode: c.mode || 'hide_all', shapes: shapesFromBoxes(c) }; }
+    if ((c.type === 'basic' || c.type === 'reversed') && ((!row.front.trim() && !F) || (!row.back.trim() && !Bk))) continue;
+    adds.push(row);
+  }
+  const removes = pick.missing.filter(x => x.remove).map(x => x.n.id);
+  const counts = { changed: updates.length, added: adds.length, removed: removes.length, reset: resets.length };
+  step && step('Updating the deck…');
+  const id = await api.deckUpdate(root.id, { updates, adds, removes, resets, reset_names: names.slice(0, 60), counts });
+  return Object.assign({ id, noPic }, counts);
+}
+// (shared by updating) pictures shrunk and uploaded once each, even if several cards use them
+function bulkUploader(step) {
+  const done = new Map(); let picN = 0;
+  return async p => {
+    if (!p) return null;
+    if (done.has(p)) return done.get(p);
+    step && step('Getting picture ' + (++picN) + ' ready…');
+    let r = null;
+    try {
+      let blob, small = p.ready || null;
+      if (!small) {
+        if (p.url) { const res = await fetch(p.url, { mode: 'cors', referrerPolicy: 'no-referrer' }); if (!res.ok) throw new Error('fetch'); blob = await res.blob(); }
+        else blob = p.file || await p.entry.blob();
+        const type = blob.type && /^image\//.test(blob.type) ? blob.type : ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' }[String(p.name || '').split('.').pop().toLowerCase()] || 'image/png');
+        small = await prepareCardImage(new File([blob], p.name || 'picture', { type }));
+      }
+      const up = await api.uploadImage(small.blob);
+      r = { url: up.url, path: up.path, w: small.w, h: small.h };
+    } catch (e) {
+      if (/picture space|full/i.test(errText(e))) throw e;
+      r = { failed: true };
+    }
+    done.set(p, r); return r;
+  };
+}
+// (shared by updating) a subdeck path → its subdeck, made if it isn't there yet
+function subdeckMaker(B, baseId, step) {
+  const made = new Map(), root = B.root;
+  return async path => {
+    let pid = baseId;
+    for (const name of path) {
+      const key = pid + '>' + String(name).toLowerCase();
+      if (made.has(key)) { pid = made.get(key); continue; }
+      const found = B.decks.find(d => d.parent_id === pid && d.title.trim().toLowerCase() === String(name).trim().toLowerCase());
+      if (found) { made.set(key, found.id); pid = found.id; continue; }
+      if (B.decks.length >= 300) break;
+      step && step('Making subdeck "' + name + '"…');
+      const d = await api.saveDeck({ title: String(name).slice(0, 120), parent_id: pid, category: root.category, visibility: root.visibility });
+      B.decks.push(Object.assign({ parent_id: pid }, d)); made.set(key, d.id); pid = d.id;
+    }
+    return pid;
+  };
+}
+// which of my decks a file's cards came from (by their hidden IDs, or the deck the file names): { B, baseId, found } or null
+async function deckToUpdate(cards, namedId) {
+  const me = api.me(); if (!me || !api.findMyNotes) return null;
+  const ids = [...new Set(cards.map(c => c.id).filter(isCardId))];
+  let rootId = null, found = 0;
+  if (ids.length) {
+    const rows = await api.findMyNotes(ids.slice(0, 3000));
+    const n = new Map(); rows.forEach(r => n.set(r.root_id, (n.get(r.root_id) || 0) + 1));
+    [...n].forEach(([k, v]) => { if (v > found) { found = v; rootId = k; } });
+  }
+  let B = null;
+  if (!rootId && isCardId(namedId)) { try { const b = await api.getDeck(namedId); if (b && b.root.owner_id === me.id) { B = b; rootId = b.root.id; } } catch (e) { B = null; } }
+  if (!rootId) return null;
+  if (!B) { try { B = await api.getDeck(rootId); } catch (e) { return null; } }
+  if (!B || B.root.owner_id !== me.id) return null;
+  const baseId = isCardId(namedId) && B.decks.some(d => d.id === namedId) ? namedId : B.root.id;
+  return { B, baseId, found };
+}
+// a PinQuiz deck file → cards the way the Import page reads them (so it can update the deck it came from)
+function cardsFromDeckFile(d) {
+  const byKey = new Map((d.decks || []).map(x => [x.key, x]));
+  const pathOf = k => { const out = []; let x = byKey.get(k); while (x && x.parent) { out.unshift(x.title); x = byKey.get(x.parent); } return out; };
+  const ref = (key, url) => url ? { url, name: 'picture' } : key && d.pictures && d.pictures[key] ? { url: d.pictures[key], name: key } : null;
+  return (d.notes || []).map((n, i) => ({ n: i + 1, id: isCardId(n.id) ? n.id : null, type: ['basic', 'reversed', 'cloze', 'occlusion'].includes(n.kind) ? n.kind : 'basic',
+    subdeck: pathOf(n.deck), front: String(n.front || ''), back: String(n.back || ''), hint: String(n.hint || ''), tags: Array.isArray(n.tags) ? n.tags.map(String) : [],
+    fp: ref(n.picture, n.picture_url), bp: ref(n.back_picture, n.back_picture_url),
+    shapes: n.kind === 'occlusion' && n.occl && Array.isArray(n.occl.shapes) ? n.occl.shapes : undefined, mode: n.occl && n.occl.mode === 'hide_one' ? 'hide_one' : 'hide_all', pick: true, ok: true }));
+}
+// before a deck file makes a new deck: if it came from a deck of mine, ask whether to update that deck instead
+async function deckFileChoice(d) {
+  const cards = cardsFromDeckFile(d);
+  const t = await deckToUpdate(cards, d.deck_id).catch(() => null);
+  if (!t) return 'new';
+  return await new Promise(res => {
+    const P = pqDialog('Update your deck?', true); let chosen = 'cancel';
+    P.body.append(h('p', { style: { margin: 0 } }, 'This deck file has cards from your deck ', h('b', null, '"' + t.B.root.title + '"'), '. What should I do?'),
+      h('div', { class: 'stack', style: { gap: '8px' } },
+        h('button', { class: 'btn accent', type: 'button', onclick: () => { chosen = 'update'; P.close(); } }, '↻ Update "' + t.B.root.title + '" (keeps progress)'),
+        h('button', { class: 'btn light', type: 'button', onclick: () => { chosen = 'new'; P.close(); } }, '➕ Make a new deck from it')),
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'Updating changes the cards in place, so you and everyone studying it keep their progress. You\'ll see what changes first.'));
+    P.onClose(() => {
+      if (chosen !== 'update') { res(chosen); return; }
+      deckUpdateDialog(t.B, deckUpdatePlan(t.B, cards, t.baseId), { baseId: t.baseId });
+      res('update');
+    });
+  });
+}
+
+// "🤖 Update with AI": instructions for an AI with the whole deck in them (every card with its hidden ID), so its file can update this deck
+function deckForAi(B, baseId) {
+  const top = B.decks.find(d => d.id === baseId) || B.root, base = deckPath(B, top.id).length;
+  const typeName = { basic: 'basic', reversed: 'reversed', cloze: 'blank', occlusion: 'picture_labels' };
+  const r3 = v => Math.round((+v || 0) * 1000) / 1000;
+  const cards = deckOrder(B, top.id).flatMap(d => B.notes.filter(n => n.deck_id === d.id).sort((a, b) => a.position - b.position).map(n => {
+    const c = { id: n.id }, sub = deckPath(B, d.id).slice(base).map(x => x.title).join(' > ');
+    if (sub) c.subdeck = sub;
+    c.type = typeName[n.kind] || 'basic';
+    if (n.kind === 'cloze') { c.text = n.front; if (n.back) c.extra = n.back; if (n.image_url) c.picture = n.image_url; }
+    else if (n.kind === 'occlusion') {
+      if (n.front) c.question = n.front; if (n.back) c.extra = n.back; c.picture = n.image_url; c.mode = (n.occl && n.occl.mode) || 'hide_all';
+      c.boxes = occlShapes(n).map(s => { const b = shapeBox([s]) || {}; const o = { id: s.id, answer: s.label || '', x: r3(b.x), y: r3(b.y), w: r3(b.w), h: r3(b.h) }; if (s.group) o.question = s.group; return o; });
+    } else { c.front = n.front; c.back = n.back; if (n.image_url) c.front_picture = n.image_url; if (n.back_image_url) c.back_picture = n.back_image_url; }
+    if (n.hint) c.hint = n.hint; if (n.tags && n.tags.length) c.tags = n.tags;
+    return c;
+  }));
+  return { pinquiz_cards: 1, update_of: top.id, deck: { title: top.title }, planned_cards: cards.length, cards };
+}
+function updateInstructions(B, baseId, wish) {
+  const file = deckForAi(B, baseId);
+  return [
+    'You are helping someone update a flashcard deck they made on the website PinQuiz. The whole deck is at the end, as a cards.json file.',
+    'Change it the way they ask, then send back the COMPLETE updated cards.json, in the same format.',
+    '',
+    '=== WHAT THEY WANT CHANGED ===',
+    wish && wish.trim() ? wish.trim() : '(They\'ll tell you in the chat. Ask them if it isn\'t clear.)',
+    '',
+    '=== RULES (very important) ===',
+    '- Keep every card\'s "id" EXACTLY as it is, also when you change the card. PinQuiz uses it to keep everyone\'s study progress.',
+    '- A new card has no "id". Never make up an id, and never give two cards the same id.',
+    '- To delete a card, leave it out. (PinQuiz shows the person the missing cards and asks before removing any.)',
+    '- Keep "update_of" at the top exactly as it is.',
+    '- Keep picture links ("front_picture", "back_picture", "picture") exactly as they are, unless you\'re asked to change a picture.',
+    '- In "picture_labels" cards, keep each box\'s "id" and its "x", "y", "w", "h", unless a box has to move. A new box has no "id". Boxes with the same "question" are one question.',
+    '- Keep each card\'s "type" and "subdeck" unless you\'re asked to change them.',
+    '- Send ALL the cards: the changed ones AND the unchanged ones, so nothing goes missing by accident.',
+    '- "type" is one of: basic, reversed, blank, picture_labels. Blank cards use "text" with {{c1::…}}, {{c2::…}}.',
+    '- Write valid JSON: double quotes, no comments, no trailing commas.',
+    '',
+    '=== HOW TO SEND IT ===',
+    '1. If you can create files: make a file "cards.json" (or a zip with it inside) and tell the person: "Upload this on PinQuiz\'s Import page, in step ② of Make many cards at once. PinQuiz will ask whether to update your deck."',
+    '2. If you can\'t: write it in a code block for them to copy and paste in step ②. If it\'s too long for one reply, split it into parts of about 100 cards: each part is a complete cards.json with the same "update_of" and "deck", and "part": "1 of 3" (and so on). Tell them to bring in one part at a time.',
+    '',
+    '=== THE DECK NOW (cards.json) ===',
+    JSON.stringify(file, null, 1)
+  ].join('\n');
+}
+function updateWithAiDialog(B, focusId) {
+  const top = B.decks.find(d => d.id === focusId) || B.root;
+  const P = pqDialog('🤖 Update "' + top.title + '" with AI', 'x');
+  const n = deckOrder(B, top.id).reduce((a, d) => a + B.notes.filter(x => x.deck_id === d.id).length, 0);
+  const wish = h('textarea', { class: 'inp', rows: '3', maxlength: '2000', placeholder: 'e.g. Fix any mistakes, make the answers shorter, and add 10 cards about the hand bones', 'aria-label': 'What should change' });
+  const copyB = h('button', { class: 'btn accent', type: 'button' }, '📋 Copy the instructions');
+  copyB.addEventListener('click', async () => { const t = updateInstructions(B, top.id, wish.value); try { await navigator.clipboard.writeText(t); toast('Copied ☆ Paste it into your AI'); } catch (e) { downloadBlob(fileName(top.title) + '-update-instructions.txt', new Blob([t], { type: 'text/plain;charset=utf-8' })); toast('Downloaded the instructions (copying didn\'t work here)'); } });
+  const dlB = h('button', { class: 'btn light', type: 'button', onclick: () => { downloadBlob(fileName(top.title) + '-update-instructions.txt', new Blob([updateInstructions(B, top.id, wish.value)], { type: 'text/plain;charset=utf-8' })); toast('Downloaded ☆ Attach it in your AI chat'); } }, '⬇ Download them as a file');
+  P.body.append(h('div', { class: 'stack' },
+    h('p', { style: { margin: 0 } }, 'An AI (like Claude or ChatGPT) can fix, change or add cards. Your cards go along with hidden numbers, so when you bring the AI\'s file back, PinQuiz knows which card is which and ', h('b', null, 'everyone keeps their progress'), '.'),
+    h('ol', { class: 'stack', style: { gap: '6px', margin: 0, paddingLeft: '20px' } },
+      h('li', null, h('b', null, 'Say what should change'), ' (or tell the AI in the chat):', wish),
+      h('li', null, h('b', null, 'Copy the instructions'), ' and paste them into your AI. They include all ' + plural(n, 'card') + ' of "' + top.title + '".',
+        n > 300 ? h('div', { class: 'small muted' }, 'That\'s a big deck: if it\'s too long to paste, download the instructions as a file and attach it in the chat instead.') : null),
+      h('li', null, h('b', null, 'Bring the AI\'s file back'), ' on the ', h('a', { href: '#/bulk', onclick: () => P.close() }, 'Import page'), ' (step ②). PinQuiz asks whether to update this deck, and shows you every change before anything is saved.')),
+    h('div', { class: 'row' }, copyB, dlB),
+    h('p', { class: 'small muted', style: { margin: 0 } }, 'Pictures stay as they are (the AI gets their links). Downloads from "⬇ Download" can update the deck the same way.')));
 }
 
 // ---------- the page ----------
@@ -9592,6 +10139,7 @@ async function viewBulk(deckId) {
 
   // ---- (version 26) 👁 Preview, ✏ Edit and ✓ Looks right for each card, before anything is saved ----
   let shownOrder = [];   // the cards in the order the list shows them (for ‹ Previous card / Next card ›)
+  let updFor = null, upd = null, updChoice = 'update';   // (update 19) cards from one of my decks: update that deck, or make a new one
   const madeUrls = [];
   onCleanup(() => madeUrls.forEach(u => URL.revokeObjectURL(u)));
   const picType = name => ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', bmp: 'image/bmp' })[String(name || '').toLowerCase().split('.').pop().replace(/\?.*$/, '')] || 'image/png';
@@ -9722,6 +10270,22 @@ async function viewBulk(deckId) {
   const cat = h('select', { class: 'inp' }, CATEGORIES.map(c => h('option', { value: c }, c))); cat.value = 'Other';
   function drawPreview(res) {
     const cards = parsed.cards, picked = cards.filter(c => c.pick);
+    if (updFor !== parsed) {   // (update 19) do these cards come from one of my decks?
+      updFor = parsed; upd = null; updChoice = 'update';
+      const mine = parsed;
+      // (adding to my own deck: a file without the hidden IDs can update it too, matched by nearly the same question)
+      deckToUpdate(cards, parsed.update_of || (B ? into.id : null)).then(t => {
+        if (updFor !== mine || !t) return;
+        if (!t.found && !parsed.update_of && (onlyIdx || parsed.part)) return;   // (the rest of a big upload, or a part: just add them)
+        if (!t.found && !parsed.update_of) {
+          const pl = deckUpdatePlan(t.B, cards.filter(c => c.ok), t.baseId);
+          if (!pl.pairs.length) return;
+          t.found = pl.pairs.length; updChoice = pl.pairs.length * 2 >= cards.length ? 'update' : 'new';
+        }
+        upd = t; drawPreview(res);
+      }).catch(() => {});
+    }
+    const updating = !!(upd && updChoice === 'update');
     if (!B) {
       if (!title.value) title.value = parsed.deck.title || topic.value.trim().slice(0, 120) || nameHint || '';
       if (!desc.value) desc.value = parsed.deck.description || '';
@@ -9736,9 +10300,14 @@ async function viewBulk(deckId) {
     const groups = new Map();
     cards.forEach((c, i) => { const k = (c.subdeck || []).join(' › ') || (B ? into.title : (title.value || 'Main deck')); if (!groups.has(k)) groups.set(k, []); groups.get(k).push([c, i]); });
     shownOrder = [...groups.values()].flatMap(list => list.slice(0, 600).map(([c, i]) => i));
-    const saveBtn = h('button', { class: 'btn accent big', type: 'button', disabled: !picked.length || tooBig }, B ? 'Add ' + plural(picked.length, 'card') : 'Make my deck (' + plural(picked.length, 'card') + ')');
+    const saveBtn = h('button', { class: 'btn accent big', type: 'button', disabled: !picked.length || tooBig }, updating ? '↻ See what will change' : B ? 'Add ' + plural(picked.length, 'card') : 'Make my deck (' + plural(picked.length, 'card') + ')');
     const prog = h('div', { class: 'small', 'aria-live': 'polite' });
     saveBtn.addEventListener('click', async () => {
+      if (updating) {   // (update 19) show what will change in the deck, then update it
+        const ok = cards.filter(c => c.pick && c.ok && !c.limit);
+        deckUpdateDialog(upd.B, deckUpdatePlan(upd.B, ok, upd.baseId), { baseId: upd.baseId, part: parsed.part || null });
+        return;
+      }
       if (!B && !title.value.trim()) { title.classList.add('needed'); nameMsg.hidden = false; title.scrollIntoView({ behavior: 'smooth', block: 'center' }); title.focus({ preventScroll: true }); return; }
       saveBtn.disabled = true;
       try {
@@ -9774,7 +10343,12 @@ async function viewBulk(deckId) {
           'webkitdirectory' in dirIn ? h('button', { class: 'btn light sm', type: 'button', onclick: () => dirIn.click() }, '📁 Choose a folder') : null),
         h('div', { class: 'small muted' }, 'Pick the pictures with these names. Extra pictures are simply ignored.')) : null,
       picRefs.size ? h('div', { class: 'small' + (tooBig ? ' err' : ' muted') }, '🖼 ' + plural(picRefs.size, 'picture') + ' will use about ' + fmtBytes(need) + ' of your picture space' + (storageLeft != null ? ' (you have ' + fmtBytes(storageLeft) + ' left)' : '') + '.' + (tooBig ? ' That\'s too much: untick some picture cards, or ask a moderator for more room.' : '')) : null,
-      B ? h('div', { class: 'small' }, 'Adding to ', h('b', null, into.title), '. Subdecks with the same name are added to; new ones are made for you.')
+      upd ? h('div', { class: 'card stack upd-choice' }, h('b', null, '↻ These cards came from your deck "' + upd.B.root.title + '"' + (upd.found ? ' (' + plural(upd.found, 'card') + ' matched)' : '') + '. What should I do?'),
+        h('label', { class: 'check' }, h('input', { type: 'radio', name: 'upd-choice', checked: updChoice === 'update' ? true : null, onchange: () => { updChoice = 'update'; drawPreview(res); } }),
+          h('span', null, h('b', null, 'Update "' + upd.B.root.title + '"'), h('span', { class: 'small muted', style: { display: 'block' } }, 'Changed cards are changed in place, so you and everyone studying it keep their progress. You\'ll see what changes first.'))),
+        h('label', { class: 'check' }, h('input', { type: 'radio', name: 'upd-choice', checked: updChoice === 'new' ? true : null, onchange: () => { updChoice = 'new'; drawPreview(res); } }),
+          h('span', null, h('b', null, B ? 'Add them as new cards' : 'Make a new deck'), h('span', { class: 'small muted', style: { display: 'block' } }, 'The cards are copied as new ones. The deck they came from doesn\'t change.')))) : null,
+      updating ? null : B ? h('div', { class: 'small' }, 'Adding to ', h('b', null, into.title), '. Subdecks with the same name are added to; new ones are made for you.')
         : h('div', { class: 'stack', style: { gap: '10px' } }, h('div', null, tlabel('Deck name', 'deck_title'), title, nameMsg), h('div', { class: 'row' }, h('div', { style: { flex: '2 1 240px' } }, tlabel('About it', 'deck_desc'), desc), h('div', { style: { flex: '1 1 160px' } }, tlabel('Category', 'deck_category'), cat)),
             h('div', { class: 'small muted' }, 'The deck starts private, just for you. You can change that in its settings.')),
       h('div', { class: 'row' }, h('button', { class: 'btn light sm', type: 'button', onclick: () => tickAll(true) }, 'Tick all'), h('button', { class: 'btn light sm', type: 'button', onclick: () => tickAll(false) }, 'Untick all')),
@@ -11196,6 +11770,7 @@ async function viewImport(params) {
           colsIn.push(r); continue;
         }
         if (d && d.pinquiz_deck) {   // a flashcard deck file (version 26)
+          if (d.pinquiz_deck === 1) { const how = await deckFileChoice(d); if (how !== 'new') continue; }   // (update 19) from one of my decks: update it instead?
           const r = await importDeckFile(d, t => fill(fileMsg, h('p', { class: 'muted' }, f.name + ': ' + t)));
           decksIn.push({ id: r.id, title: String(d.title || 'deck') }); continue;
         }
