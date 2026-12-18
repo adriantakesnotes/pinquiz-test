@@ -1917,7 +1917,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '19';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '20';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -9742,7 +9742,11 @@ function deckUpdateDialog(B, plan, o) {
     section('small', 'Small changes', 'Typos (a letter or two, capitals, spaces, punctuation), a hint or tags, or a box that moved a little. They keep their progress unless you tick them.'),
     section('question', 'Question changed a lot', 'The answer is the same, but the question is quite different. They keep their progress unless you tick them: check them in case one is really a new question.'),
     section('answer', 'Answer changed', 'A different answer or label, or a box that now points somewhere else. These start fresh, unless you untick them.'),
-    newCards ? h('p', { class: 'small', style: { margin: 0 } }, '➕ ' + plural(newCards, 'new question') + ' inside changed cards (like a new blank or a new box). They start as new.') : null,
+    newCards ? h('div', { class: 'stack upd-newin', style: { gap: '4px' } },
+      h('p', { class: 'small', style: { margin: 0 } }, '➕ ' + plural(newCards, 'new question') + ' inside changed cards (like a new blank or a new box). They start as new.'),
+      h('details', null, h('summary', { class: 'small', style: { cursor: 'pointer' } }, 'Show them'),   // (update 20) which boxes or blanks are new
+        h('ul', { class: 'upd-list' }, groups.new.slice(0, 400).map(x => h('li', null, h('span', { class: 'upd-what' }, cut(updLabel(x.Pr.next, x.cd.ord), 120)),
+          h('span', { class: 'small muted' }, ' · ' + ({ occlusion: 'a new box', cloze: 'a new blank', reversed: 'the other way round' }[x.Pr.next.kind] || 'new') + ' in “' + cut(x.Pr.next.front || x.Pr.n.front || 'a card', 60) + '”')))))) : null,
     plan.gone ? h('p', { class: 'small muted', style: { margin: 0 } }, plural(plan.gone, 'question') + ' (a blank or a box) are gone from changed cards. Their progress is kept in case you undo.') : null,
     o.part && missing.length ? h('div', { class: 'note small' }, '🧩 This file is part ' + o.part + '. Cards in the other parts show as "not in the file": they\'re kept, so just bring in the next part afterwards.') : null,
     addBox, missBox, foot);
