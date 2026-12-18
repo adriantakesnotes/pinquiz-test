@@ -583,8 +583,11 @@ body.fsopen{overflow:hidden}
 .fc-tree{list-style:none;margin:0;padding:0}
 .fc-tree li{display:flex;align-items:center;gap:8px;padding:7px 6px;border-top:1.5px dotted var(--lav2);flex-wrap:wrap}
 .fc-tree li:first-child{border-top:0}
-.fc-tree .nm{flex:1 1 140px;min-width:0;font-weight:800;overflow-wrap:anywhere}
+.fc-tree .nm,.fc-headname{flex:1 1 140px;min-width:0;font-weight:800;overflow-wrap:anywhere}
 .fc-studylist .fc-rowbtns{gap:6px;flex-wrap:nowrap}
+.fc-studylist .nums>span{width:46px;text-align:center;flex:none}.fc-studylist .nums>span.fc-learn{width:68px}
+.fc-studylist .fc-head{padding-top:0;padding-bottom:4px}.fc-studylist .fc-head .nums{font-size:.82rem;font-weight:600}
+.fc-studylist .fc-head .fc-ghost{visibility:hidden}
 .fc-removebox{flex:1 1 100%;display:flex;flex-direction:column;gap:6px;background:var(--pink1,#fff5f8);border:2px dashed var(--pink2);border-radius:12px;padding:10px 12px;margin-top:4px}
 .fc-removebox[hidden]{display:none}
 .fc-vanish{background:#fff8e1;border:2px solid #f3c969;border-radius:10px;padding:8px 10px;color:#6b4e00}
@@ -1517,6 +1520,16 @@ function cafeTentNap(w) {   // Memo folded like a little tent, asleep on a pillo
     `<path d="M61,76 q3,3 6,0" fill="none" stroke="${NAVY}" stroke-width="2" stroke-linecap="round"/>` + zz(104, 38, KJ.SKY_SH, KJ.SKY);
   return scene('0 0 140 112', w, body);
 }
+function cafeMemoStretch(w) {   // Memo wakes up: unfolds, stretches both arms up and yawns (the footer, when you point at Memo)
+  let m = memoWith({ mood: 'sleeping' });
+  m = m.replace(/<path d="M42,58 q5,4 10,0 M66,58 q5,4 10,0"[^>]*\/>/, `<path d="M42,55 l9,3 l-9,3 M76,55 l-9,3 l9,3" fill="none" stroke="${KJ.LINE}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`)
+    .replace(/<path d="M54,64 q5,5 10,0"[^>]*\/>/, `<ellipse cx="59" cy="68" rx="5" ry="6.5" fill="#d9577b" stroke="${KJ.LINE}" stroke-width="2.2"/>`)
+    .replace(/<path d="M14,58 C6,56[^>]*\/>/, `<path d="M15,50 C6,40 6,26 12,14 M103,50 C112,40 112,26 106,14" fill="none" stroke="${KJ.LINE}" stroke-width="3" stroke-linecap="round"/>`)
+    .replace(/<text[\s\S]*?<\/svg>/, '</svg>');
+  const pillow = `<ellipse cx="72" cy="100" rx="56" ry="9" fill="#ffd5e6" stroke="#ff9bc0" stroke-width="2"/>`;
+  const yawn = `<path d="M114,34 q6,-3 10,0 M116,44 q6,-3 10,0" fill="none" stroke="${KJ.SKY_SH}" stroke-width="2" stroke-linecap="round"/>`;
+  return scene('0 0 140 112', w, pillow + place(m, 18, 8, .85) + yawn);
+}
 function cafeHighFive(w) {   // Fuku and Memo high-five: deck finished!
   const memo = place(memoWith({ mood: 'happy', noArms: true }), 92, 26, .8);
   const conf = [[60, 14, KJ.SUN], [96, 8, '#ff86b6'], [112, 22, KJ.SKY], [48, 30, '#ff86b6'], [130, 10, KJ.SUN]].map(([x, y, c], i) => `<rect x="${x}" y="${y}" width="6" height="3.5" rx="1" fill="${c}" transform="rotate(${i * 37} ${x} ${y})"/>`).join('');
@@ -1880,7 +1893,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '10';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '11';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -3446,12 +3459,23 @@ function makeDemoBackend() {
       const live = p => !p.suspended && !(p.buried_day && String(p.buried_day).slice(0, 10) === tk);
       const logs = db.slog.filter(l => l.user_id === db.me);
       const byDay = new Map(); logs.forEach(l => { const k = dayKey(l.at); byDay.set(k, (byDay.get(k) || 0) + 1); });
-      const sum = list => ({ due: list.filter(p => live(p) && p.state === 2 && Date.parse(p.due) < tomorrow).length, learning: list.filter(p => live(p) && (p.state === 1 || p.state === 3)).length, started: list.filter(p => p.state > 0 || p.suspended).length,
-        reviewable: list.filter(p => live(p) && p.state === 2 && !(p.last_review && Date.parse(p.last_review) >= day0)).length });
+      // (update 11) only progress that still belongs to a real card counts (like the database's study_card_ok), and
+      // due_tw counts the way the deck page does: one card per two-sided or blank note, none from a note answered today
+      const noteMap = new Map(db.notes.map(n => [n.id, n]));
+      const okCard = p => { if (p.game_id) return true; const n = noteMap.get(p.note_id); return !!n && String(p.card_key || '').startsWith('n:' + n.id + ':') && noteOrds(n).includes(String(p.card_key).slice(('n:' + n.id + ':').length)); };
+      const sum = (all, ids) => {
+        const list = all.filter(okCard), twin = p => { const n = noteMap.get(p.note_id); return !!n && (n.kind === 'reversed' || n.kind === 'cloze'); };
+        const todayNotes = new Set(logs.filter(l => l.at >= day0 && l.note_id).map(l => l.note_id));
+        const dueL = list.filter(p => live(p) && p.state === 2 && Date.parse(p.due) < tomorrow);
+        return { due: dueL.length, due_tw: new Set(dueL.filter(p => !(twin(p) && todayNotes.has(p.note_id))).map(p => twin(p) ? 'n' + p.note_id : p.card_key)).size,
+          rev_today: logs.filter(l => l.at >= day0 && l.prev_state === 2 && ids(l)).length,
+          learning: list.filter(p => live(p) && (p.state === 1 || p.state === 3) && Date.parse(p.due) < tomorrow).length, started: list.filter(p => p.state > 0 || p.suspended).length,
+          reviewable: list.filter(p => live(p) && p.state === 2 && !(p.last_review && Date.parse(p.last_review) >= day0)).length };
+      };
       const decks = db.decks.filter(d => !d.parent_id && deckVisible(d) && !demoHiddenFor(db.me, d.id) && (d.owner_id === db.me || rows.some(p => p.deck_id === d.id) || !!(((db.sset[db.me] || {})['d:' + d.id] || {}).due))).map(d => Object.assign({ id: d.id, scope_id: d.id, title: d.title, visibility: d.visibility, owner_id: d.owner_id, owner_name: ownerName(d.owner_id),
         total: db.notes.filter(n => n.root_id === d.id).reduce((a, n) => a + noteOrds(n).length, 0), cover: (db.notes.find(n => n.root_id === d.id && n.image_url) || {}).image_url || null,
         settings: (db.sset[db.me] || {})['d:' + d.id] || null, due_date: d.due_date || null, new_today: logs.filter(l => l.deck_id === d.id && l.at >= day0 && l.prev_state === 0).length,
-        last: Math.max(0, ...logs.filter(l => l.deck_id === d.id).map(l => l.at)) || null }, sum(rows.filter(p => p.deck_id === d.id))));
+        last: Math.max(0, ...logs.filter(l => l.deck_id === d.id).map(l => l.at)) || null }, sum(rows.filter(p => p.deck_id === d.id), l => l.deck_id === d.id)));
       // a deck the player uses inside a main deck that's hidden from them: just that deck (version 26)
       db.entries.filter(en => en.user_id === db.me).forEach(en => {
         const e = db.decks.find(x => x.id === en.deck_id); if (!e || e.root_id === e.id) return;
@@ -3460,12 +3484,12 @@ function makeDemoBackend() {
         decks.push(Object.assign({ id: e.id, scope_id: d.id, entry: true, title: e.title, visibility: d.visibility, owner_id: d.owner_id, owner_name: ownerName(d.owner_id),
           total: notes.reduce((a, n) => a + noteOrds(n).length, 0), cover: (notes.find(n => n.image_url) || {}).image_url || null,
           settings: (db.sset[db.me] || {})['d:' + d.id] || null, due_date: d.due_date || null, new_today: logs.filter(l => nids.has(l.note_id) && l.at >= day0 && l.prev_state === 0).length,
-          last: Math.max(0, ...logs.filter(l => nids.has(l.note_id)).map(l => l.at)) || null }, sum(mineHere)));
+          last: Math.max(0, ...logs.filter(l => nids.has(l.note_id)).map(l => l.at)) || null }, sum(mineHere, l => nids.has(l.note_id))));
       });
       const gids = [...new Set(rows.filter(p => p.game_id).map(p => p.game_id))];
       const games = gids.map(id => db.games.find(g => g.id === id)).filter(Boolean).map(g => Object.assign({ id: g.id, title: g.title, image_url: g.image_url, owner_name: ownerName(g.owner_id),
         settings: (db.sset[db.me] || {})['g:' + g.id] || null, new_today: logs.filter(l => l.game_id === g.id && l.at >= day0 && l.prev_state === 0).length,
-        last: Math.max(0, ...logs.filter(l => l.game_id === g.id).map(l => l.at)) || null }, sum(rows.filter(p => p.game_id === g.id))));
+        last: Math.max(0, ...logs.filter(l => l.game_id === g.id).map(l => l.at)) || null }, sum(rows.filter(p => p.game_id === g.id), l => l.game_id === g.id)));
       return { day_start: new Date(day0).toISOString(), days: [...byDay].map(([d, n]) => ({ d, n })), decks: decks.sort((a, b) => (b.last || 0) - (a.last || 0)), games, defaults: (db.sset[db.me] || {}).default || null };
     },
     async myStorage() {
@@ -3768,18 +3792,16 @@ function renderFooterArt() {
   const el = document.getElementById('footArt');
   if (!el) return;
   // the picture itself is decoration; Mochi's button gets its name from words screen readers can read
-  const art = svg => { const a = artEl(svg); a.setAttribute('aria-hidden', 'true'); el.replaceChildren(a, MASCOT === 'kenji' ? '' : h('span', { class: 'sr-only' }, 'Wake Mochi up')); };
-  if (MASCOT === 'kenji') {   // Memo napping in his tent: just a picture
-    art(cafeTentNap(80)); ['role', 'tabindex', 'aria-label'].forEach(k => el.removeAttribute(k)); el.setAttribute('aria-hidden', 'true');
-    el.onclick = el.onkeydown = el.onpointerenter = null; return;
-  }
-  art(buddySVG('mochi', 76, 'sleeping'));
+  const cafe = MASCOT === 'kenji';   // Memo napping in his tent in the café, Mochi everywhere else
+  const art = svg => { const a = artEl(svg); a.setAttribute('aria-hidden', 'true'); el.replaceChildren(a, h('span', { class: 'sr-only' }, cafe ? 'Wake Memo up' : 'Wake Mochi up')); };
+  const asleep = () => art(cafe ? cafeTentNap(80) : buddySVG('mochi', 76, 'sleeping'));
+  asleep();
   el.removeAttribute('aria-hidden'); el.removeAttribute('aria-label'); el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0');
   let t = 0;
   const wake = () => {
     if (el.classList.contains('awake')) return;
-    el.classList.add('awake'); art(starStretch(96));
-    clearTimeout(t); t = setTimeout(() => { el.classList.remove('awake'); art(buddySVG('mochi', 76, 'sleeping')); }, 2600);
+    el.classList.add('awake'); art(cafe ? cafeMemoStretch(96) : starStretch(96));
+    clearTimeout(t); t = setTimeout(() => { el.classList.remove('awake'); asleep(); }, 2600);
   };
   el.onclick = wake; el.onpointerenter = e => { if (e.pointerType === 'mouse') wake(); };
   el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wake(); } };
@@ -6091,7 +6113,10 @@ async function viewStudyHome() {
     const perDay = dd && dd.active ? dd.pace : s.newPerDay;
     const newAvail = kind === 'deck' ? Math.max(0, Math.min(newLeft, perDay - (x.new_today || 0))) : null;
     // a due date's ready day: every learned question comes back once (see makeQueue)
-    const review = dd && dd.active && dd.lastDay && x.reviewable != null ? Math.max(x.reviewable, x.due || 0) : (x.due || 0);
+    // (update 11) the same as the deck page: twin cards wait until tomorrow (unless turned off), and the daily review limit
+    let rv = x.due_tw != null && s.twins ? x.due_tw : (x.due || 0);
+    if (x.rev_today != null) rv = Math.min(rv, Math.max(0, s.reviewsPerDay - x.rev_today));
+    const review = dd && dd.active && dd.lastDay && x.reviewable != null ? Math.max(x.reviewable, x.due || 0) : rv;
     return { x, kind, due: review + (x.learning || 0), review, newAvail, dd };
   };
   // "Remove from my Study list": the time it was removed is kept in that deck's own study settings.
@@ -6193,8 +6218,12 @@ async function viewStudyHome() {
     });
     app.append(h('div', { class: 'card stack' },
       deckRows.length >= 2 ? h('div', { class: 'row', style: { justifyContent: 'space-between' } }, pickBtn, pickBar) : null,
-      h('div', { class: 'row small muted', style: { justifyContent: 'flex-end', gap: '12px', fontFamily: 'var(--head)', fontWeight: 600 } }, h('span', { class: 'fc-new' }, 'New'), h('span', { class: 'fc-learn' }, 'Learning'), h('span', { class: 'fc-due' }, 'Due')),
       list));
+    // the column titles: a row shaped like the others (same name space, same number columns, invisible buttons), so each title sits right over its numbers
+    list.prepend(h('li', { class: 'fc-head', 'aria-hidden': 'true' },
+      h('span', { class: 'fc-pick fc-pick-none' }), h('span', { class: 'fc-kind fc-ghost' }, '🃏'), h('span', { class: 'fc-headname' }),
+      h('span', { class: 'nums' }, h('span', { class: 'fc-new' }, 'New'), h('span', { class: 'fc-learn' }, 'Learning'), h('span', { class: 'fc-due' }, 'Due')),
+      h('span', { class: 'row fc-rowbtns fc-ghost' }, h('span', { class: 'btn sm accent' }, 'Study'), h('span', { class: 'btn light sm' }, '✕ Remove'))));
   }
   if (hiddenRows.length) {
     const hl = h('ul', { class: 'fc-tree' });
@@ -6765,7 +6794,8 @@ async function viewStudySession(kind, id, params) {
       if (!hgt || end <= window.innerHeight) return;
       let lim = hgt - (end - window.innerHeight);
       if (lim < 220) {   // too little room under the page's header and notes: fit the card itself to the window and scroll to it
-        const top = Math.max(0, cardEl.getBoundingClientRect().top + window.scrollY - 8);
+        const bar = document.querySelector('.topbar'), barH = bar ? bar.getBoundingClientRect().height : 0;   // the site's header stays at the top of the screen
+        const top = Math.max(0, cardEl.getBoundingClientRect().top + window.scrollY - barH - 8);
         lim = Math.min(hgt, hgt - (end - top - window.innerHeight));
         if (Math.abs(window.scrollY - top) > 2) window.scrollTo(0, top);
       }
@@ -6812,7 +6842,9 @@ async function viewStudySession(kind, id, params) {
     // pictures can zoom; the zoom stays the same between this card's question and answer
     cardEl.querySelectorAll('.fc-zhost').forEach((box, k) => {
       const z = makeZoom(box, box.pic, { state: k ? undefined : cur.zoom, keys: k === 0, plainWheel: () => fsv.isOn(), ratio: () => +box.dataset.ratio, tip: 'zoom' });
-      box.after(h('div', { class: 'zrow' }, z.bar));
+      // "Show all the boxes" sits beside the zoom buttons, so the answer side doesn't need an extra line (and the picture can stay bigger)
+      if (k === 0 && showAll) showAll.style.marginRight = 'auto';
+      box.after(h('div', { class: 'zrow' }, k === 0 && showAll ? showAll : null, z.bar));
     });
     fitFsPic();
   }
@@ -6839,6 +6871,8 @@ async function viewStudySession(kind, id, params) {
   }
   function show(next) {
     clearInterval(waitTimer);
+    // Kenji's notes go away once you move past the card they appeared with
+    notices.querySelectorAll('.kj-moment').forEach(m => { if (m._seen) m._gone(); else m._seen = true; });
     cur = { sc: next.card, from: next.from || 'p', side: 'front', shownAt: Date.now(), pv: null, revealAll: false, hint: false, zoom: { s: 1, cx: 0.5, cy: 0.5 } };
     drawNums(); drawCard(); drawBottom(); fitFsPic(); drawMenu();
     fill(editArea, );
@@ -6863,10 +6897,12 @@ async function viewStudySession(kind, id, params) {
   function clean(c) { const o = Object.assign({}, c); delete o.ivlMs; delete o.becameLeech; return o; }
   function queueSave(fn) { const pr = saving.then(fn); saving = pr.then(() => {}, () => {}); return pr; }
   // little café moments while studying: a tough cookie (Again 3 times on one card), Kenji's cat face (5 Easys in a row)
-  // Kenji's moments fade away by themselves after 10 seconds, so the card moves back up
+  // Kenji's moments fade away when you move on to the next card, or after 10 seconds, so the card moves back up
   function moment(el) {
     notices.append(el); fitFsPic();
-    const t = setTimeout(() => { el.classList.add('kj-gone'); setTimeout(() => { el.remove(); fitFsPic(); }, 450); }, 10000);
+    let t = 0;
+    el._gone = () => { clearTimeout(t); if (el.classList.contains('kj-gone')) return; el.classList.add('kj-gone'); setTimeout(() => { el.remove(); fitFsPic(); }, 450); };
+    t = setTimeout(el._gone, 10000);
     onCleanup(() => clearTimeout(t));
   }
   function cafeMoment(sc, g) {
