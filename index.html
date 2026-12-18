@@ -1936,7 +1936,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '21';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '22';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -9551,9 +9551,9 @@ function wordsChanged(a, b) {   // how many words differ between two questions
 const clozeAns = (t, k) => { const out = []; String(t || '').replace(CLOZE_RE, (m, n, a) => { if (+n === k) out.push(a); return m; }); return out.join(' / '); };
 const clozeAsk = (t, k) => String(t || '').replace(CLOZE_RE, (m, n, a) => +n === k ? '___' : a);
 function shapeBox(list) {   // the area a box (or a group of boxes) covers
-  const bs = list.map(s => Array.isArray(s.points) && s.points.length && s.w == null
-    ? (() => { const xs = s.points.map(p => +p[0] || +p.x || 0), ys = s.points.map(p => +p[1] || +p.y || 0); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; })()
-    : { x: +s.x || 0, y: +s.y || 0, w: +s.w || 0, h: +s.h || 0 });
+  const bs = list.map(s => { const pp = Array.isArray(s.pts) && s.pts.length ? s.pts : s.points; return Array.isArray(pp) && pp.length && s.w == null   // (update 21) drawn shapes keep their corners in "pts"
+    ? (() => { const xs = pp.map(p => +p[0] || +p.x || 0), ys = pp.map(p => +p[1] || +p.y || 0); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; })()
+    : { x: +s.x || 0, y: +s.y || 0, w: +s.w || 0, h: +s.h || 0 }; });
   if (!bs.length) return null;
   const x = Math.min(...bs.map(b => b.x)), y = Math.min(...bs.map(b => b.y));
   return { x, y, w: Math.max(...bs.map(b => b.x + b.w)) - x, h: Math.max(...bs.map(b => b.y + b.h)) - y };
@@ -9580,6 +9580,16 @@ function matchShapes(old, incoming) {
   });
   const groups = new Map();   // a group in the file → the old groups its boxes came from
   out.forEach(s => { if (s.group) { if (!groups.has(s.group)) groups.set(s.group, new Set()); const o = match.get(s); groups.get(s.group).add(o && o.group ? o.group : null); } });
+  // (update 21) files round a box's spot to 3 decimals: a box that only moved by that rounding keeps its exact old spot and shape
+  const near = (A, Z) => A && Z && ['x', 'y', 'w', 'h'].every(k => Math.abs((+A[k] || 0) - (+Z[k] || 0)) <= .0015);
+  const geo = ['type', 'x', 'y', 'w', 'h', 'pts', 'points', 'rx', 'ry', 'r', 'angle', 'rot', 'cx', 'cy'];
+  out.forEach((s, i) => {
+    const o = match.get(s);
+    if (!o || !near(shapeBox([o]), shapeBox([s]))) return;
+    const t = {}; Object.keys(s).forEach(k => { if (!geo.includes(k)) t[k] = s[k]; });
+    geo.forEach(k => { if (o[k] !== undefined) t[k] = o[k]; });
+    Object.keys(s).forEach(k => delete s[k]); Object.assign(s, t);
+  });
   out.forEach(s => {
     const o = match.get(s);
     s.id = o ? o.id : (s.id && !old.some(x => x.id === s.id) && !out.some(x => x !== s && x.id === s.id) ? s.id : shortId());
