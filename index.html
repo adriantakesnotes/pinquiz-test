@@ -152,7 +152,8 @@ h2{font-size:1.3rem;margin:0 0 12px;font-weight:600}
 .pqdlg.wide{width:min(680px,calc(100vw - 24px))}
 .pqdlg.xwide{width:min(900px,calc(100vw - 24px))}
 .pqdlg .bulk-edit > form.card{box-shadow:none;border:0;padding:0;background:none;margin:0}
-.pqdlg .ocwrap .oczoom{max-width:min(100%,calc(64dvh * var(--ar,1.5)));margin:0 auto}
+.pqdlg .ocwrap .oczoom{max-width:min(100%,max(300px,calc((100dvh - 170px) * var(--ar,1.5))));margin:0 auto}
+.pqdlg.xwide:has(.ocwrap){width:min(1400px,calc(100vw - 24px))}
 .dlg-toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
 .bulk-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
 .bulk-acts .btn{min-height:34px;padding:4px 11px;font-size:.84rem}
@@ -397,6 +398,11 @@ textarea.inp{resize:vertical;min-height:76px}
 .oc-sidehead:empty{display:none}
 .oc-piccol{min-width:0}
 .oc-listbtn{margin-left:auto}
+.keylist{list-style:none;margin:0;padding:0}.keylist li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 2px;border-top:1.5px dotted var(--lav2)}
+.keylist li:first-child{border-top:0}.keywhat{flex:1 1 200px;min-width:0}.keynow{flex:0 1 auto}
+.keylist kbd,.keysec kbd,.pqdlg kbd{font-family:inherit;font-size:.85rem;background:#fff;border-radius:6px;padding:0 6px;box-shadow:inset 0 0 0 1.5px var(--lav2),0 1.5px 0 var(--lav2)}
+.keywait{background:var(--sun,#fff3c4)!important;box-shadow:0 0 0 3px #f3c969!important}
+.keysbtn{margin-left:8px;text-decoration:none;font-size:1rem}
 .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--lav3);text-decoration:underline;cursor:pointer}
 .oc-note{display:flex;align-items:center;gap:8px;justify-content:space-between;background:var(--lav1,#f3efff);border:1.5px dashed var(--lav2);border-radius:12px;padding:6px 10px;font-size:.88rem}
 @media (min-width:700px){.ocwrap .oczoom{max-width:min(100%,max(300px,calc((100dvh - var(--topbar-h,62px) - 230px) * var(--ar,1.5))));margin-left:auto;margin-right:auto}}
@@ -610,6 +616,23 @@ body.fsopen{overflow:hidden}
 .fc-cardlist li{display:flex;gap:10px;align-items:center;padding:8px 4px;border-top:1.5px dotted var(--lav2);flex-wrap:wrap}
 .fc-cardlist li:first-child{border-top:0}
 .fc-cardlist .txt{flex:1 1 200px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-cardlist .qopen{background:none;border:0;padding:2px 0;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:6px}
+.fc-cardlist .qopen:hover{color:var(--lav3);text-decoration:underline}.fc-cardlist .qopen:focus-visible{outline:3px solid var(--lav3);outline-offset:2px}
+.fc-cardlist.qlist{max-height:none}.qlist .qsub{flex:0 1 220px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qpager{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+dialog.qpv.fs,dialog.bulk-pv.fs{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border-radius:0;padding-bottom:8px}
+dialog.qpv.fs .bulk-pvnav,dialog.qpv.fs .fc-card{margin-top:0}
+.bulk-pv .fc-card{min-height:200px}
+.pv-foot{display:flex;flex-direction:column;gap:10px;position:sticky;bottom:0;z-index:3;background:#fff;padding:8px 0 calc(4px + env(safe-area-inset-bottom,0px));margin-bottom:-4px}
+@media (max-width:699px){body:has(.fc-study:not(.fs) .fc-card) .topbar{position:relative}
+  .fc-study:not(.fs) .fc-bottom{position:sticky;bottom:0;z-index:5;background:rgba(255,255,255,.94);padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px));margin:0 -4px}
+  .fc-study:not(.fs) .fc-bottom .fc-answers{margin-top:0}}.fc-card.fc-split{flex-direction:row;align-items:center;gap:24px}
+.fc-splitl{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:8px}.fc-splitr .zrow{margin-top:0;justify-content:center;flex-wrap:wrap;gap:6px}
+.fc-splitr{flex:0 1 30%;min-width:220px;display:flex;flex-direction:column;gap:14px;text-align:center;justify-content:center}.fc-splitr .zrow .btn{margin-right:0!important}
+dialog.pqdlg.pv-wide{width:min(1400px,calc(100vw - 48px))}
+.fc-study.fc-wide{max-width:1400px}.fc-study.fs.fc-wide>*{max-width:1800px}
+.qpv-btns .qpv-side:first-child{margin-right:auto}.qpv-btns .qpv-side:last-child{margin-left:auto}
+.qpv .fc-card{min-height:200px}
 .fc-kind{display:inline-grid;place-items:center;min-width:28px;height:24px;padding:0 6px;border-radius:8px;background:var(--lav1);color:var(--lav3);font-family:var(--head);font-weight:700;font-size:.78rem;flex:none}
 .fc-flag{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}
 .fc-f1{background:#ef4444}.fc-f2{background:#f97316}.fc-f3{background:#22c55e}.fc-f4{background:#3b82f6}
@@ -1893,7 +1916,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '11';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '16';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -2567,6 +2590,9 @@ function makeSupabaseBackend() {
     async studySave(row, rating, ms) { need(); return await this.rpcF('study_save', { p: row, rating: rating == null ? null : rating, duration_ms: Math.round(ms || 0) }); },
     async studyUndo(logId) { need(); return await this.rpcF('study_undo', { log_id: logId }); },
     async studySettingsSave(scope, data) { need(); await this.rpcF('study_settings_save', { scope, data }); },
+    // (update 12) the player's own keyboard shortcuts, kept with their study settings
+    async myKeys() { if (!user) return null; const r = await sb.from('study_settings').select('data').eq('user_id', user.id).eq('scope', 'keys').maybeSingle(); if (r.error) throw r.error; return r.data ? r.data.data : {}; },
+    async saveKeys(data) { need(); await this.rpcF('study_settings_save', { scope: 'keys', data }); },
     async setDeckParts(id, rec) {   // (version 26) which parts of a big upload are in this deck
       need();
       const { error } = await sb.from('decks').update({ parts_in: rec }).eq('id', id);
@@ -3424,6 +3450,8 @@ function makeDemoBackend() {
       db.slog = db.slog.filter(x => x !== l); save(); return true;
     },
     async studySettingsSave(scope, data) { need(); (db.sset[db.me] = db.sset[db.me] || {})[scope] = data; save(); },
+    async myKeys() { if (!db.me) return null; return ((db.sset[db.me] || {}).keys) || {}; },
+    async saveKeys(data) { need(); (db.sset[db.me] = db.sset[db.me] || {}).keys = data; save(); },
     async setDeckParts(id, rec) {
       need();
       const d = db.decks.find(x => x.id === id);
@@ -3861,11 +3889,14 @@ function parseHash() {
 }
 function go(path) { location.hash = '#' + path; }
 let renderGen = 0;   // each page change gets a new number, so a slow, outdated page can't cover the new one
+let keysFor = null;   // (update 12) whose keyboard shortcuts are loaded
 let binSwept = false;   // (version 26) things over 30 days old in the recycle bin go, once a visit
 async function render() {
   const myGen = ++renderGen;
   runCleanups();
   if (!binSwept && api.me() && api.binPurge) { binSwept = true; api.binPurge().catch(() => {}); }
+  { const me = api.me(), who = me ? me.id : '';   // load the player's own shortcuts once (logged out: the usual keys)
+    if (keysFor !== who) { keysFor = who; if (!me) setKeymap({}); else if (api.myKeys) api.myKeys().then(k => { if (k && keysFor === who) setKeymap(k); }).catch(() => {}); } }
   const { parts, params } = parseHash();
   const v = parts[0] || '';
   currentView = v;
@@ -3888,6 +3919,7 @@ async function render() {
       case 'edit': await viewEditor(parts[1]); break;
       case 'mine': await viewMine(); break;
       case 'bin': await viewBin(); break;
+      case 'keys': viewKeys(); break;
       case 'import': await viewImport(params); break;
       case 'login': viewLogin(params); break;
       case 'signup': viewSignup(params); break;
@@ -3900,8 +3932,8 @@ async function render() {
       case 'collection': await viewCollection(parts[1]); break;
       case 'user': await viewProfile(parts[1], params); break;
       case 'study': await viewStudyHome(); break;
-      case 'deck': if (parts[2] === 'study') await viewStudySession('deck', parts[1], params); else await viewDeck(parts[1], params); break;
-      case 'quizcards': if (parts[2] === 'study') await viewStudySession('game', parts[1], params); else await viewQuizCards(parts[1]); break;
+      case 'deck': if (parts[2] === 'study') await viewStudySession('deck', parts[1], params); else if (parts[2] === 'questions') await viewQuestions('deck', parts[1]); else await viewDeck(parts[1], params); break;
+      case 'quizcards': if (parts[2] === 'study') await viewStudySession('game', parts[1], params); else if (parts[2] === 'questions') await viewQuestions('game', parts[1]); else await viewQuizCards(parts[1]); break;
       case 'newdeck': await viewNewDeck(params); break;
       case 'editdeck': await viewDeckEditor(parts[1]); break;
       case 'tutorial': await viewTutorial(parts[1], params); break;
@@ -4713,6 +4745,57 @@ const HOVER = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer
    ===================================================================== */
 const ZOOM_MAX = 5;
 const isTyping = e => !!(e.target && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable));
+
+// ---------- (update 12) keyboard shortcuts: every player can change them (saved on their account) ----------
+// Each action: [id, what it does, default key, keys that always work too]. Esc, Tab and Enter (press a button) never change.
+const KEY_SECTIONS = [
+  { id: 'study', title: 'Studying flashcards', where: 'While studying a deck or an image quiz as flashcards', acts: [
+    ['show', 'Show the answer (then Good)', 'Space', ['Enter']], ['again', 'Again', '1'], ['hard', 'Hard', '2'], ['good', 'Good', '3'], ['easy', 'Easy', '4'],
+    ['hint', 'Show the hint', 'H'], ['read', 'Read aloud', 'R'], ['fs', 'Fullscreen', 'F'], ['undo', 'Undo the last answer', 'Z', ['Ctrl+Z']],
+    ['bury', 'Skip until tomorrow', 'B'], ['suspend', 'Suspend the question', 'S'], ['edit', 'Edit the card (your own decks)', 'E'],
+    ['flag1', 'Red flag', 'Ctrl+1'], ['flag2', 'Orange flag', 'Ctrl+2'], ['flag3', 'Green flag', 'Ctrl+3'], ['flag4', 'Blue flag', 'Ctrl+4']] },
+  { id: 'preview', title: 'Previewing questions', where: 'In a question\'s preview (from "Browse questions"), and in "Check your cards" when importing', acts: [
+    ['prev', 'Previous question', 'ArrowLeft'], ['next', 'Next question', 'ArrowRight'], ['flip', 'Show the answer / the question again', 'Space'], ['fs', 'Fullscreen', 'F']] },
+  { id: 'zoom', title: 'Zooming pictures', where: 'Flashcards, image quizzes, the card maker and the image quiz maker', acts: [
+    ['in', 'Zoom in', '+', ['=']], ['out', 'Zoom out', '-', ['_']], ['reset', 'Back to normal size', '0'], ['pan', 'Look around (hold it and drag, in the makers)', 'Space']] },
+  { id: 'labels', title: 'Picture labels editor', where: 'When drawing boxes on a picture card', acts: [
+    ['del', 'Delete the picked boxes', 'Delete', ['Backspace']], ['finish', 'Finish a shape you\'re drawing', 'Enter']] }
+];
+const KEY_FIXED = ['Escape', 'Tab', 'Shift+Tab'];
+// which shortcuts can be pressed at the same time (they can't share a key): studying and previewing each with zoom; the makers with zoom and looking around
+const KEY_GROUPS = [['study', 'zoom:view'], ['preview', 'zoom:view'], ['labels', 'zoom:view', 'zoom:pan'], ['zoom:view', 'zoom:pan']];
+let KEYMAP = {};   // the player's own keys: { study: { show: 'Space', … }, … }; anything missing is the default
+const keyAct = (sec, act) => { const S = KEY_SECTIONS.find(x => x.id === sec); return S && S.acts.find(a => a[0] === act); };
+function keyOf(sec, act) { const m = KEYMAP[sec]; if (m && typeof m[act] === 'string') return m[act]; const a = keyAct(sec, act); return a ? a[2] : ''; }
+function keysOf(sec, act) { const a = keyAct(sec, act); return [keyOf(sec, act)].concat(a && a[3] ? a[3] : []); }
+// the key pressed, written the same way as the saved keys: "Ctrl+1", "Space", "H", "ArrowLeft" (Shift isn't part of it, except Shift+Tab)
+function comboOf(e) {
+  let k = e.key; if (!k || /^(Control|Meta|Alt|Shift|AltGraph|Dead|Unidentified|Process)$/.test(k)) return '';
+  if (k === ' ' || k === 'Spacebar') k = 'Space'; else if (k.length === 1) k = k.toUpperCase();
+  if (k === 'Tab' && e.shiftKey) return 'Shift+Tab';
+  return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + k;
+}
+const keyIs = (e, sec, act) => { const c = comboOf(e); return !!c && keysOf(sec, act).includes(c); };
+const KEY_NAMES = { Space: 'Space', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc', Delete: 'Delete', Backspace: 'Backspace', Enter: 'Enter', '-': '−' };
+function keyParts(c) {   // "Ctrl+1" → ["Ctrl", "1"], "+" → ["+"], "Ctrl++" → ["Ctrl", "+"]
+  const out = []; let rest = String(c || ''); if (!rest) return out;
+  for (;;) { const i = rest.indexOf('+'); if (i <= 0 || i === rest.length - 1) { out.push(rest); return out; } out.push(rest.slice(0, i)); rest = rest.slice(i + 1); }
+}
+const keyLabel = c => keyParts(c).map(p => KEY_NAMES[p] || p).join('+');
+function kbdOf(sec, act) { return keyParts(keyOf(sec, act)).flatMap((p, i) => (i ? ['+'] : []).concat([h('kbd', null, KEY_NAMES[p] || p)])); }
+const keyPart = (sec, act) => sec === 'zoom' ? (act === 'pan' ? 'zoom:pan' : 'zoom:view') : sec;
+const keysClash = (a, b) => { const pa = keyPart(a[0], a[1]), pb = keyPart(b[0], b[1]); return pa === pb || KEY_GROUPS.some(g => g.includes(pa) && g.includes(pb)); };
+// who already uses this key, among the shortcuts that work at the same time: [section, action] or null
+function keyTakenBy(sec, act, combo) {
+  for (const S of KEY_SECTIONS) for (const a of S.acts) {
+    if (S.id === sec && a[0] === act) continue;
+    if (!keysClash([sec, act], [S.id, a[0]])) continue;
+    if (keysOf(S.id, a[0]).includes(combo)) return [S, a];
+  }
+  return null;
+}
+function setKeymap(data) { KEYMAP = data && typeof data === 'object' ? data : {}; try { store.set('pq-keys', JSON.stringify(KEYMAP)); } catch (e) {} }
+try { const k = store.get('pq-keys'); if (k) KEYMAP = JSON.parse(k) || {}; } catch (e) { KEYMAP = {}; }
 // host: the box that keeps the picture's normal size and hides whatever is outside it.
 // target: the picture itself (with its dots, boxes and labels inside, placed by %), which grows.
 // o.ratio()      width / height of the picture
@@ -4849,14 +4932,15 @@ function makeZoom(host, target, o) {
   // keys: + − 0 (and Space to look around in the makers)
   const onKey = e => {
     if (!host.isConnected) { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); return; }
-    if (!enabled || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!enabled || isTyping(e)) return;
     if (o.keysActive && !o.keysActive()) return;
-    if (o.keys && (e.key === '+' || e.key === '=')) { e.preventDefault(); zoomBy(1.5); }
-    else if (o.keys && (e.key === '-' || e.key === '_')) { e.preventDefault(); zoomBy(1 / 1.5); }
-    else if (o.keys && e.key === '0') { e.preventDefault(); reset(); }
-    else if (o.panTool && e.key === ' ' && hovered) { e.preventDefault(); if (!spaceDown) { spaceDown = true; host.classList.add('zpanmode'); } }
+    if (o.keys && keyIs(e, 'zoom', 'in')) { e.preventDefault(); zoomBy(1.5); }
+    else if (o.keys && keyIs(e, 'zoom', 'out')) { e.preventDefault(); zoomBy(1 / 1.5); }
+    else if (o.keys && keyIs(e, 'zoom', 'reset')) { e.preventDefault(); reset(); }
+    else if (o.panTool && keyIs(e, 'zoom', 'pan') && hovered) { e.preventDefault(); if (!spaceDown) { spaceDown = true; host.classList.add('zpanmode'); } }
   };
-  const onKeyUp = e => { if (e.key === ' ' && spaceDown) { spaceDown = false; host.classList.toggle('zpanmode', panTool); } };
+  // looking around stops when that key is let go (its letter alone: a held Ctrl or Alt doesn't matter here)
+  const onKeyUp = e => { if (spaceDown && comboOf({ key: e.key }) === keyParts(keyOf('zoom', 'pan')).pop()) { spaceDown = false; host.classList.toggle('zpanmode', panTool); } };
   if (o.keys || o.panTool) { window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKeyUp); onCleanup(() => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); }); }
   const ro = new ResizeObserver(() => { if (!host.isConnected) { ro.disconnect(); return; } apply(); });
   ro.observe(host); onCleanup(() => ro.disconnect());
@@ -4891,7 +4975,7 @@ function makeFullscreen(el, onChange) {
     if (onChange) onChange(false);
   }
   const onFsChange = () => { const cur = document.fullscreenElement || document.webkitFullscreenElement; if (on && native && cur !== el) leave(); };
-  const onKey = e => { if (on && e.key === 'Escape') leave(); };
+  const onKey = e => { if (on && e.key === 'Escape') { e.preventDefault(); leave(); } };   // (Esc leaves fullscreen only, not the pop-up too)
   document.addEventListener('fullscreenchange', onFsChange); document.addEventListener('webkitfullscreenchange', onFsChange);
   document.addEventListener('keydown', onKey);
   onCleanup(() => { leave(); document.removeEventListener('fullscreenchange', onFsChange); document.removeEventListener('webkitfullscreenchange', onFsChange); document.removeEventListener('keydown', onKey); });
@@ -6288,6 +6372,207 @@ async function saveStudySettings(S, data) {
 }
 
 // ---------- a deck's page ----------
+// ---------- (update 12) browsing questions: the list on a deck page and the "See all questions" page ----------
+const qLabel = sc => sc.kind === 'game' ? sc.label : sc.note.kind === 'reversed' && sc.ord === '1' ? (sc.note.back + ' → ' + sc.note.front) : sc.note.kind === 'cloze' ? notePlain(sc.note) + ' (blank ' + sc.ord.slice(1) + ')' : sc.note.kind === 'occlusion' ? (sc.note.front || 'Picture') + ': ' + (occlusionAnswer(sc.note, sc.ord.slice(2)) || 'box ' + (occlGroups(sc.note).findIndex(g => 'o:' + g.id === sc.ord) + 1)) : (sc.note.front + ' → ' + sc.note.back);
+function qStateText(p) {
+  const tomorrow = addDays(dayStartMs(Date.now()), 1);
+  if (!p || !p.state) return p && p.suspended ? 'New · suspended' : 'New';
+  if (p.suspended) return 'Suspended';
+  if (p.state === 1 || p.state === 3) return 'Learning';
+  const due = Date.parse(p.due); return due < tomorrow ? 'Due today' : 'Due in ' + fmtIvl(due - dayStartMs(Date.now()));
+}
+const qSubdeck = (S, sc) => S.bundle && sc.note ? deckPath(S.bundle, sc.note.deck_id).slice(1).map(d => d.title).join(' › ') : '';
+// the search box, filters (and a subdeck filter on the full page), the list, and a preview of any question
+// o: { cards(), max (how many to list; 0 = numbered pages of 100), isOwner, me, onChange, allHref, subdecks }
+function questionBrowser(S, o) {
+  const me = o.me;
+  const q = h('input', { class: 'inp search', type: 'search', placeholder: 'Search questions…', 'aria-label': 'Search questions', style: { flex: '1 1 200px', width: 'auto' } });
+  const show = h('select', { class: 'inp', 'aria-label': 'Show', style: { width: 'auto' } }, [['all', 'All questions'], ['due', 'Due today'], ['new', 'New'], ['suspended', 'Suspended'], ['flagged', 'Flagged'], ['leech', 'Tricky (leeches)']].map(([v, t]) => h('option', { value: v }, t)));
+  const subs = o.subdecks && S.bundle ? deckOrder(S.bundle, S.bundle.focus ? S.bundle.focus.id : S.bundle.root.id) : [];
+  const sub = subs.length > 1 ? h('select', { class: 'inp', 'aria-label': 'Subdeck', style: { width: 'auto', maxWidth: '100%' } },
+    h('option', { value: '' }, 'Every subdeck'), subs.map((d, i) => h('option', { value: d.id }, (i ? '\u00a0\u00a0'.repeat(deckPath(S.bundle, d.id).length - deckPath(S.bundle, subs[0].id).length) + d.title : d.title + ' (only its own cards)')))) : null;
+  const list = h('ul', { class: 'fc-cardlist' + (o.subdecks ? ' qlist' : '') }), info = h('div', { class: 'small muted' }), pager = h('nav', { class: 'qpager', 'aria-label': 'Pages' });
+  const tomorrow = addDays(dayStartMs(Date.now()), 1);
+  let page = 0, rows = [];
+  function filtered() {
+    const term = q.value.trim().toLowerCase(), k = show.value, sd = sub ? sub.value : '';
+    return o.cards().filter(sc => {
+      const p = S.prog.get(sc.key);
+      if (sd && !(sc.note && sc.note.deck_id === sd)) return false;
+      if (term && !qLabel(sc).toLowerCase().includes(term)) return false;
+      if (k === 'due') return p && p.state === 2 && !p.suspended && Date.parse(p.due) < tomorrow;
+      if (k === 'new') return !p || !p.state;
+      if (k === 'suspended') return p && p.suspended;
+      if (k === 'flagged') return p && p.flag;
+      if (k === 'leech') return p && p.leech;
+      return true;
+    });
+  }
+  function rowEl(sc, i) {
+    const p = S.prog.get(sc.key) || null;
+    const sus = h('button', { class: 'btn light sm', type: 'button', disabled: me ? null : true, title: me ? '' : 'Log in to change questions' }, p && p.suspended ? 'Unsuspend' : 'Suspend');
+    sus.addEventListener('click', async () => {
+      const np = Object.assign({ state: 0 }, p || {}, { suspended: !(p && p.suspended) });
+      sus.disabled = true;
+      try { await saveProg(S, sc, np, null, 0); S.prog.set(sc.key, normProg(progRow(sc, np))); toast(np.suspended ? 'Suspended: it won\'t come up until you unsuspend it' : 'Unsuspended ☆'); draw(); if (o.onChange) o.onChange(); }
+      catch (e) { toast(errText(e), true); sus.disabled = false; }
+    });
+    const unflag = p && p.flag ? h('button', { class: 'btn light sm', type: 'button', title: 'Remove the flag' }, '✕ flag') : null;
+    if (unflag) unflag.addEventListener('click', async () => { const np = Object.assign({}, p, { flag: 0 }); try { await saveProg(S, sc, np, null, 0); S.prog.set(sc.key, normProg(progRow(sc, np))); draw(); } catch (e) { toast(errText(e), true); } });
+    const where = o.subdecks ? qSubdeck(S, sc) : '';
+    return h('li', null, h('span', { class: 'fc-kind' }, KIND_ICON[sc.kind] || 'A'), p && p.flag ? h('span', { class: 'fc-flag fc-f' + p.flag }) : null,
+      h('button', { class: 'txt qopen', type: 'button', title: 'Preview: ' + qLabel(sc), onclick: () => questionPreview(S, rows, i, { isOwner: o.isOwner, onSaved: () => draw() }) }, qLabel(sc)),
+      p && p.leech ? h('span', { title: 'Tricky question (leech)' }, '🐌') : null,
+      o.subdecks ? h('span', { class: 'small muted qsub', title: where }, where || '—') : null,
+      h('span', { class: 'small muted' }, qStateText(p)), unflag, sus);
+  }
+  function draw() {
+    rows = filtered();
+    if (o.max) {
+      info.textContent = plural(rows.length, 'question') + (rows.length > o.max ? ' (showing the first ' + o.max + ')' : '') + ' · click one to preview it';
+      fill(list, ...rows.slice(0, o.max).map(rowEl)); return;
+    }
+    const per = 100, pages = Math.max(1, Math.ceil(rows.length / per));
+    if (page > pages - 1) page = pages - 1;
+    info.textContent = plural(rows.length, 'question') + (pages > 1 ? ' · page ' + (page + 1) + ' of ' + pages : '') + ' · click one to preview it';
+    fill(list, ...rows.slice(page * per, page * per + per).map((sc, j) => rowEl(sc, page * per + j)));
+    const go = n => { page = n; draw(); list.scrollIntoView({ block: 'start' }); };
+    const nums = [];
+    for (let n = 0; n < pages; n++) if (pages <= 9 || n === 0 || n === pages - 1 || Math.abs(n - page) <= 2) nums.push(n); else if (nums[nums.length - 1] !== '…') nums.push('…');
+    fill(pager, pages > 1 ? [h('button', { class: 'btn light sm', type: 'button', disabled: page ? null : true, onclick: () => go(page - 1) }, '‹ Previous'),
+      ...nums.map(n => n === '…' ? h('span', { class: 'muted' }, '…') : h('button', { class: 'btn sm ' + (n === page ? 'accent' : 'light'), type: 'button', 'aria-current': n === page ? 'page' : null, 'aria-label': 'Page ' + (n + 1), onclick: () => go(n) }, String(n + 1))),
+      h('button', { class: 'btn light sm', type: 'button', disabled: page < pages - 1 ? null : true, onclick: () => go(page + 1) }, 'Next ›')] : null);
+  }
+  q.addEventListener('input', () => { page = 0; draw(); }); show.addEventListener('change', () => { page = 0; draw(); }); if (sub) sub.addEventListener('change', () => { page = 0; draw(); });
+  draw();
+  return { el: h('div', { class: 'stack' }, h('div', { class: 'row' }, q, tipped(show, 'suspended'), sub), info, list, o.max ? null : pager,
+    o.allHref ? h('div', null, h('a', { class: 'btn light sm', href: o.allHref }, 'See all questions')) : null), draw };
+}
+// ---------- (update 15) split view: on a wide screen, the picture on the left and the question/answer on the right ----------
+const wideScreen = fs => fs ? window.innerWidth > window.innerHeight * 1.2 && window.innerWidth >= 700 : window.innerWidth >= 1100 && window.innerWidth > window.innerHeight * 1.2;
+function splitFace(face) {   // only for a card with one picture; the flag corner and the 🔊 button stay where they are
+  face.classList.remove('fc-split');
+  const boxes = face.querySelectorAll('.fc-zhost'); if (boxes.length !== 1 || boxes[0].parentNode !== face) return false;
+  const pbox = boxes[0], left = h('div', { class: 'fc-splitl' }), right = h('div', { class: 'fc-splitr' });
+  [...face.children].forEach(c => { if (c === pbox) left.append(c); else if (!c.matches('.fc-flagcorner,.fc-tts')) right.append(c); });
+  face.append(left, right); face.classList.add('fc-split'); return true;
+}
+// a pop-up's picture takes all the room left once everything else fits (it measures the real space, so it works with any
+// screen size or display scaling, and the picture stays the same size on the question and the answer side)
+function fitDialogPic(dlg, body, big) {
+  const box = body.querySelector('.fc-zhost'); if (!box || !dlg.isConnected) return;
+  box.style.setProperty('--lim', (big ? Math.max(150, window.innerHeight) : Math.min(440, Math.max(150, window.innerHeight * .55))) + 'px');
+  dlg.scrollTop = 0;
+  if (!big && window.innerWidth < 700) {   // phones: the picture keeps the whole width (the buttons stay at the bottom); on the answer side, scroll to the answer
+    const card = body.querySelector('.fc-card'), foot = body.querySelector('.pv-foot');
+    if (card && foot && /\bAnswer\b|\bback\b/.test((body.querySelector('[aria-live]') || {}).textContent || '')) {
+      const over = card.getBoundingClientRect().bottom - foot.getBoundingClientRect().top + 8;
+      if (over > 0) dlg.scrollTop = Math.min(over, Math.max(0, card.getBoundingClientRect().top - dlg.getBoundingClientRect().top - 8) + over);
+    }
+    return;
+  }
+  const over = dlg.scrollHeight - dlg.clientHeight;
+  if (over > 0) box.style.setProperty('--lim', Math.max(150, Math.floor(box.getBoundingClientRect().height - over - 2)) + 'px');
+}
+// fullscreen for a preview pop-up; Esc leaves fullscreen first, then closes
+function dialogFullscreen(P, redraw) {
+  const fs = makeFullscreen(P.dlg, () => redraw('fs'));
+  P.onClose(() => fs.leave());
+  P.dlg.addEventListener('keydown', e => { if (e.key === 'Escape' && fs.isOn()) { e.preventDefault(); e.stopPropagation(); fs.leave(); } }, true);
+  const onResize = () => redraw(null);
+  window.addEventListener('resize', onResize); P.onClose(() => window.removeEventListener('resize', onResize));
+  return fs;
+}
+// lays out a preview's card: zoom buttons, split view when there's room, and the dialog width
+function previewFace(P, face, fs, keysActive) {
+  face.querySelectorAll('.fc-zhost').forEach((box, k) => {
+    const z = makeZoom(box, box.pic, { keys: k === 0, keysActive, ratio: () => +box.dataset.ratio, tip: 'zoom' });
+    box.after(h('div', { class: 'zrow' }, z.bar));
+  });
+  const split = wideScreen(fs.isOn()) && splitFace(face);
+  P.dlg.classList.toggle('pv-wide', !!split && !fs.isOn());
+  return split;
+}
+
+// a practice look at a question, just like studying it; nothing is saved. ‹ › move through the list; Edit for the deck's owner
+function questionPreview(S, list, start, o) {
+  o = o || {};
+  const P = pqDialog('Preview', true); P.dlg.classList.add('qpv');
+  let i = start, side = 'front', editing = false, hint = false;
+  // fullscreen: the preview fills the screen (and the picture gets bigger); Esc leaves fullscreen first, then closes
+  const fs = dialogFullscreen(P, k => draw(k));
+  const move = d => { const n = i + d; if (n < 0 || n >= list.length) return; i = n; side = 'front'; hint = false; draw(d < 0 ? 'prev' : 'next'); };
+  const flip = () => { side = side === 'front' ? 'back' : 'front'; draw('flip'); };
+  function draw(keep) {
+    if (!P.dlg.isConnected) return;
+    editing = false;
+    const sc = list[i];
+    P.dlg.querySelector('h2').textContent = 'Question ' + (i + 1) + ' of ' + list.length;
+    let face;
+    try { face = h('div', { class: 'fc-card' }, ...cardFace(sc, side, { hint }).filter(Boolean)); }
+    catch (e) { face = h('div', { class: 'note' }, 'This question can\'t be shown.'); }
+    const split = previewFace(P, face, fs, () => P.dlg.isConnected && !editing);
+    const btn = (key, label, on, more) => h('button', Object.assign({ class: 'btn light sm', type: 'button', 'data-pv': key, onclick: on }, more || {}), label);
+    const where = qSubdeck(S, sc), canEdit = o.isOwner && sc.note, narrow = window.innerWidth < 700;   // (phones: icons only, so the buttons take one row)
+    const hasHint = side === 'front' && !hint && cardHint(sc);
+    fill(P.body,
+      h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', { class: 'small muted' }, where ? '📁 ' + where : ''),
+        h('b', { class: 'small', 'aria-live': 'polite' }, side === 'front' ? 'Question' : 'Answer'), h('span', { class: 'small muted' }, 'Practice look · nothing is saved')),
+      face,
+      h('div', { class: 'pv-foot' }, h('div', { class: 'row qpv-btns', style: { gap: '6px', justifyContent: 'center' } },
+        fs.isOn() ? btn('prev', '‹ Previous', () => move(-1), { disabled: i <= 0, class: 'btn light sm qpv-side' }) : null,
+        btn('flip', side === 'front' ? 'Show answer' : narrow ? 'Show question' : 'Show the question again', flip, { class: 'btn accent sm' }),
+        hasHint ? btn('hint', 'Show the hint', () => { hint = true; draw('hint'); }) : null,
+        tts.ok ? btn('read', narrow ? '🔊' : '🔊 Read aloud', () => speakCard(sc, side, S.deckLangs), { title: 'Read aloud', 'aria-label': 'Read aloud' }) : null,
+        canEdit ? btn('edit', narrow ? '✏' : '✏ Edit', () => editCard(sc), { title: 'Edit', 'aria-label': 'Edit' }) : null,
+        btn('fs', narrow ? (fs.isOn() ? '✕' : '⛶') : fs.isOn() ? '✕ Leave fullscreen' : '⛶ Fullscreen', () => fs.toggle(), { title: (fs.isOn() ? 'Leave fullscreen' : 'Fullscreen') + ' (' + keyLabel(keyOf('preview', 'fs')) + ')', 'aria-label': fs.isOn() ? 'Leave fullscreen' : 'Fullscreen' }),
+        fs.isOn() ? btn('next', 'Next ›', () => move(1), { disabled: i >= list.length - 1, class: 'btn light sm qpv-side' }) : null),
+      // (in fullscreen, Previous and Next sit on the same row as the other buttons, so the picture can be bigger)
+      fs.isOn() ? null : h('div', { class: 'bulk-pvnav' }, btn('prev', '‹ Previous', () => move(-1), { disabled: i <= 0 }), btn('next', 'Next ›', () => move(1), { disabled: i >= list.length - 1 })),
+      HOVER.matches ? h('div', { class: 'fc-keys small muted' }, kbdOf('preview', 'prev'), ' ', kbdOf('preview', 'next'), ' move · ', kbdOf('preview', 'flip'), ' flip · ', kbdOf('preview', 'fs'), ' fullscreen · ', h('kbd', null, 'Esc'), fs.isOn() ? ' leave fullscreen' : ' close', keysBtn('preview', () => draw(keep))) : null));
+    const b = P.body.querySelector('[data-pv="' + keep + '"]:not([disabled])') || P.body.querySelector('[data-pv="flip"]');
+    if (b && keep) b.focus({ preventScroll: true });
+    fitDialogPic(P.dlg, P.body, fs.isOn() || split);
+  }
+  function editCard(sc) {
+    editing = true;
+    fill(P.body, noteForm({ bundle: S.bundle, note: sc.note, deckId: sc.note.deck_id,
+      onCancel: () => draw('edit'),
+      onSaved: saved => {
+        Object.assign(sc.note, saved); toast('Card saved ☆');
+        if (!noteOrds(sc.note).includes(sc.ord)) { list.splice(i, 1); if (!list.length) { P.close(); if (o.onSaved) o.onSaved(); return; } if (i >= list.length) i = list.length - 1; }
+        side = 'front'; draw('edit'); if (o.onSaved) o.onSaved();
+      } }));
+  }
+  P.dlg.addEventListener('keydown', e => {
+    if (editing || isTyping(e)) return;
+    if (keyIs(e, 'preview', 'prev')) { e.preventDefault(); move(-1); }
+    else if (keyIs(e, 'preview', 'next')) { e.preventDefault(); move(1); }
+    else if (keyIs(e, 'preview', 'flip')) { if (e.key === 'Enter' && e.target && e.target.tagName === 'BUTTON') return; e.preventDefault(); flip(); }
+    else if (keyIs(e, 'preview', 'fs')) { e.preventDefault(); fs.toggle(); }
+  });
+  P.onClose(() => tts.stop());
+  draw('flip');
+}
+// the "See all questions" page: every question of a deck (or an image quiz's flashcards), 100 to a page
+async function viewQuestions(kind, id) {
+  app.append(brewing());
+  const gen = renderGen;
+  let S;
+  try { S = await loadStudy(kind, id); } catch (e) { if (gen !== renderGen) return; fill(app, e.needSql ? sqlNote() : h('p', { class: 'err' }, errText(e))); return; }
+  if (gen !== renderGen) return;
+  fill(app, );
+  if (!S) { const nf = notOnMenu(); nf.append(h('a', { class: 'btn', href: '#/' }, 'Browse')); app.append(nf); return; }
+  const me = api.me();
+  const focusId = S.bundle ? (S.bundle.focus || S.bundle.root).id : null;
+  const back = '#' + (kind === 'deck' ? '/deck/' + focusId : '/quizcards/' + id);
+  const title = S.bundle ? (S.bundle.focus || S.bundle.root).title : S.title;
+  const isOwner = !!(me && S.bundle && me.id === S.bundle.root.owner_id && !me.banned);
+  const B = questionBrowser(S, { cards: () => S.bundle ? S.cardsFor(focusId) : S.cards, max: 0, isOwner, me, subdecks: kind === 'deck' });
+  app.append(h('div', { class: 'row', style: { marginBottom: '8px' } }, h('a', { class: 'btn light sm', href: back }, '‹ Back to ' + (kind === 'deck' ? 'the deck' : 'the quiz'))),
+    pageTitle('All questions', title, 'happy'), h('div', { class: 'card stack' }, B.el));
+}
+
 async function viewDeck(id, params) {
   app.append(brewing());
   const gen = renderGen;
@@ -6653,54 +6938,15 @@ function studyPage(S, o) {
         msg, h('div', { class: 'row' }, saveB), resetB ? h('div', { class: 'row' }, tipped(resetB, 's_reset')) : null)));
   }
 
-  // ---- browse my cards (suspend / unsuspend / flags) ----
+  // ---- browse my cards (suspend / unsuspend / flags), with a preview of each and a page with all of them ----
   const browseCard = h('div', { class: 'card stack' });
   function drawBrowse() {
-    const cards = S.cardsFor(focusId);
-    const q = h('input', { class: 'inp search', type: 'search', placeholder: 'Search questions…', 'aria-label': 'Search questions', style: { flex: '1 1 200px', width: 'auto' } });
-    const show = h('select', { class: 'inp', 'aria-label': 'Show', style: { width: 'auto' } }, [['all', 'All questions'], ['due', 'Due today'], ['new', 'New'], ['suspended', 'Suspended'], ['flagged', 'Flagged'], ['leech', 'Tricky (leeches)']].map(([v, t]) => h('option', { value: v }, t)));
-    const list = h('ul', { class: 'fc-cardlist' }), info = h('div', { class: 'small muted' });
-    const tomorrow = addDays(dayStartMs(Date.now()), 1);
-    function label(sc) { return sc.kind === 'game' ? sc.label : sc.note.kind === 'reversed' && sc.ord === '1' ? (sc.note.back + ' → ' + sc.note.front) : sc.note.kind === 'cloze' ? notePlain(sc.note) + ' (blank ' + sc.ord.slice(1) + ')' : sc.note.kind === 'occlusion' ? (sc.note.front || 'Picture') + ': ' + (occlusionAnswer(sc.note, sc.ord.slice(2)) || 'box ' + (occlGroups(sc.note).findIndex(g => 'o:' + g.id === sc.ord) + 1)) : (sc.note.front + ' → ' + sc.note.back); }
-    function stateText(p) {
-      if (!p || !p.state) return p && p.suspended ? 'New · suspended' : 'New';
-      if (p.suspended) return 'Suspended';
-      if (p.state === 1 || p.state === 3) return 'Learning';
-      const due = Date.parse(p.due); return due < tomorrow ? 'Due today' : 'Due in ' + fmtIvl(due - dayStartMs(Date.now()));
-    }
-    function draw() {
-      const term = q.value.trim().toLowerCase(), k = show.value;
-      const rows = cards.filter(sc => {
-        const p = S.prog.get(sc.key);
-        if (term && !label(sc).toLowerCase().includes(term)) return false;
-        if (k === 'due') return p && p.state === 2 && !p.suspended && Date.parse(p.due) < tomorrow;
-        if (k === 'new') return !p || !p.state;
-        if (k === 'suspended') return p && p.suspended;
-        if (k === 'flagged') return p && p.flag;
-        if (k === 'leech') return p && p.leech;
-        return true;
-      });
-      info.textContent = plural(rows.length, 'question') + (rows.length > 300 ? ' (showing the first 300)' : '');
-      fill(list, ...rows.slice(0, 300).map(sc => {
-        const p = S.prog.get(sc.key) || null;
-        const sus = h('button', { class: 'btn light sm', type: 'button', disabled: me ? null : true, title: me ? '' : 'Log in to change questions' }, p && p.suspended ? 'Unsuspend' : 'Suspend');
-        sus.addEventListener('click', async () => {
-          const np = Object.assign({ state: 0 }, p || {}, { suspended: !(p && p.suspended) });
-          sus.disabled = true;
-          try { await saveProg(S, sc, np, null, 0); S.prog.set(sc.key, normProg(progRow(sc, np))); toast(np.suspended ? 'Suspended: it won\'t come up until you unsuspend it' : 'Unsuspended ☆'); draw(); drawCounts(); drawStats(); }
-          catch (e) { toast(errText(e), true); sus.disabled = false; }
-        });
-        const unflag = p && p.flag ? h('button', { class: 'btn light sm', type: 'button', title: 'Remove the flag' }, '✕ flag') : null;
-        if (unflag) unflag.addEventListener('click', async () => { const np = Object.assign({}, p, { flag: 0 }); try { await saveProg(S, sc, np, null, 0); S.prog.set(sc.key, normProg(progRow(sc, np))); draw(); } catch (e) { toast(errText(e), true); } });
-        return h('li', null, h('span', { class: 'fc-kind' }, KIND_ICON[sc.kind] || 'A'), p && p.flag ? h('span', { class: 'fc-flag fc-f' + p.flag }) : null,
-          h('span', { class: 'txt', title: label(sc) }, label(sc)), p && p.leech ? h('span', { title: 'Tricky question (leech)' }, '🐌') : null,
-          h('span', { class: 'small muted' }, stateText(p)), unflag, sus);
-      }));
-    }
-    q.addEventListener('input', draw); show.addEventListener('change', draw);
+    const B = questionBrowser(S, {
+      cards: () => S.cardsFor(focusId), max: 300, isOwner: o.isOwner, me,
+      onChange: () => { drawCounts(); drawStats(); },
+      allHref: '#' + (S.kind === 'deck' ? '/deck/' + focusId : '/quizcards/' + S.id) + '/questions' });
     fill(browseCard, h('details', null, h('summary', { style: { cursor: 'pointer' } }, h('h2', { style: { display: 'inline', margin: 0 } }, 'Browse questions')),
-      h('div', { class: 'stack', style: { marginTop: '12px' } }, h('div', { class: 'row' }, q, tipped(show, 'suspended')), info, list)));
-    draw();
+      h('div', { class: 'stack', style: { marginTop: '12px' } }, B.el)));
   }
 
   const c0 = drawCounts();
@@ -6772,7 +7018,7 @@ async function viewStudySession(kind, id, params) {
   bar.insertBefore(fsBtn, bar.lastChild);
   const notices = h('div', { class: 'stack', style: { gap: '8px', marginBottom: '10px' } });
   const cardEl = h('div', { class: 'fc-card', 'aria-live': 'polite' });
-  const bottom = h('div');
+  const bottom = h('div', { class: 'fc-bottom' });
   const editArea = h('div', { style: { marginTop: '14px' } });
   const keys = h('div', { class: 'fc-keys' });
   { const offer = tutorialOffer('study'); if (offer) notices.append(offer); }
@@ -6783,13 +7029,27 @@ async function viewStudySession(kind, id, params) {
   const fsv = makeFullscreen(studyEl, on => {
     fsBtn.textContent = on ? '✕ Exit fullscreen' : '⛶ Fullscreen'; fsBtn.title = on ? 'Leave fullscreen (Esc)' : 'Fullscreen (F)';
     cardEl.querySelectorAll('.fc-zhost').forEach(b => b.style.removeProperty('--lim'));
+    if (cur) drawCard();   // (split view depends on fullscreen)
     requestAnimationFrame(fitFsPic);
   });
   // in fullscreen the picture gets all the room that's left, so the buttons stay on screen
   function fitFsPic() {
     const box = cardEl.querySelector('.fc-zhost'); if (!box) return;
-    if (!fsv.isOn()) {   // normal page: shrink the picture (never grow it) so the buttons under the card fit on the screen
+    if (!fsv.isOn() && window.innerWidth < 700) {   // phones: the picture keeps the whole width; the buttons stay at the bottom of the screen
       box.style.removeProperty('--lim');
+      // scroll so the card shows above the buttons: from its top, or (if it's too tall, on the answer side) its end, with the answer
+      const footTop = window.innerHeight - bottom.getBoundingClientRect().height, r = cardEl.getBoundingClientRect();
+      const bar = document.querySelector('.topbar'), barH = bar && /sticky|fixed/.test(getComputedStyle(bar).position) ? bar.getBoundingClientRect().height : 0;
+      if (r.top < barH || r.bottom > footTop) {
+        const topY = Math.max(0, r.top + window.scrollY - barH - 8), endY = r.bottom + window.scrollY - footTop + 8;
+        const y = cur && cur.side === 'back' && endY > topY ? endY : topY;
+        if (Math.abs(y - window.scrollY) > 2) window.scrollTo(0, y);
+      }
+      return;
+    }
+    if (!fsv.isOn()) {   // normal page: shrink the picture (never grow it) so the buttons under the card fit on the screen
+      if (cardEl.classList.contains('fc-split')) box.style.setProperty('--lim', window.innerHeight + 'px');   // split view: as big as fits
+      else box.style.removeProperty('--lim');
       const hgt = box.getBoundingClientRect().height, end = bottom.getBoundingClientRect().bottom + window.scrollY + 10;
       if (!hgt || end <= window.innerHeight) return;
       let lim = hgt - (end - window.innerHeight);
@@ -6806,7 +7066,10 @@ async function viewStudySession(kind, id, params) {
     const extra = studyEl.scrollHeight - studyEl.clientHeight, hgt = box.getBoundingClientRect().height;
     if (extra > 0) box.style.setProperty('--lim', Math.max(140, Math.floor(hgt - extra - 2)) + 'px');
   }
-  const onResize = () => fitFsPic();
+  const onResize = () => {
+    if (cur && cardEl.querySelectorAll('.fc-zhost').length === 1 && wideScreen(fsv.isOn()) !== cardEl.classList.contains('fc-split')) drawCard();
+    else fitFsPic();
+  };
   window.addEventListener('resize', onResize); onCleanup(() => window.removeEventListener('resize', onResize));
 
   let cur = null;           // { sc, from, side, shownAt, pv, revealAll, hint }
@@ -6846,28 +7109,32 @@ async function viewStudySession(kind, id, params) {
       if (k === 0 && showAll) showAll.style.marginRight = 'auto';
       box.after(h('div', { class: 'zrow' }, k === 0 && showAll ? showAll : null, z.bar));
     });
+    // (update 15) split view on a wide screen: the picture on the left, the question and answer on the right
+    cardEl.classList.remove('fc-split');
+    const split = wideScreen(fsv.isOn()) && splitFace(cardEl);
+    studyEl.classList.toggle('fc-wide', !!split);
     fitFsPic();
   }
   function drawBottom() {
     if (cur.side === 'front') {
       const b = h('button', { class: 'btn accent fc-showbtn', type: 'button', onclick: reveal }, 'Show answer');
       fill(bottom, b);
-      fill(keys, h('kbd', null, 'Space'), ' show answer · ', h('kbd', null, 'H'), ' hint · ', h('kbd', null, 'R'), ' read aloud', practice ? null : [' · ', h('kbd', null, 'Z'), ' undo']);
+      fill(keys, kbdOf('study', 'show'), ' show answer · ', kbdOf('study', 'hint'), ' hint · ', kbdOf('study', 'read'), ' read aloud', practice ? null : [' · ', kbdOf('study', 'undo'), ' undo'], keysBtn('study'));
       fitFsPic(); return;
     }
     if (practice) {
       fill(bottom, h('div', { class: 'fc-answers', style: { gridTemplateColumns: '1fr 1fr' } },
         h('button', { class: 'fc-ans r1', type: 'button', onclick: () => answer(1) }, 'Again', h('small', null, 'see it again')),
         h('button', { class: 'fc-ans r3', type: 'button', onclick: () => answer(3) }, 'Got it', h('small', null, 'next question'))));
-      fill(keys, h('kbd', null, '1'), ' again · ', h('kbd', null, 'Space'), ' got it');
+      fill(keys, kbdOf('study', 'again'), ' again · ', kbdOf('study', 'show'), ' got it', keysBtn('study'));
       fitFsPic(); return;
     }
     const names = { 1: 'Again', 2: 'Hard', 3: 'Good', 4: 'Easy' };
     fill(bottom, h('div', { class: 'fc-answers' }, [1, 2, 3, 4].map(g =>
-      h('button', { class: 'fc-ans r' + g, type: 'button', onclick: () => answer(g), title: names[g] + ' (' + g + ')' }, names[g], h('small', null, fmtIvl(cur.pv[g].ivlMs))))));
+      h('button', { class: 'fc-ans r' + g, type: 'button', onclick: () => answer(g), title: names[g] + ' (' + keyLabel(keyOf('study', ['', 'again', 'hard', 'good', 'easy'][g])) + ')' }, names[g], h('small', null, fmtIvl(cur.pv[g].ivlMs))))));
     bottom.append(h('div', { class: 'fc-anshelp' }, tipText('Which button should I press?', 'answers')));
     fitFsPic();
-    fill(keys, h('kbd', null, '1'), '–', h('kbd', null, '4'), ' answer (', h('kbd', null, 'Space'), ' = Good) · ', h('kbd', null, 'Z'), ' undo · ', h('kbd', null, 'E'), ' edit');
+    fill(keys, kbdOf('study', 'again'), ' ', kbdOf('study', 'hard'), ' ', kbdOf('study', 'good'), ' ', kbdOf('study', 'easy'), ' answer (', kbdOf('study', 'show'), ' = Good) · ', kbdOf('study', 'undo'), ' undo · ', kbdOf('study', 'edit'), ' edit', keysBtn('study'));
   }
   function show(next) {
     clearInterval(waitTimer);
@@ -7004,13 +7271,13 @@ async function viewStudySession(kind, id, params) {
     const p = progOf(cur.sc);
     const item = (label, fn) => h('button', { type: 'button', onclick: () => { closeMenu(); fn(); } }, label);
     fill(pop, 
-      item('⏭ Skip until tomorrow (B)', () => mark('bury')),
-      item('⏸ Suspend this question (S)', () => mark('suspend')),
+      item('⏭ Skip until tomorrow (' + keyLabel(keyOf('study', 'bury')) + ')', () => mark('bury')),
+      item('⏸ Suspend this question (' + keyLabel(keyOf('study', 'suspend')) + ')', () => mark('suspend')),
       h('hr'),
-      ...FLAGS.map(([n, name]) => h('button', { type: 'button', onclick: () => { closeMenu(); mark('flag', n); } }, h('span', { class: 'fc-flag fc-f' + n }), name + ' flag' + (p && p.flag === n ? ' ✓' : '') + ' (Ctrl+' + n + ')')),
+      ...FLAGS.map(([n, name]) => h('button', { type: 'button', onclick: () => { closeMenu(); mark('flag', n); } }, h('span', { class: 'fc-flag fc-f' + n }), name + ' flag' + (p && p.flag === n ? ' ✓' : '') + ' (' + keyLabel(keyOf('study', 'flag' + n)) + ')')),
       h('hr'),
-      tts.ok ? item('🔊 Read aloud (R)', () => speakCard(cur.sc, cur.side, S.deckLangs)) : null,
-      isOwner && cur.sc.note ? item('✎ Edit this card (E)', () => openEdit(cur.sc.note)) : null);
+      tts.ok ? item('🔊 Read aloud (' + keyLabel(keyOf('study', 'read')) + ')', () => speakCard(cur.sc, cur.side, S.deckLangs)) : null,
+      isOwner && cur.sc.note ? item('✎ Edit this card (' + keyLabel(keyOf('study', 'edit')) + ')', () => openEdit(cur.sc.note)) : null);
   }
   function closeMenu() { pop.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); }
   menuBtn.addEventListener('click', e => { e.stopPropagation(); pop.hidden = !pop.hidden; menuBtn.setAttribute('aria-expanded', String(!pop.hidden)); });
@@ -7051,24 +7318,26 @@ async function viewStudySession(kind, id, params) {
   const onKey = e => {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.target && e.target.isContentEditable) return;
-    const k = e.key;
-    if ((e.ctrlKey || e.metaKey) && /^[1-4]$/.test(k) && cur && !practice) { e.preventDefault(); mark('flag', +k); return; }
-    if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'Z')) { e.preventDefault(); undo(); return; }
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (k === 'z' || k === 'Z') { e.preventDefault(); undo(); return; }
+    if (document.querySelector('dialog[open]')) return;   // a pop-up (like a preview) has the keyboard
+    const K = act => keyIs(e, 'study', act);
+    for (const n of [1, 2, 3, 4]) if (K('flag' + n)) { if (cur && !practice) { e.preventDefault(); mark('flag', n); } return; }
+    if (K('undo')) { e.preventDefault(); undo(); return; }
     if (!cur) return;
-    if (k === ' ' || k === 'Enter') {
-      if (e.target && e.target.tagName === 'BUTTON' && k === 'Enter') return;   // Enter on a focused button presses that button
+    if (K('show')) {
+      if (e.target && e.target.tagName === 'BUTTON' && e.key === 'Enter') return;   // Enter on a focused button presses that button
       e.preventDefault(); if (cur.side === 'front') reveal(); else answer(3); return;
     }
-    if (cur.side === 'back' && /^[1-4]$/.test(k)) { e.preventDefault(); if (practice) answer(k === '1' ? 1 : 3); else answer(+k); return; }
-    if (k === 'r' || k === 'R') { e.preventDefault(); speakCard(cur.sc, cur.side, S.deckLangs); return; }
-    if ((k === 'h' || k === 'H') && cur.side === 'front' && cardHint(cur.sc)) { e.preventDefault(); cur.hint = true; drawCard(); return; }
-    if (k === 'f' || k === 'F') { e.preventDefault(); fsv.toggle(); return; }
+    if (cur.side === 'back') {
+      const g = K('again') ? 1 : K('hard') ? 2 : K('good') ? 3 : K('easy') ? 4 : 0;
+      if (g) { e.preventDefault(); if (practice) answer(g === 1 ? 1 : 3); else answer(g); return; }
+    }
+    if (K('read')) { e.preventDefault(); speakCard(cur.sc, cur.side, S.deckLangs); return; }
+    if (K('hint') && cur.side === 'front' && cardHint(cur.sc)) { e.preventDefault(); cur.hint = true; drawCard(); return; }
+    if (K('fs')) { e.preventDefault(); fsv.toggle(); return; }
     if (practice) return;
-    if (k === 'b' || k === 'B') { e.preventDefault(); mark('bury'); return; }
-    if (k === 's' || k === 'S') { e.preventDefault(); mark('suspend'); return; }
-    if ((k === 'e' || k === 'E') && isOwner && cur.sc.note) { e.preventDefault(); openEdit(cur.sc.note); }
+    if (K('bury')) { e.preventDefault(); mark('bury'); return; }
+    if (K('suspend')) { e.preventDefault(); mark('suspend'); return; }
+    if (K('edit') && isOwner && cur.sc.note) { e.preventDefault(); openEdit(cur.sc.note); }
   };
   window.addEventListener('keydown', onKey); onCleanup(() => window.removeEventListener('keydown', onKey));
   if (!allCards.length) return finish();
@@ -7324,9 +7593,9 @@ function occlusionEditor(n, onChange) {
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('dblclick', e => { if (tool === 'polygon' && poly) { e.preventDefault(); if (poly.length > 3) poly.pop(); finishPoly(); } });
   canvas.addEventListener('keydown', e => {
-    if ((e.key === 'Delete' || e.key === 'Backspace') && selected.size) { e.preventDefault(); delSel(); }
+    if (keyIs(e, 'labels', 'del') && selected.size) { e.preventDefault(); delSel(); }
     else if (e.key === 'Escape') { poly = null; drawing = null; selected = new Set(); draw(); }
-    else if (e.key === 'Enter' && poly) { e.preventDefault(); finishPoly(); }
+    else if (keyIs(e, 'labels', 'finish') && poly) { e.preventDefault(); finishPoly(); }
   });
   // ----- fullscreen (version 26): the picture fills the screen; a box at the bottom names the selected box -----
   const fsLbl = h('input', { class: 'inp', maxlength: '200', placeholder: 'Answer (optional), e.g. Femur' });
@@ -7346,7 +7615,8 @@ function occlusionEditor(n, onChange) {
   });
   function enterFs() {
     if (pickMany) { pickMany = false; pickBtn.setAttribute('aria-pressed', 'false'); }
-    document.body.append(fsBox);
+    // (update 16) inside a pop-up (like Edit), fullscreen goes inside that pop-up, so it covers it instead of hiding behind it
+    (zh.closest('dialog[open]') || document.body).append(fsBox);
     giveBack = [lend(tools, fsTop), lend(finishBtn, fsTop), lend(zh, fsMid)];
     listBtn.hidden = true;   // (version 26) fullscreen always uses the bottom bar, never the list
     fsTop.append(zoom.bar, h('span', { class: 'spacer' }), fsDone);
@@ -8251,10 +8521,11 @@ async function viewTutorial(which, params) {
           [h('b', null, 'Read questions aloud automatically'), ', with reading speed and voices for this device.'],
           [h('b', null, 'Start over'), ': forget your progress in this deck. Every question becomes new again.'])]],
       ['keys', 'Keyboard shortcuts (computers)', [
-        UL([h('kbd', null, 'Space'), ' show the answer, then Good'], [h('kbd', null, '1'), ' ', h('kbd', null, '2'), ' ', h('kbd', null, '3'), ' ', h('kbd', null, '4'), ' Again, Hard, Good, Easy'],
-          [h('kbd', null, 'Z'), ' undo · ', h('kbd', null, 'H'), ' hint · ', h('kbd', null, 'R'), ' read aloud · ', h('kbd', null, 'E'), ' edit'],
-          [h('kbd', null, 'B'), ' skip until tomorrow · ', h('kbd', null, 'S'), ' suspend · ', h('kbd', null, 'Ctrl'), '+', h('kbd', null, '1'), '–', h('kbd', null, '4'), ' flags'],
-          [h('kbd', null, 'F'), ' fullscreen · ', h('kbd', null, '+'), ' ', h('kbd', null, '−'), ' zoom · ', h('kbd', null, '0'), ' normal size · ', h('kbd', null, 'Esc'), ' leave fullscreen'])]],
+        UL([kbdOf('study', 'show'), ' show the answer, then Good'], [kbdOf('study', 'again'), ' ', kbdOf('study', 'hard'), ' ', kbdOf('study', 'good'), ' ', kbdOf('study', 'easy'), ' Again, Hard, Good, Easy'],
+          [kbdOf('study', 'undo'), ' undo · ', kbdOf('study', 'hint'), ' hint · ', kbdOf('study', 'read'), ' read aloud · ', kbdOf('study', 'edit'), ' edit'],
+          [kbdOf('study', 'bury'), ' skip until tomorrow · ', kbdOf('study', 'suspend'), ' suspend · ', kbdOf('study', 'flag1'), ' ', kbdOf('study', 'flag2'), ' ', kbdOf('study', 'flag3'), ' ', kbdOf('study', 'flag4'), ' flags'],
+          [kbdOf('study', 'fs'), ' fullscreen · ', kbdOf('zoom', 'in'), ' ', kbdOf('zoom', 'out'), ' zoom · ', kbdOf('zoom', 'reset'), ' normal size · ', h('kbd', null, 'Esc'), ' leave fullscreen'],
+          ['You can change these keys on the ', h('a', { href: '#/keys' }, '⌨ Keyboard shortcuts'), ' page.'])]],
       ['limits', 'Limits: how much room you have', tutLimits()]
     ];
   } else {
@@ -9375,6 +9646,15 @@ async function viewBulk(deckId) {
     const P = pqDialog('Preview', true);
     P.dlg.classList.add('bulk-pv');
     let idx = i, side = 'front', at = 0, leaving = false;
+    const fs = dialogFullscreen(P, k => draw(k));   // (update 15) fullscreen, like the question preview
+    const flip = () => { side = side === 'front' ? 'back' : 'front'; draw('flip'); };
+    P.dlg.addEventListener('keydown', e => {
+      if (isTyping(e)) return;
+      if (keyIs(e, 'preview', 'prev')) { e.preventDefault(); move(-1); }
+      else if (keyIs(e, 'preview', 'next')) { e.preventDefault(); move(1); }
+      else if (keyIs(e, 'preview', 'flip') && P.body.querySelector('[data-pv="flip"]')) { if (e.key === 'Enter' && e.target && e.target.tagName === 'BUTTON') return; e.preventDefault(); flip(); }
+      else if (keyIs(e, 'preview', 'fs')) { e.preventDefault(); fs.toggle(); }
+    });
     P.onClose(why => { if (!leaving && why !== 'page') backTo(idx, 'pv'); });
     const move = d => { const pos = shownOrder.indexOf(idx), nx = shownOrder[pos + d]; if (nx == null) return; idx = nx; side = 'front'; at = 0; draw(d < 0 ? 'prev' : 'next'); };
     async function draw(keep) {
@@ -9390,6 +9670,14 @@ async function viewBulk(deckId) {
       const kindName = { basic: 'Basic', reversed: 'Both ways', cloze: 'Blank', occlusion: 'Picture labels' }[c.type] || '?';
       let face = null;
       if (sc) { try { face = h('div', { class: 'fc-card' }, ...cardFace(sc, side, {}).filter(Boolean)); } catch (e) { face = null; } }
+      const split = face ? previewFace(P, face, fs, () => P.dlg.isConnected) : false;
+      // ✏ Edit and ✓ Looks right (on phones they share the row with the other buttons)
+      const editOk = () => [h('button', { class: 'btn accent sm', type: 'button', 'data-pv': 'edit', onclick: () => { leaving = true; P.close(); cardEdit(idx, true); } }, '✏ Edit'),
+        c.ok && !c.checked ? h('button', { class: 'btn light sm', type: 'button', 'data-pv': 'ok', onclick: async () => {
+          looksRight(c); await recheck(); toast('Checked ☆');
+          if (shownOrder.indexOf(idx) < shownOrder.length - 1) move(1); else draw('ok');
+        } }, '✓ Looks right') : null];
+      if (!face) P.dlg.classList.remove('pv-wide');
       fill(P.body,
         h('div', { class: 'row', style: { justifyContent: 'space-between' } },
           h('span', { class: 'row', style: { gap: '6px' } }, h('span', { class: 'bulk-kind' }, kindName), c.checked ? h('span', { class: 'bulk-ok' }, '✓ Checked') : null, c.pick ? null : h('span', { class: 'small muted' }, 'not ticked')),
@@ -9397,19 +9685,20 @@ async function viewBulk(deckId) {
         face || h('div', { class: 'note' }, c.problems.length ? 'This card can\'t be shown yet. Press ✏ Edit to fix it.' : 'There\'s nothing to show on this card yet.'),
         c.limit ? h('div', { class: 'bulk-wait' }, '⏳ ' + c.limit) : null,
         ...c.problems.map(x => h('div', { class: 'bulk-prob' }, '✕ ' + x)), ...c.warnings.map(x => h('div', { class: 'bulk-warn' }, '⚠ ' + x)),
-        face ? h('div', { class: 'row', style: { gap: '6px' } },
+        h('div', { class: 'pv-foot' }, face ? h('div', { class: 'row', style: { gap: '6px' } },
           qs.length > 1 ? [btn('qprev', '‹ Previous question', () => { at--; side = 'front'; draw('qprev'); }, { disabled: at <= 0 }),
             btn('qnext', 'Next question ›', () => { at++; side = 'front'; draw('qnext'); }, { disabled: at >= qs.length - 1 })] : null,
-          btn('flip', side === 'front' ? 'Show the back' : 'Show the front', () => { side = side === 'front' ? 'back' : 'front'; draw('flip'); })) : null,
-        h('div', { class: 'row', style: { gap: '6px' } },
-          h('button', { class: 'btn accent sm', type: 'button', 'data-pv': 'edit', onclick: () => { leaving = true; P.close(); cardEdit(idx, true); } }, '✏ Edit'),
-          c.ok && !c.checked ? h('button', { class: 'btn light sm', type: 'button', 'data-pv': 'ok', onclick: async () => {
-            looksRight(c); await recheck(); toast('Checked ☆');
-            if (shownOrder.indexOf(idx) < shownOrder.length - 1) move(1); else draw('ok');
-          } }, '✓ Looks right') : null),
-        h('div', { class: 'bulk-pvnav' }, btn('prev', '‹ Previous card', () => move(-1), { disabled: pos <= 0 }), btn('next', 'Next card ›', () => move(1), { disabled: pos >= shownOrder.length - 1 })));
-      const b = P.body.querySelector('[data-pv="' + keep + '"]:not([disabled])') || P.body.querySelector('[data-pv="next"]:not([disabled])') || P.body.querySelector('[data-pv]:not([disabled])');
-      if (b) b.focus();
+          btn('flip', side === 'front' ? 'Show the back' : 'Show the front', flip),
+          btn('fs', window.innerWidth < 700 ? (fs.isOn() ? '✕' : '⛶') : fs.isOn() ? '✕ Leave fullscreen' : '⛶ Fullscreen', () => fs.toggle(), { title: (fs.isOn() ? 'Leave fullscreen' : 'Fullscreen') + ' (' + keyLabel(keyOf('preview', 'fs')) + ')', 'aria-label': fs.isOn() ? 'Leave fullscreen' : 'Fullscreen' }),
+          window.innerWidth < 700 ? editOk() : null) : null,
+        window.innerWidth < 700 && face ? null : h('div', { class: 'row', style: { gap: '6px' } }, editOk()),
+        h('div', { class: 'bulk-pvnav' }, btn('prev', '‹ Previous card', () => move(-1), { disabled: pos <= 0 }), btn('next', 'Next card ›', () => move(1), { disabled: pos >= shownOrder.length - 1 })),
+        HOVER.matches ? h('div', { class: 'fc-keys small muted' }, kbdOf('preview', 'prev'), ' ', kbdOf('preview', 'next'), ' move · ', kbdOf('preview', 'flip'), ' flip · ', kbdOf('preview', 'fs'), ' fullscreen · ', h('kbd', null, 'Esc'), fs.isOn() ? ' leave fullscreen' : ' close', keysBtn('preview', () => draw(keep))) : null));
+      if (keep) {
+        const b = P.body.querySelector('[data-pv="' + keep + '"]:not([disabled])') || P.body.querySelector('[data-pv="next"]:not([disabled])') || P.body.querySelector('[data-pv]:not([disabled])');
+        if (b) b.focus({ preventScroll: true });
+      }
+      fitDialogPic(P.dlg, P.body, fs.isOn() || split);
     }
     draw(keepKey || 'next');
   }
@@ -11102,6 +11391,91 @@ function viewAccount(params) {
 /* =====================================================================
    VIEW: A player's profile (all the games they made or imported)
    ===================================================================== */
+// ---------- (update 12) the "⌨ Keyboard shortcuts" page, and the same settings in a pop-up from where the keys are used ----------
+async function saveKeymap(next) {
+  const before = KEYMAP;
+  setKeymap(next);
+  try { await api.saveKeys(next); return true; }
+  catch (e) { setKeymap(before); toast(errText(e), true); return false; }
+}
+// one section's shortcuts, each with a Change button; onChange runs after a key is saved
+function keySectionEl(S, onChange, tag) {
+  const me = api.me();
+  const box = h('div', { class: 'stack keysec', style: { gap: '6px' } });
+  const msg = h('div', { class: 'small', role: 'status', 'aria-live': 'polite' });
+  let stopCapture = null;
+  function draw() {
+    const changed = S.acts.some(a => keyOf(S.id, a[0]) !== a[2]);
+    fill(box, h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'baseline' } },
+        h('div', null, h(tag || 'h3', { style: { margin: 0, fontSize: '1.15rem' } }, S.title), h('div', { class: 'small muted' }, S.where)),
+        me ? h('button', { class: 'btn light sm', type: 'button', disabled: changed ? null : true, onclick: async () => {
+          const next = Object.assign({}, KEYMAP); delete next[S.id];
+          if (await saveKeymap(next)) { msg.textContent = '"' + S.title + '" is back to the usual keys.'; toast('Back to the usual keys ☆'); draw(); if (onChange) onChange(); }
+        } }, 'Reset this section') : null),
+      h('ul', { class: 'keylist' }, S.acts.map(a => {
+        const extra = (a[3] || []).map(keyLabel);
+        const isDefault = keyOf(S.id, a[0]) === a[2];
+        const btn = h('button', { class: 'btn light sm keychg', type: 'button', disabled: me ? null : true, 'aria-label': 'Change the key for ' + a[1] }, 'Change');
+        btn.addEventListener('click', () => capture(a, btn));
+        return h('li', null, h('span', { class: 'keywhat' }, a[1]),
+          h('span', { class: 'keynow' }, kbdOf(S.id, a[0]), extra.length ? h('span', { class: 'small muted' }, ' (', extra.join(', '), ' too)') : null,
+            isDefault ? null : h('span', { class: 'small muted' }, ' · usually ', keyLabel(a[2]))), btn);
+      })), msg);
+  }
+  function capture(a, btn) {
+    if (stopCapture) stopCapture();
+    btn.textContent = 'Press a key…'; btn.classList.add('keywait'); msg.textContent = 'Press the new key for "' + a[1] + '". Esc to cancel.';
+    const onKey = async e => {
+      const c = comboOf(e); if (!c) return;   // (Shift, Ctrl or Alt alone: wait for the key that goes with it)
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (c === 'Escape') { stop(); msg.textContent = 'Nothing changed.'; return; }
+      if (KEY_FIXED.includes(c)) { msg.textContent = 'Tab can\'t be used: it moves between buttons. Pick another key.'; return; }
+      const taken = keyTakenBy(S.id, a[0], c);
+      if (taken) { msg.textContent = keyLabel(c) + ' is already used for "' + taken[1][1] + '" (' + taken[0].title + '). Pick another key.'; return; }
+      stop();
+      const next = JSON.parse(JSON.stringify(KEYMAP)); next[S.id] = Object.assign({}, next[S.id]);
+      if (c === a[2]) delete next[S.id][a[0]]; else next[S.id][a[0]] = c;
+      if (!Object.keys(next[S.id]).length) delete next[S.id];
+      if (await saveKeymap(next)) { draw(); msg.textContent = '"' + a[1] + '" is now ' + keyLabel(c) + '.'; if (onChange) onChange(); }
+    };
+    const stop = () => { window.removeEventListener('keydown', onKey, true); stopCapture = null; btn.textContent = 'Change'; btn.classList.remove('keywait'); };
+    stopCapture = stop;
+    window.addEventListener('keydown', onKey, true);
+    onCleanup(stop);
+  }
+  draw();
+  return box;
+}
+// the small ⌨ button next to the key hints: opens just that section (computers only)
+function keysBtn(sec, onChange) {
+  if (!HOVER.matches) return null;
+  const S = KEY_SECTIONS.find(x => x.id === sec);
+  return h('button', { class: 'linkbtn keysbtn', type: 'button', title: 'Change these keys', 'aria-label': 'Change the keyboard shortcuts for ' + S.title.toLowerCase(), onclick: () => {
+    const d = pqDialog('⌨ ' + S.title, true);
+    d.body.append(keySectionEl(S, onChange), api.me() ? null : h('p', { class: 'note small' }, 'Log in to change your shortcuts.'),
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'Esc and Tab always stay the same. ', h('a', { href: '#/keys' }, 'See all keyboard shortcuts')));
+  } }, '⌨');
+}
+function viewKeys() {
+  const me = api.me();
+  app.append(pageTitle('⌨ Keyboard shortcuts', 'Change any key to one you like. Your keys are saved on your account, so they follow you to any computer.', 'happy'));
+  const sections = h('div', { class: 'stack', style: { gap: '18px' } });
+  const drawAll = () => fill(sections, ...KEY_SECTIONS.map(S => h('div', { class: 'card stack' }, keySectionEl(S, drawTop, 'h2'))));
+  const top = h('div', { class: 'row', style: { justifyContent: 'space-between' } });
+  function drawTop() {
+    const any = Object.keys(KEYMAP).length > 0;
+    fill(top, h('span', { class: 'small muted' }, 'Esc (close, leave fullscreen) and Tab (move between buttons) always stay the same. Enter also presses a picked button.'),
+      me ? h('button', { class: 'btn light', type: 'button', disabled: any ? null : true, onclick: async () => {
+        if (await saveKeymap({})) { toast('Every shortcut is back to the usual keys ☆'); drawTop(); drawAll(); }
+      } }, 'Reset to defaults') : null);
+  }
+  drawTop(); drawAll();
+  app.append(h('div', { class: 'stack', style: { gap: '14px' } },
+    !me ? h('div', { class: 'note' }, h('b', null, 'Log in to change your shortcuts. '), 'Here are the usual keys.') : null,
+    !HOVER.matches ? h('div', { class: 'note' }, 'These shortcuts are for keyboards. On a phone or tablet without one, you can use the buttons instead.') : null,
+    top, sections));
+}
+
 async function viewProfile(name, params) {
   app.append(h('p', { class: 'muted' }, 'Loading player…'));
   const gen = renderGen;
@@ -11140,7 +11514,7 @@ async function viewProfile(name, params) {
           joined ? h('span', { class: 'small muted' }, 'Joined ' + joined) : null,
           pl.banned && !hidden ? h('span', { class: 'bantag' }, 'Banned') : null)),
       jarBox,
-      isMe ? h('div', { class: 'row' }, h('a', { class: 'btn light sm', href: '#/mine' }, icon('edit', 15), 'Manage my games'), h('a', { class: 'btn light sm', href: '#/account' }, 'My account')) : null),
+      isMe ? h('div', { class: 'row' }, h('a', { class: 'btn light sm', href: '#/mine' }, icon('edit', 15), 'Manage my games'), h('a', { class: 'btn light sm', href: '#/account' }, 'My account'), h('a', { class: 'btn light sm', href: '#/keys' }, '⌨ Keyboard shortcuts')) : null),
     isMe && all.some(g => !g.is_public) ? h('div', { class: 'note' }, 'Only you can see your unlisted and private games here. Everyone else sees just your public ones.') : null,
     isMe && pl.banned ? h('div', { class: 'note' }, 'Your account is banned, so other players can\'t see your games.') : null));
   if (hidden) {
