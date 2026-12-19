@@ -623,6 +623,37 @@ body.fsopen{overflow:hidden}
 dialog.qpv.fs,dialog.bulk-pv.fs{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border-radius:0;padding-bottom:8px}
 dialog.qpv.fs .bulk-pvnav,dialog.qpv.fs .fc-card{margin-top:0}
 .bulk-pv .fc-card{min-height:200px}
+.sim-head{display:flex;align-items:center;gap:12px}
+.sim-buddies{display:flex;align-items:flex-end;flex:none}
+.sim-buddies svg{width:70px;height:auto;display:block}
+.sim-buddies.small svg{width:52px}
+.sim-mochi{animation:simPat 1.6s ease-in-out infinite;transform-origin:50% 90%}
+.sim-memo{animation:simBounce 1.2s ease-in-out infinite;margin-left:-6px;position:relative;display:flex;flex-direction:column;align-items:center}
+.sim-sign{display:inline-block;margin-top:-6px;transform:rotate(-6deg);background:#fff;border:2px solid var(--mint3);color:var(--mint3);border-radius:8px;padding:0 6px;font:700 .7rem/1.5 var(--head);white-space:nowrap}
+.sim-buddies.small .sim-sign{font-size:.62rem}
+@keyframes simPat{0%,100%{transform:rotate(0)}20%{transform:rotate(-7deg)}40%{transform:rotate(4deg)}}
+@keyframes simBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.sim-bubble{position:relative;background:var(--mint1);border:2px solid var(--mint2);border-radius:16px;padding:10px 14px;color:var(--mint3);line-height:1.45}
+.sim-row{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.sim-mine{display:flex;flex-direction:column;gap:4px;width:150px;flex:none}
+.sim-img{display:flex;align-items:center;justify-content:center;background:#f6f3f9;border-radius:12px;overflow:hidden;aspect-ratio:4/3}
+.sim-img img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.sim-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;flex:1 1 320px;min-width:0}
+.sim-tile{display:flex;flex-direction:column;gap:6px;padding:8px;border:2.4px solid var(--line);border-radius:16px;background:#fff;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.sim-tile:hover,.sim-tile:focus-visible{border-color:var(--mint);box-shadow:0 0 0 3px var(--mint2)}
+.sim-tile.on{border-color:var(--mint3);background:var(--mint1)}
+.sim-tags{display:flex;flex-wrap:wrap;gap:4px}
+.sim-tag{font-size:.74rem;font-weight:700;border-radius:999px;padding:1px 8px;background:var(--sky1);color:var(--sky3)}
+.sim-tag.best{background:var(--sun2);color:var(--sun3)}
+.sim-tag.plain{background:#f1edf5;color:#5d5268;font-weight:600}
+.sim-tag.warn{background:#ffe8ec;color:var(--coral3)}
+.sim-use{font-weight:700;color:var(--mint3);font-size:.9rem}
+.sim-keep{align-self:flex-start}
+.sim-brow{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;padding:10px;border:2px solid var(--line);border-radius:16px}
+.sim-brow.on{border-color:var(--mint2);background:var(--mint1)}
+.sim-bulk{border-color:var(--mint2)}
+.sim-check{border-color:var(--sun2);background:var(--sun1);color:var(--sun3)}
+@media (max-width:640px){.sim-mine{width:110px}.sim-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sim-buddies svg{width:52px}}
 .bulk-savebar{position:sticky;bottom:0;z-index:4;background:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));margin-bottom:-6px;border-top:1px solid var(--line);box-shadow:0 -8px 12px -10px rgba(74,51,85,.25)}
 .bulk-savebar .bulk-savecount{flex:1 1 auto}
 .bulk-savebar>.small{flex:1 1 100%}
@@ -1939,11 +1970,13 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '23';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '26';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
 const TEST_SITE = CFG.TEST_SITE === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.TEST_SITE == null ? '' : CFG.TEST_SITE));
+// (update 24) more picture space: the address of the Cloudflare Worker that keeps pictures in R2 (see the setup guide). Empty = Supabase only.
+const PICTURES_URL = /^https?:\/\/[^/\s]+/.test(String(CFG.PICTURES_URL || '').trim()) && !/PASTE_/.test(String(CFG.PICTURES_URL)) ? String(CFG.PICTURES_URL).trim().replace(/\/+$/, '') : '';
 const DEMO = !CFG.SUPABASE_URL || /PASTE_/.test(CFG.SUPABASE_URL) || !CFG.SUPABASE_KEY || /PASTE_/.test(CFG.SUPABASE_KEY);
 const CATEGORIES = ['Geography', 'Science', 'Anatomy', 'History', 'Language', 'Math', 'Art & Music', 'Sports', 'Other'];
 const MAX_PINS = 300;
@@ -2114,6 +2147,30 @@ function errText(e) {
   if (/deck_reports_deck_id_reporter_id_key/i.test(m)) return 'You already reported this deck. Thank you! ♡';
   return m;
 }
+// (update 24) a picture's fingerprint, so the same picture is stored only once
+async function sha256Hex(blob) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
+  return Array.from(d, x => x.toString(16).padStart(2, '0')).join('');
+}
+// (update 24) a PNG is kept as a WebP when that's smaller, without losing any detail (WebP's lossless kind)
+async function smallerPicture(blob) {
+  if (!blob || blob.type !== 'image/png' || typeof createImageBitmap !== 'function') return blob;
+  try {
+    const bm = await createImageBitmap(blob);
+    if (bm.width * bm.height > 4096 * 4096) { bm.close && bm.close(); return blob; }
+    const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height;
+    cv.getContext('2d').drawImage(bm, 0, 0); bm.close && bm.close();
+    const w = await new Promise(r => cv.toBlob(r, 'image/webp', 1));
+    return w && w.type === 'image/webp' && w.size < blob.size ? w : blob;
+  } catch (e) { return blob; }
+}
+// (update 24) a picture kept in Cloudflare R2: its link looks like <PICTURES_URL>/p/<fingerprint>.webp, its path r2/<fingerprint>.webp
+function r2PathOf(url) {
+  if (!PICTURES_URL || typeof url !== 'string' || url.indexOf(PICTURES_URL + '/p/') !== 0) return null;
+  const m = /\/p\/([0-9a-f]{64}\.(?:webp|png|jpg|gif))$/.exec(url.split(/[?#]/)[0]);
+  return m ? 'r2/' + m[1] : null;
+}
+const PIC_FULL_MSG = 'The site\'s picture space is full for now ♡ A moderator can make room on the Moderation page.';
 function storageFullMsg(st) {
   return 'Your picture space is full ♡ (' + fmtBytes(st.used) + ' of ' + fmtBytes(st.limit) + ' used). Delete an old picture or ask a moderator for more room ☆';
 }
@@ -2266,7 +2323,7 @@ function makeSupabaseBackend() {
       need();
       // the pictures in their folder that nobody else's games, copies or decks still use (version 26)
       const paths = await this.picturesToRemove(user.id);
-      if (paths.length) await sb.storage.from('game-images').remove(paths).catch(() => {});
+      if (paths.length) await this.removePictures(paths);
       const { error } = await sb.rpc('delete_my_account');
       if (error) throw error;
       await sb.auth.signOut().catch(() => {}); user = null; profile = null;
@@ -2336,19 +2393,68 @@ function makeSupabaseBackend() {
       if (error) throw error;
       if (g.image_path) await this.removeImage(g.image_path).catch(() => {});
     },
-    async uploadImage(blob) {
+    async uploadImage(blob, opts) {
       need();
+      blob = await smallerPicture(blob);   // (update 24)
       const ext = ({ 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif' })[blob.type];
       if (!ext) throw new Error('Unsupported picture type.');
+      // (update 24) the same picture stored before (by anyone) is shared instead of stored again
+      let hash = null;
+      try { hash = await sha256Hex(blob); } catch (e) { hash = null; }
+      if (hash) { try { const f = await this.rpcF('pic_find', { h: hash }); if (f && f.url && f.path) return { url: f.url, path: f.path, shared: true }; } catch (e) {} }
       const st = await this.myStorage();   // version 26: each player has a picture space limit
       if (st && st.limit != null && Number(st.used) + blob.size > Number(st.limit)) throw new Error(storageFullMsg(st));
+      // (update 24) Supabase first; once it's nearly full, new pictures go to Cloudflare R2 (when the site has it)
+      if (PICTURES_URL) {
+        let where = 'supabase';
+        try { const w = await this.rpcF('pic_where', { b: blob.size }); where = (w && w.where) || 'supabase'; } catch (e) { where = 'supabase'; }
+        if (where === 'full') throw new Error(PIC_FULL_MSG);
+        if (where === 'r2') { const up = await this.uploadR2(blob); if (up) { await this.savePrint(up.path, up.url, blob, opts); return up; } }   // (no answer from Cloudflare: Supabase instead)
+      }
       const path = user.id + '/' + uid() + '.' + ext;
       const { error } = await sb.storage.from('game-images').upload(path, blob, { contentType: blob.type, upsert: false, cacheControl: '31536000' });
       if (error) {
         if (/row-level security|Unauthorized/i.test(error.message || '') && !ban) { const s2 = await this.myStorage(); if (s2 && s2.limit != null && Number(s2.used) >= Number(s2.limit)) throw new Error(storageFullMsg(s2)); }
         throw error;
       }
-      return { url: sb.storage.from('game-images').getPublicUrl(path).data.publicUrl, path };
+      const url = sb.storage.from('game-images').getPublicUrl(path).data.publicUrl;
+      if (hash) { try { await this.rpcF('pic_register', { h: hash, p: path, u: url }); } catch (e) {} }
+      await this.savePrint(path, url, blob, opts);
+      return { url, path };
+    },
+    // (update 25) remember a new picture's fingerprint, so it can be offered when someone adds a similar one
+    async savePrint(path, url, blob, opts) {
+      try { const pr = (opts && opts.print) || await picturePrint(blob); await this.picPrintSave(path, url, pr); } catch (e) {}
+    },
+    async picPrintSave(path, url, pr, bad) {
+      await this.rpcF('pic_print_save', { p: path, u: url, pw: pr ? pr.w : null, ph: pr ? pr.h : null, a: pr ? pr.d1 : '0', b: pr ? pr.d2 : '0', sk: pr ? pr.sketch : null, is_bad: !!bad });
+    },
+    async picFind(hash) { if (!user) return null; try { return await this.rpcF('pic_find', { h: hash }); } catch (e) { return null; } },
+    async picSimilar(pr) { if (!user) return []; const r = await this.rpcF('pic_similar', { a: pr.d1, b: pr.d2, lim: 30 }); return Array.isArray(r) ? r : []; },
+    async modUnprinted(lim) { return (await this.rpcF('mod_pics_unprinted', { lim: lim || 20 })) || { left: 0, items: [] }; },
+    // (update 24) the Cloudflare Worker: it asks Supabase (with your own sign-in) before it keeps or removes anything
+    async r2Call(what, body, type) {
+      const { data } = await sb.auth.getSession();
+      const tok = data && data.session && data.session.access_token;
+      if (!tok) throw new Error('Please log in first.');
+      const r = await fetch(PICTURES_URL + '/' + what, { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': type || 'application/json' }, body: type ? body : JSON.stringify(body || {}) });
+      let j = null; try { j = await r.json(); } catch (e) { j = null; }
+      if (!r.ok) throw Object.assign(new Error((j && j.error) || 'The picture storage (Cloudflare) said ' + r.status + '.'), { status: r.status });
+      return j || {};
+    },
+    async uploadR2(blob) {
+      let j;
+      try { j = await this.r2Call('up', blob, blob.type); }
+      catch (e) { if (!e.status || e.status >= 500) return null; throw e; }   // can't reach Cloudflare: the caller uses Supabase
+      if (!j.url || !j.path) return null;
+      return { url: j.url, path: j.path };
+    },
+    // (update 24) remove pictures: those in Supabase directly (the database already checked them), those in R2 through the Worker
+    async removePictures(paths) {
+      paths = [...new Set((paths || []).filter(Boolean))];
+      const r2 = paths.filter(p => /^r2\//.test(p)), supa = paths.filter(p => !/^r2\//.test(p));
+      if (supa.length) await sb.storage.from('game-images').remove(supa).catch(() => {});
+      if (r2.length && PICTURES_URL) { try { await this.r2Call('delete', { paths: r2 }); } catch (e) {} }
     },
     // copies of a game share one picture, so a picture is only removed once nothing uses it any more (version 26)
     async removeImage(path) { if (path) await this.removeUnused([path]); },
@@ -2570,12 +2676,15 @@ function makeSupabaseBackend() {
     // ---- (version 26) the recycle bin ----
     async binList() { need(); const r = await this.rpcF('bin_list'); return Array.isArray(r) ? r : []; },
     async binRestore(id) { need(); return this.rpcF('bin_restore', { bid: id }); },
-    async binGone(gone) { if (gone && gone.length) { try { await sb.storage.from('game-images').remove(gone); } catch (e) {} } },
+    async binGone(gone) { if (gone && gone.length) { try { await this.removePictures(gone); } catch (e) {} } },
     async binDelete(id) { need(); await this.binGone(await this.rpcF('bin_delete', { bid: id })); },
     async binEmpty() { need(); await this.binGone(await this.rpcF('bin_empty')); },
     async binPurge() { if (!user) return; try { await this.binGone(await this.rpcF('bin_purge')); } catch (e) {} },
     async removeUnused(paths) {
       paths = [...new Set((paths || []).filter(Boolean))];
+      if (!paths.length) return;
+      const r2 = paths.filter(p => /^r2\//.test(p)); paths = paths.filter(p => !/^r2\//.test(p));
+      if (r2.length) await this.removePictures(r2);   // (update 24) the Worker asks Supabase which of these nothing uses
       if (!paths.length) return;
       try { const gone = await this.rpcF('unused_pictures', { paths }); if (gone && gone.length) await sb.storage.from('game-images').remove(gone); } catch (e) {}
     },
@@ -2664,7 +2773,7 @@ function makeSupabaseBackend() {
     async modDismissDeck(id) { await this.rpcF('mod_dismiss_deck_reports', { did: id }); },
     async modDeleteDeck(id) {
       const paths = await this.rpcF('mod_delete_deck', { did: id });
-      if (paths && paths.length) await sb.storage.from('game-images').remove(paths).catch(() => {});
+      if (paths && paths.length) await this.removePictures(paths);
     },
     async collectionDecks(cid) { try { return ((await this.rpcF('collection_deck_list', { cid })) || []).map(normDeckRow); } catch (e) { if (e.needSql) return []; throw e; } },
     async collectionDeckCounts(cids) {
@@ -2696,8 +2805,13 @@ function makeSupabaseBackend() {
         if (error) { if (everyone) throw error; break; }
         n += (data || []).length;
       }
+      if (PICTURES_URL) {   // (update 24) and in Cloudflare R2
+        try { const j = await this.r2Call('clean', { everyone: !!everyone }); n += +j.removed || 0; }
+        catch (e) { if (everyone) throw new Error('Removed ' + plural(n, 'unused picture') + ' from Supabase, but Cloudflare R2 couldn\'t be tidied: ' + errText(e)); }
+      }
       return n;
     },
+    async modSetR2Start(mb) { await this.rpcF('mod_set_r2_start', { mb: Math.round(mb) }); },
   };
 }
 
@@ -3622,7 +3736,8 @@ function makeDemoBackend() {
         return { id: u.id, used: us.used, files: us.files, is_mod: u.id === db.me, mode, limit_mb: mode === 'limit' ? db.slimits[u.id] : null, limit_bytes: u.id === db.me && mode === 'default' ? null : lim,
           decks: db.decks.filter(d => d.owner_id === u.id && !d.parent_id).length };
       });
-      return { used: players.reduce((a, p) => a + p.used, 0), files: players.reduce((a, p) => a + p.files, 0), default_mb: db.extras.default_mb, site_mb: db.extras.site_mb, leftover: 0, players };
+      return { used: players.reduce((a, p) => a + p.used, 0), files: players.reduce((a, p) => a + p.files, 0), default_mb: db.extras.default_mb, site_mb: db.extras.site_mb, leftover: 0, players,
+        r2_used: 0, r2_files: 0, r2_start_mb: db.extras.r2_start_mb == null ? 900 : db.extras.r2_start_mb, r2_size_mb: 10240, r2_warn_mb: 8192, r2_pause_mb: 9728 };
     },
     async modSetStorageLimit(uid2, mode, mb) {
       need(); if (!db.users.some(u => u.id === uid2)) throw new Error('That player no longer exists.');
@@ -3669,6 +3784,16 @@ function makeDemoBackend() {
       if (!(def >= 0 && def <= 100000)) throw new Error('Please choose a default between 0 and 100000 MB.');
       if (!(site >= 1)) throw new Error('Please enter your storage size in MB (1 GB = 1024 MB).');
       db.extras.default_mb = Math.round(def); db.extras.site_mb = Math.round(site); save();
+    },
+    // (update 25) the demo keeps each picture in this browser only, so there's nothing stored to offer
+    async picSimilar() { return []; },
+    async picFind() { return null; },
+    async picPrintSave() {},
+    async modUnprinted() { return { left: 0, items: [] }; },
+    async modSetR2Start(mb) {   // (update 24) the demo keeps pictures in this browser, so this is only remembered
+      need();
+      if (!(mb >= 0 && mb <= 10000000)) throw new Error('Please enter a size in MB (1 GB = 1024 MB).');
+      db.extras.r2_start_mb = Math.round(mb); save();
     },
     async reportDeck(deckId, reason, details) {
       need(); notBanned();
@@ -7920,14 +8045,25 @@ function noteForm(o) {
     yes.focus();
   }
   const ta = (key, ph, rows) => { const t = h('textarea', { class: 'inp', rows: String(rows || 2), maxlength: key === 'hint' ? '500' : '3000', placeholder: ph }); t.value = n[key] || ''; t.addEventListener('input', () => { n[key] = t.value; drawPreview(); }); return t; };
+  let boxCheck = '';   // (update 25) 'review' (boxes were moved to a picked picture) or 'redraw' (they couldn't be)
   async function useFile(file, after, slot) {
     slot = slot || 'front';
     err.hidden = true;
     try {
       const r = await prepareCardImage(file);
+      const [u, pth, w, hh] = slotKeys(slot);
+      if (!o.local) {   // (update 25) a similar picture already stored? offer it (before any boxes are drawn on a new picture)
+        const had = n.kind === 'occlusion' ? occlShapes(n) : [];
+        const pick = await offerSimilar(r.blob, { shapes: had, what: 'boxes', w: r.w, h: r.h });
+        if (pick && pick.url) {
+          if (objUrls[slot]) { URL.revokeObjectURL(objUrls[slot]); objUrls[slot] = null; }
+          pending[slot] = null; n[u] = pick.url; n[pth] = pick.path; n[w] = pick.w; n[hh] = pick.h;
+          if (n.kind === 'occlusion' && pick.status && pick.status !== 'same') { n.occl = Object.assign({}, n.occl || {}, { shapes: pick.shapes }); boxCheck = pick.status; }
+          after && after(); return;
+        }
+      }
       if (objUrls[slot]) URL.revokeObjectURL(objUrls[slot]);
       objUrls[slot] = URL.createObjectURL(r.blob);
-      const [u, pth, w, hh] = slotKeys(slot);
       pending[slot] = r.blob; n[u] = objUrls[slot]; n[pth] = null; n[w] = r.w; n[hh] = r.h;
       toast('Picture shrunk from ' + fmtBytes(r.before) + ' to ' + fmtBytes(r.blob.size) + ' ☆');
       after && after();
@@ -7994,7 +8130,10 @@ function noteForm(o) {
           drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) useFile(f, () => { drawArea(); drawPreview(); }); });
           fill(area, drop); return;
         }
-        fill(area, occlusionEditor(n, drawPreview),
+        const chk = boxCheck ? h('div', { class: 'note sim-check', role: 'status' }, h('b', null, boxCheck === 'review' ? '⚠ Review boxes: ' : '⚠ Redraw the boxes: '),
+          boxCheck === 'review' ? 'they were moved to fit the picture you picked. Check each one, fix any that are off, then press the button.' : 'the picture you picked has a different shape, so move or redraw each box, then press the button.',
+          h('div', null, h('button', { class: 'btn accent sm', type: 'button', onclick: () => { boxCheck = ''; drawArea(); } }, boxCheck === 'review' ? '✓ Boxes look right' : '✓ Done, the boxes fit'))) : null;
+        fill(area, chk, occlusionEditor(n, drawPreview),
           h('div', { class: 'row' }, h('button', { class: 'btn light sm', type: 'button', onclick: () => { fileIn.onchange = () => { if (fileIn.files[0]) useFile(fileIn.files[0], () => { drawArea(); drawPreview(); }); fileIn.value = ''; }; fileIn.click(); } }, icon('up', 15), 'Change picture'),
             h('span', { class: 'small muted' }, 'Your boxes stay where they are.')));
       };
@@ -8022,6 +8161,7 @@ function noteForm(o) {
   }
   function problems() {
     const p = [];
+    if (boxCheck && n.kind === 'occlusion') p.push(boxCheck === 'review' ? 'Check the boxes first: they were moved to fit the new picture (press "✓ Boxes look right").' : 'Redraw the boxes first: the new picture has a different shape (then press "✓ Done, the boxes fit").');
     if (n.kind === 'basic' || n.kind === 'reversed') {
       if (!n.front.trim() && !n.image_url) p.push('Put words or a picture on the front.');
       if (!n.back.trim() && !n.back_image_url) p.push('Put words or a picture on the back (the answer).');
@@ -9222,6 +9362,9 @@ function checkBulk(parsed, pics, existing) {
     const key = (c.type === 'reversed' ? 'reversed' : c.type) + '|' + norm(c.front || (c.frontPic ? 'pic:' + picKeyOf(c.frontPic) : '')) + '|' + norm(c.type === 'cloze' ? '' : c.back || (c.backPic ? 'pic:' + picKeyOf(c.backPic) : ''));
     if (!c.problems.length && (norm(c.front) || c.frontPic)) { if (seen.has(key)) { c.duplicate = true; c.warnings.push('Looks the same as ' + seen.get(key) + '.'); } else seen.set(key, 'card ' + (i + 1) + ' above'); }
     if (c.checked) { c.warnings = []; c.duplicate = false; }   // (version 26) the person edited it or said it looks right
+    if (c.type === 'occlusion' && c.boxReview) c.problems.push(c.boxReview === 'review'   // (update 25) a picture already on PinQuiz was picked for it
+      ? '⚠ Review boxes: they were moved to fit the picture you picked. Check them with 👁 Preview or ✏ Edit, then press "✓ Boxes look right".'
+      : '⚠ Redraw the boxes: the picture you picked has a different shape. Press ✏ Edit to move or redraw them.');
     c.ok = !c.problems.length;
     // ticked by default when it's fine (and again once a missing picture arrives); the person's own choices are kept
     if (c.pick == null || (c.wasBad && c.ok)) c.pick = c.ok && !c.duplicate && !c.example;
@@ -9488,6 +9631,7 @@ async function saveBulk(parsed, target, onStep) {
   async function upload(p) {
     if (!p) return null;
     if (done.has(p)) return done.get(p);
+    if (p.stored) { done.set(p, p.stored); return p.stored; }   // (update 25) a picture already on PinQuiz, picked instead
     step('Getting picture ' + (++picN) + ' of ' + refs.length + ' ready…');
     let r = null;
     try {
@@ -9879,6 +10023,7 @@ function bulkUploader(step) {
   return async p => {
     if (!p) return null;
     if (done.has(p)) return done.get(p);
+    if (p.stored) { done.set(p, p.stored); return p.stored; }   // (update 25)
     step && step('Getting picture ' + (++picN) + ' ready…');
     let r = null;
     try {
@@ -10029,6 +10174,252 @@ function updateWithAiDialog(B, focusId) {
       h('li', null, h('b', null, 'Bring the AI\'s file back'), ' on the ', h('a', { href: '#/bulk', onclick: () => P.close() }, 'Import page'), ' (step ②). PinQuiz asks whether to update this deck, and shows you every change before anything is saved.')),
     h('div', { class: 'row' }, copyB, dlB),
     h('p', { class: 'small muted', style: { margin: 0 } }, 'Pictures stay as they are (the AI gets their links). Downloads from "⬇ Download" can update the deck the same way.')));
+}
+
+// ---------- (update 25) similar pictures: offer a picture that's already stored instead of storing another copy ----------
+// A picture's fingerprint: two 64-bit "looks like" codes (the whole picture, and its middle part) and a tiny grey sketch
+// (at most 64 pixels across). The database finds about 30 close ones by the codes; then the sketches are compared carefully
+// here (lining the two pictures up, allowing for size and a crop) and the 6 best are shown.
+const SIM_SKETCH = 64;
+function grayOf(data, w, h) {   // RGBA → grey (see-through parts count as white)
+  const g = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < g.length; i++, j += 4) {
+    const a = data[j + 3] / 255;
+    g[i] = (0.299 * data[j] + 0.587 * data[j + 1] + 0.114 * data[j + 2]) * a + 255 * (1 - a);
+  }
+  return g;
+}
+function shrinkGray(g, w, h, nw, nh, x0, y0, cw, ch) {   // area-average a part (or all) of a grey picture to nw × nh
+  x0 = x0 || 0; y0 = y0 || 0; cw = cw || w; ch = ch || h;
+  const out = new Float32Array(nw * nh);
+  for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
+    const xa = x0 + x * cw / nw, xb = x0 + (x + 1) * cw / nw, ya = y0 + y * ch / nh, yb = y0 + (y + 1) * ch / nh;
+    let s = 0, n = 0;
+    for (let yy = Math.floor(ya); yy < Math.max(Math.floor(ya) + 1, Math.ceil(yb)); yy++) for (let xx = Math.floor(xa); xx < Math.max(Math.floor(xa) + 1, Math.ceil(xb)); xx++) {
+      if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+      s += g[yy * w + xx]; n++;
+    }
+    out[y * nw + x] = n ? s / n : 255;
+  }
+  return out;
+}
+function dHash(g, w, h, x0, y0, cw, ch) {   // 64 bits: is each spot brighter than the one to its right? (9 × 8)
+  const t = shrinkGray(g, w, h, 9, 8, x0, y0, cw, ch);
+  let v = 0n;
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) v = (v << 1n) | (t[y * 9 + x] > t[y * 9 + x + 1] ? 1n : 0n);
+  return BigInt.asIntN(64, v).toString();
+}
+function sketchText(g, w, h) { const b = new Uint8Array(g.length); for (let i = 0; i < g.length; i++) b[i] = Math.max(0, Math.min(255, Math.round(g[i]))); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return w + 'x' + h + ':' + btoa(s); }
+function sketchRead(t) {
+  const m = /^(\d+)x(\d+):(.+)$/.exec(t || ''); if (!m) return null;
+  const w = +m[1], h = +m[2], raw = atob(m[3]); if (raw.length !== w * h) return null;
+  const g = new Float32Array(w * h); for (let i = 0; i < g.length; i++) g[i] = raw.charCodeAt(i);
+  return { w, h, g };
+}
+async function grayFrom(src, max) {   // a Blob or a link → { w, h (full size), g (grey, at most max across), gw, gh }
+  let im, close = () => {};
+  if (src instanceof Blob) { im = await createImageBitmap(src); close = () => im.close && im.close(); }
+  else { im = await new Promise((res, rej) => { const x = new Image(); x.crossOrigin = 'anonymous'; x.referrerPolicy = 'no-referrer'; x.onload = () => res(x); x.onerror = () => rej(new Error('picture')); x.src = src; }); }
+  const W = im.width || im.naturalWidth, H = im.height || im.naturalHeight;
+  if (!W || !H) { close(); throw new Error('picture'); }
+  const k = Math.min(1, max / Math.max(W, H)), gw = Math.max(1, Math.round(W * k)), gh = Math.max(1, Math.round(H * k));
+  // shrink in halves first, so small sketches stay smooth
+  const k1 = Math.min(1, 2048 / Math.max(W, H));   // (a huge photo is first drawn at 2048 across at most)
+  let cw = Math.max(1, Math.round(W * k1)), ch = Math.max(1, Math.round(H * k1)), cv = document.createElement('canvas');
+  cv.width = cw; cv.height = ch; cv.getContext('2d').drawImage(im, 0, 0, cw, ch); close();
+  while (cw / 2 > gw * 1.5) { const n = document.createElement('canvas'); n.width = Math.round(cw / 2); n.height = Math.round(ch / 2); n.getContext('2d').drawImage(cv, 0, 0, n.width, n.height); cv = n; cw = n.width; ch = n.height; }
+  const out = document.createElement('canvas'); out.width = gw; out.height = gh; const ox = out.getContext('2d', { willReadFrequently: true });
+  ox.fillStyle = '#fff'; ox.fillRect(0, 0, gw, gh); ox.drawImage(cv, 0, 0, gw, gh);
+  return { w: W, h: H, gw, gh, g: grayOf(ox.getImageData(0, 0, gw, gh).data, gw, gh) };
+}
+async function picturePrint(src) {
+  const r = await grayFrom(src, SIM_SKETCH);
+  const cx = r.gw * .15, cy = r.gh * .15;
+  return { w: r.w, h: r.h, d1: dHash(r.g, r.gw, r.gh), d2: dHash(r.g, r.gw, r.gh, cx, cy, r.gw * .7, r.gh * .7), sketch: sketchText(r.g, r.gw, r.gh) };
+}
+// how well picture A (scaled by s, moved by tx, ty) lies over picture B: correlation over the part they share (-1 to 1)
+function nccAt(A, B, s, tx, ty, minShare, step) {
+  step = step || 1;
+  const x0 = Math.max(0, Math.ceil(tx)), y0 = Math.max(0, Math.ceil(ty));
+  const x1 = Math.min(B.w, Math.floor(tx + A.w * s)), y1 = Math.min(B.h, Math.floor(ty + A.h * s));
+  const ow = x1 - x0, oh = y1 - y0;
+  if (ow < 2 || oh < 2 || ow * oh < minShare) return -1;
+  let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, n = 0;
+  for (let y = y0; y < y1; y += step) {
+    const ay = Math.min(A.h - 1, Math.floor((y - ty) / s)) * A.w;
+    for (let x = x0; x < x1; x += step) {
+      const a = A.g[ay + Math.min(A.w - 1, Math.floor((x - tx) / s))], b = B.g[y * B.w + x];
+      sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b; n++;
+    }
+  }
+  const va = saa - sa * sa / n, vb = sbb - sb * sb / n;
+  if (va < n * 4 || vb < n * 4) return -1;   // (a nearly blank part tells nothing)
+  return (sab - sa * sb / n) / Math.sqrt(va * vb);
+}
+function shrinkTo(P, max) { const k = Math.min(1, max / Math.max(P.w, P.h)), w = Math.max(2, Math.round(P.w * k)), h = Math.max(2, Math.round(P.h * k)); return { w, h, g: shrinkGray(P.g, P.w, P.h, w, h) }; }
+// line A up on B: { score, s, tx, ty } in B's pixels at B's size (s: how many B pixels one A pixel covers)
+function alignPics(A, B, near, fine) {
+  const share = (a, b) => .5 * Math.min(a.w * a.h, b.w * b.h);
+  let best = [];
+  const keep = (r, n) => { best.push(r); best.sort((x, y) => y.score - x.score); if (best.length > n) best.length = n; };
+  if (!near) {   // round 1: small (16 across), every size from 0.45× to 2.2× and every position
+    const a = shrinkTo(A, 16), b = shrinkTo(B, 16), f = (A.w / a.w) / (B.w / b.w);
+    for (let i = 0; i < 28; i++) {
+      const sR = .45 * Math.pow(2.2 / .45, i / 27), s = sR * f;   // sR: the size of A relative to B
+      const min = share({ w: a.w * s, h: a.h * s }, b);
+      for (let ty = Math.round(-a.h * s + 2); ty <= b.h - 2; ty++) for (let tx = Math.round(-a.w * s + 2); tx <= b.w - 2; tx++) {
+        const sc = nccAt(a, b, s, tx, ty, min);
+        if (sc > -1) keep({ score: sc, s: s * (b.w ? (B.w / b.w) / (A.w / a.w) : 1), tx: tx * B.w / b.w, ty: ty * B.h / b.h }, 3);
+      }
+    }
+  } else best = [near];
+  // round 2: at the sketch size, small steps around the best few
+  let top = { score: -1 };
+  best.forEach(c => {
+    for (let k = -3; k <= 3; k++) {
+      const s = c.s * (1 + k * (fine ? .006 : .02)), min = share({ w: A.w * s, h: A.h * s }, B), r = fine ? 5 : Math.max(2, Math.round(B.w / 16));
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        const sc = nccAt(A, B, s, c.tx + dx, c.ty + dy, min, fine ? 2 : 1);
+        if (sc > top.score) top = { score: sc, s, tx: c.tx + dx, ty: c.ty + dy };
+      }
+    }
+  });
+  return top;
+}
+// the alignment as a change of picture fractions: (u, v) on A → (u, v) on B
+function alignMap(al, A, B) {
+  const kx = al.s * A.w / B.w, ky = al.s * A.h / B.h, ox = al.tx / B.w, oy = al.ty / B.h;
+  return { kx, ky, ox, oy, pt: (u, v) => [ox + kx * u, oy + ky * v], same: Math.abs(kx - 1) < .01 && Math.abs(ky - 1) < .01 && Math.abs(ox) < .006 && Math.abs(oy) < .006 };
+}
+// boxes (or dots) moved to the new picture: { shapes, sure } — sure only when the pictures line up very well and every box stays on it
+function moveShapes(shapes, mp) {
+  let inside = true;
+  const r4 = v => Math.round(v * 10000) / 10000, chk = (u, v) => { if (u < -.005 || v < -.005 || u > 1.005 || v > 1.005) inside = false; };
+  const out = (shapes || []).map(s => {
+    const t = Object.assign({}, s);
+    if (Array.isArray(s.pts)) t.pts = s.pts.map(p => { const [u, v] = mp.pt(+p[0], +p[1]); chk(u, v); return [r4(u), r4(v)]; });
+    if (s.x != null) { const [u, v] = mp.pt(+s.x, +s.y); chk(u, v); t.x = r4(u); t.y = r4(v); }
+    if (s.w != null) { t.w = r4(s.w * mp.kx); t.h = r4(s.h * mp.ky); chk(t.x + t.w, t.y + t.h); }
+    return t;
+  });
+  return { shapes: out, inside };
+}
+
+// two sketches of the same shape that show practically the same picture
+function sameish(A, B) {
+  const w = 32, h = Math.max(2, Math.round(32 * A.h / A.w));
+  const a = { w, h, g: shrinkGray(A.g, A.w, A.h, w, h) }, b = { w, h, g: shrinkGray(B.g, B.w, B.h, w, h) };
+  return nccAt(a, b, 1, 0, 0, 1) >= .97;
+}
+// the careful round: which of the database's candidates really look like this picture? up to 6, closest first
+async function similarPictures(src, print, onBusy) {
+  if (DEMO || !api.picSimilar) return null;
+  let pr = print;
+  try { if (!pr) pr = await picturePrint(src); } catch (e) { return null; }
+  let cands = [];
+  try { cands = await api.picSimilar(pr); } catch (e) { return null; }
+  if (!cands || !cands.length) return { print: pr, items: [] };
+  if (onBusy) onBusy();
+  const A = sketchRead(pr.sketch);
+  if (!A) return { print: pr, items: [] };
+  const scored = [];
+  for (const c of cands) {
+    const B = sketchRead(c.sketch); if (!B) continue;
+    const al = alignPics(A, B);
+    if (al.score >= .7) scored.push(Object.assign({}, c, { score: al.score, al, A, B }));
+    await new Promise(r => setTimeout(r, 0));   // (keep the page responsive)
+  }
+  scored.sort((x, y) => y.score - x.score);
+  const best = scored.length ? scored[0].score : 0, items = [];
+  for (const c of scored) {
+    if (c.score < best - .12 || items.length >= 6) break;   // no weak ones to fill the spots
+    // near-copies of one already in the list (the same picture at another size): show just one, the sharpest
+    const twin = items.find(x => Math.abs(x.w / x.h - c.w / c.h) < .015 && sameish(x.B, c.B));
+    if (twin) { if ((c.w || 0) * (c.h || 0) > (twin.w || 0) * (twin.h || 0)) Object.assign(twin, c, { score: twin.score }); continue; }
+    items.push(c);
+  }
+  const aspect = pr.w / pr.h;
+  items.forEach((c, i) => { c.closest = i === 0; c.otherShape = Math.abs((c.w / c.h) / aspect - 1) > .03; });
+  const big = items.reduce((m, c) => Math.max(m, (c.w || 0) * (c.h || 0)), 0);
+  items.forEach(c => { c.sharpest = items.length > 1 && (c.w || 0) * (c.h || 0) === big && big > (pr.w || 0) * (pr.h || 0); });
+  return { print: pr, items };
+}
+// after a pick: line the two pictures up again at a larger size, to move boxes or dots accurately
+async function fineMap(src, item) {
+  try {
+    const A = await grayFrom(src, 256), B = await grayFrom(item.url, 256);
+    const a = { w: A.gw, h: A.gh, g: A.g }, b = { w: B.gw, h: B.gh, g: B.g };
+    const al0 = item.al, s0 = al0.s * (item.A.w / a.w) * (b.w / item.B.w);
+    const al = alignPics(a, b, { s: s0, tx: al0.tx * b.w / item.B.w, ty: al0.ty * b.h / item.B.h, score: 0 }, true);
+    return { map: alignMap(al, a, b), score: al.score };
+  } catch (e) {
+    return { map: alignMap(item.al, item.A, item.B), score: 0 };
+  }
+}
+// what happens to boxes or dots when picture `item` replaces `src`: { shapes, status: 'same' | 'review' | 'redraw' }
+async function shapesForPick(src, item, shapes) {
+  if (!shapes || !shapes.length) return { shapes, status: 'same' };
+  const f = await fineMap(src, item);
+  if (f.map.same && f.score >= .85) return { shapes, status: 'same' };
+  const m = moveShapes(shapes, f.map);
+  return f.score >= .9 && m.inside ? { shapes: m.shapes, status: 'review' } : { shapes, status: 'redraw' };
+}
+
+// Mochi and Memo, cheering for a picture that's already stored
+function simBuddies(small) {
+  return h('div', { class: 'sim-buddies' + (small ? ' small' : ''), 'aria-hidden': 'true' },
+    h('span', { class: 'sim-mochi' }, artEl(mochiWith({}))), h('span', { class: 'sim-memo' }, artEl(memoWith({ mood: 'happy' })), h('span', { class: 'sim-sign' }, '♻ Save space!')));
+}
+const SIM_SAY = 'This picture\'s already on PinQuiz! ♡ Pick one and it won\'t use any of your space, and it saves room for everyone ☆';
+function simTile(c, onPick, picked) {
+  const tags = [c.closest ? h('span', { class: 'sim-tag best' }, '★ Closest match') : null, c.sharpest ? h('span', { class: 'sim-tag' }, '✨ Sharpest') : null,
+    h('span', { class: 'sim-tag plain' }, (c.w || '?') + ' × ' + (c.h || '?')), c.otherShape ? h('span', { class: 'sim-tag warn' }, 'Different shape') : null].filter(Boolean);
+  return h('button', { class: 'sim-tile' + (picked ? ' on' : ''), type: 'button', 'aria-pressed': picked ? 'true' : 'false', 'aria-label': 'Use this picture' + (c.closest ? ' (closest match)' : '') + ', ' + c.w + ' by ' + c.h, onclick: () => onPick(c) },
+    h('span', { class: 'sim-img' }, h('img', { src: safeImg(c.url), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' })), h('span', { class: 'sim-tags' }, tags),
+    h('span', { class: 'sim-use' }, picked ? '✓ Using this one' : 'Use this one'));
+}
+// the gallery pop-up: resolves to the picked item, or null for "Keep mine"
+function pictureGallery(src, res, o) {
+  o = o || {};
+  return new Promise(resolve => {
+    const P = pqDialog('Already on PinQuiz?', 'x');
+    P.dlg.classList.add('sim-dlg');
+    let done = false;
+    const finish = v => { if (done) return; done = true; P.close(); resolve(v); };
+    P.onClose(() => { if (!done) { done = true; resolve(null); } });
+    const mine = h('img', { alt: '', src: '' });
+    try { mine.src = src instanceof Blob ? URL.createObjectURL(src) : safeImg(src); } catch (e) {}
+    P.onClose(() => { if (/^blob:/.test(mine.src)) URL.revokeObjectURL(mine.src); });
+    const shapeNote = o.what && res.items.some(c => c.otherShape)
+      ? h('p', { class: 'small muted', style: { margin: 0 } }, '"Different shape" pictures are fine too: the site moves your ' + o.what + ' for you when it can, and asks you to check them.') : null;
+    P.body.append(
+      h('div', { class: 'sim-head' }, simBuddies(), h('div', { class: 'sim-bubble', role: 'note' }, h('b', null, SIM_SAY))),
+      h('div', { class: 'sim-row' },
+        h('div', { class: 'sim-mine' }, h('span', { class: 'sim-img' }, mine), h('span', { class: 'small muted' }, 'Yours: ' + (res.print.w || '?') + ' × ' + (res.print.h || '?'))),
+        h('div', { class: 'sim-grid' }, res.items.map(c => simTile(c, x => { finish(x); toast('Yay! Thank you for saving space ♡ (from Mochi and Memo)'); })))),
+      shapeNote || '',
+      h('div', { class: 'row' }, h('button', { class: 'btn light big sim-keep', type: 'button', onclick: () => { finish(null); toast('Okay! ♡ Your picture is used.'); } }, 'Keep mine')));
+  });
+}
+// the card editor, picture cards and the image quiz maker call this when a picture is added:
+// null = keep the player's own; otherwise { url, path, w, h, shapes?, status? } for the stored picture they picked
+// the very same picture (same bytes) already stored? then it's simply shared, as uploads always do, with no question
+async function exactStored(blob) {
+  try { const f = await api.picFind(await sha256Hex(await smallerPicture(blob))); return f && f.url && f.path ? f : null; } catch (e) { return null; }
+}
+async function offerSimilar(blob, o) {
+  o = o || {};
+  if (DEMO || !blob) return null;
+  const ex = await exactStored(blob);
+  if (ex) return { url: ex.url, path: ex.path, w: o.w, h: o.h, shapes: o.shapes, status: 'same' };
+  let res = null;
+  try { res = await similarPictures(blob, null, () => toast('♻ Looking at similar pictures already on PinQuiz…')); } catch (e) { res = null; }
+  if (!res || !res.items.length) return o.keepPrint && res ? { keep: true, print: res.print } : null;
+  const pick = await pictureGallery(blob, res, o);
+  if (!pick) return o.keepPrint ? { keep: true, print: res.print } : null;
+  const out = { url: pick.url, path: pick.path, w: pick.w, h: pick.h };
+  if (o.shapes && o.shapes.length) Object.assign(out, await shapesForPick(blob, pick, o.shapes));
+  return out;
 }
 
 // ---------- the page ----------
@@ -10268,7 +10659,7 @@ async function viewBulk(deckId) {
     c.bp = both ? pic('back', c.bp, n2.back_image_url, n2.back_img_w, n2.back_img_h) : null;
     c.frontPic = c.fp ? (c.fp.name || c.frontPic || 'picture') : '';
     c.backPic = c.bp ? (c.bp.name || c.backPic || 'picture') : '';
-    Object.assign(c, { type: n2.kind, front: n2.front, back: n2.back, hint: n2.hint, tags: n2.tags.slice(), picFixed: true, checked: true, pick: true, noSep: false, example: false });
+    Object.assign(c, { type: n2.kind, front: n2.front, back: n2.back, hint: n2.hint, tags: n2.tags.slice(), picFixed: true, checked: true, pick: true, noSep: false, example: false, boxReview: '' });
     if (n2.kind === 'occlusion') { c.shapes = n2.occl.shapes; c.mode = n2.occl.mode; }
   }
   function looksRight(c) {
@@ -10354,7 +10745,96 @@ async function viewBulk(deckId) {
   title.addEventListener('input', () => { if (title.value.trim()) { title.classList.remove('needed'); nameMsg.hidden = true; } });
   const desc = h('input', { class: 'inp', maxlength: '1000', placeholder: 'A sentence about it (optional)' });
   const cat = h('select', { class: 'inp' }, CATEGORIES.map(c => h('option', { value: c }, c))); cat.value = 'Other';
+  // ---- (update 25) pictures in the file that look like ones already on PinQuiz: one review box, a row per picture ----
+  let simState = null, lastRes = null, simTimer = 0;
+  const simRefOk = p => p && !p.stored && (p.file || p.entry || p.ready);
+  const simBlob = async p => p.file || (p.entry ? await p.entry.blob() : p.ready.blob);
+  function simRedraw() { clearTimeout(simTimer); simTimer = setTimeout(() => { if (lastRes) drawPreview(lastRes); }, 400); }
+  onCleanup(() => { clearTimeout(simTimer); if (simState) simState.stop = true; });
+  async function simStart() {
+    if (DEMO || (simState && simState.parsed === parsed)) return;
+    if (simState) simState.stop = true;
+    const st = simState = { parsed, rows: new Map(), running: true, open: false, stop: false };
+    const refs = [];
+    parsed.cards.forEach(c => [c.fp, c.bp].forEach(p => { if (simRefOk(p) && !refs.includes(p)) refs.push(p); }));
+    for (const p of refs.slice(0, 150)) {
+      if (st.stop) return;
+      let res = null;
+      try {
+        // shrunk now as saving would (and kept, so saving needn't do it again); the very same picture is shared anyway
+        if (!p.ready) { const b0 = await simBlob(p); p.ready = await prepareCardImage(new File([b0], p.name || 'picture', { type: b0.type && /^image\//.test(b0.type) ? b0.type : picType(p.name) })); }
+        if (!(await exactStored(p.ready.blob))) res = await similarPictures(p.ready.blob);
+      } catch (e) { res = null; }
+      if (st.stop) return;
+      if (res && res.items.length) { st.rows.set(p, { ref: p, items: res.items, pick: null }); simRedraw(); }
+    }
+    st.running = false; simRedraw();
+  }
+  const simCards = p => parsed.cards.filter(c => (c._sim && (c._sim.fp === p || c._sim.bp === p)) || c.fp === p || c.bp === p);
+  async function simPick(row, item) {
+    const p = row.ref, stored = { stored: { url: item.url, path: item.path, w: item.w, h: item.h }, url: item.url, name: p.name, simFrom: p };
+    let blob = null; try { blob = await simBlob(p); } catch (e) { blob = null; }
+    for (const c of simCards(p)) {
+      if (!c._sim) c._sim = { fp: c.fp, bp: c.bp, shapes: c.shapes, picFixed: c.picFixed };
+      const o2 = c._sim;
+      if (o2.fp === p) c.fp = stored;
+      if (o2.bp === p) c.bp = stored;
+      c.picFixed = true; c.boxReview = ''; c.shapes = o2.shapes;
+      if (c.type === 'occlusion' && o2.fp === p) {
+        const before = shapesFromBoxes(Object.assign({}, c, { shapes: o2.shapes }));
+        const r = blob ? await shapesForPick(blob, item, before) : { status: 'redraw' };
+        if (r.status === 'review') { c.shapes = r.shapes; c.boxReview = 'review'; } else if (r.status === 'redraw') c.boxReview = 'redraw';
+      }
+    }
+    row.pick = item;
+  }
+  function simUnpick(row) {
+    for (const c of simCards(row.ref)) {
+      if (!c._sim) continue;
+      Object.assign(c, { fp: c._sim.fp, bp: c._sim.bp, shapes: c._sim.shapes, picFixed: c._sim.picFixed, boxReview: '' }); delete c._sim;
+    }
+    row.pick = null;
+  }
+  function simBox() {
+    if (DEMO || !simState || simState.parsed !== parsed) return null;
+    const rows = [...simState.rows.values()];
+    if (!rows.length) return simState.running ? h('p', { class: 'small muted sim-looking', 'aria-live': 'polite' }, '♻ Looking for pictures already on PinQuiz…') : null;
+    const busy = h('span', { class: 'small muted', 'aria-live': 'polite' }, simState.running ? 'Still looking…' : '');
+    const allB = h('button', { class: 'btn accent sm', type: 'button' }, '♻ Use the closest match for all');
+    allB.addEventListener('click', async () => {
+      allB.disabled = true; busy.textContent = 'Swapping…';
+      let n = 0, skip = 0;
+      for (const row of rows) {
+        if (row.pick) continue;
+        const top = row.items[0];
+        if (top.otherShape && simCards(row.ref).some(c => c.type === 'occlusion' && (c._sim ? c._sim.fp : c.fp) === row.ref)) { skip++; continue; }   // its boxes would need moving: left for you
+        await simPick(row, top); n++;
+      }
+      toast(n ? 'Yay! ' + plural(n, 'picture') + ' swapped for ones already on PinQuiz ♡' + (skip ? ' (' + skip + ' picture card' + (skip === 1 ? '' : 's') + ' with a different shape left for you to choose)' : '') : 'Nothing to swap' + (skip ? ': the rest are picture cards with a different shape, for you to choose' : '') + '.');
+      await recheck();
+    });
+    const det = h('details', { open: simState.open || rows.length <= 4 ? true : null }, h('summary', { style: { cursor: 'pointer' } }, 'Show them (' + rows.length + ')'),
+      h('div', { class: 'stack sim-rows' }, rows.map(row => {
+        const mine = h('img', { alt: '' }); picView(row.ref).then(v => { if (v && v.url) mine.src = v.url; });
+        const used = simCards(row.ref);
+        const pickIt = async item => {
+          if (row.pick === item) return;
+          if (row.pick) simUnpick(row);
+          await simPick(row, item); toast('Yay! Thank you for saving space ♡'); await recheck();
+        };
+        return h('div', { class: 'sim-brow' + (row.pick ? ' on' : '') },
+          h('div', { class: 'sim-mine' }, h('span', { class: 'sim-img' }, mine), h('span', { class: 'small muted' }, (row.ref.name ? cut(baseName(row.ref.name), 30) + ' · ' : '') + 'in ' + plural(used.length, 'card'))),
+          h('div', { class: 'sim-grid' }, row.items.map(it => simTile(it, pickIt, row.pick === it))),
+          h('button', { class: 'btn light sm sim-keep', type: 'button', 'aria-pressed': row.pick ? 'false' : 'true', onclick: async () => { if (!row.pick) return; simUnpick(row); toast('Okay! ♡ Your picture is used.'); await recheck(); } }, row.pick ? 'Keep mine instead' : '✓ Keeping mine'));
+      })));
+    det.addEventListener('toggle', () => { simState.open = det.open; });
+    return h('section', { class: 'card stack sim-bulk' },
+      h('div', { class: 'sim-head' }, simBuddies(true), h('div', { class: 'sim-bubble', role: 'note' }, h('b', null, '♻ ' + rows.length + ' of your picture' + (rows.length === 1 ? '' : 's') + ' look' + (rows.length === 1 ? 's' : '') + ' like ' + (rows.length === 1 ? 'one' : 'ones') + ' already on PinQuiz! '),
+        'Pick one and it won\'t use any of your space, and it saves room for everyone ☆ Picture cards with a different shape need their boxes checked after.')),
+      h('div', { class: 'row' }, allB, busy), det);
+  }
   function drawPreview(res) {
+    lastRes = res; setTimeout(simStart, 0);   // (update 25)
     const cards = parsed.cards, picked = cards.filter(c => c.pick);
     if (updFor !== parsed) {   // (update 19) do these cards come from one of my decks?
       updFor = parsed; upd = null; updChoice = 'update';
@@ -10437,12 +10917,13 @@ async function viewBulk(deckId) {
       updating ? null : B ? h('div', { class: 'small' }, 'Adding to ', h('b', null, into.title), '. Subdecks with the same name are added to; new ones are made for you.')
         : h('div', { class: 'stack', style: { gap: '10px' } }, h('div', null, tlabel('Deck name', 'deck_title'), title, nameMsg), h('div', { class: 'row' }, h('div', { style: { flex: '2 1 240px' } }, tlabel('About it', 'deck_desc'), desc), h('div', { style: { flex: '1 1 160px' } }, tlabel('Category', 'deck_category'), cat)),
             h('div', { class: 'small muted' }, 'The deck starts private, just for you. You can change that in its settings.')),
+      simBox(),
       h('div', { class: 'row' }, h('button', { class: 'btn light sm', type: 'button', onclick: () => tickAll(true) }, 'Tick all'), h('button', { class: 'btn light sm', type: 'button', onclick: () => tickAll(false) }, 'Untick all')),
       ...[...groups].map(([g, list]) => h('div', { class: 'bulk-group' }, h('h3', null, g, h('span', { class: 'small muted' }, ' · ' + plural(list.length, 'card'))),
         h('ul', { class: 'bulk-list' }, list.slice(0, 600).map(([c, i]) => {
           const cb = h('input', { type: 'checkbox', 'aria-label': 'Use card ' + (i + 1) }); cb.checked = !!c.pick; cb.disabled = !c.ok;
           cb.addEventListener('change', () => { c.pick = cb.checked; drawPreview(res); });
-          const thumb = p => p && p.file ? h('img', { class: 'bulk-thumb', alt: '', src: (p.thumb = p.thumb || URL.createObjectURL(p.file)) }) : p ? h('span', { class: 'bulk-pic' }, '🖼') : null;
+          const thumb = p => p && p.stored ? h('img', { class: 'bulk-thumb', alt: '', src: safeImg(p.stored.url), referrerpolicy: 'no-referrer' }) : p && p.file ? h('img', { class: 'bulk-thumb', alt: '', src: (p.thumb = p.thumb || URL.createObjectURL(p.file)) }) : p ? h('span', { class: 'bulk-pic' }, '🖼') : null;
           const side = (txt, p, ref) => h('span', { class: 'bulk-side' }, thumb(p), txt ? String(txt).replace(CLOZE_RE, (m, n, a) => '[' + a + ']').slice(0, 140) : ref ? h('i', null, p ? 'picture' : 'picture missing') : h('i', { class: 'muted' }, '(empty)'));
           const kindName = { basic: 'Basic', reversed: 'Both ways', cloze: 'Blank', occlusion: 'Picture labels' }[c.type] || '?';
           return h('li', { class: (c.limit ? 'wait ' : c.ok ? '' : 'bad ') + (c.pick ? 'on' : ''), 'data-row': String(i) }, cb,
@@ -10452,6 +10933,8 @@ async function viewBulk(deckId) {
               h('div', { class: 'bulk-acts' },
                 h('button', { class: 'btn light sm', type: 'button', 'data-act': 'pv', 'aria-label': 'Preview card ' + (i + 1), onclick: () => cardPreview(i) }, '👁 Preview'),
                 h('button', { class: 'btn light sm', type: 'button', 'data-act': 'edit', 'aria-label': 'Edit card ' + (i + 1), onclick: () => cardEdit(i, false) }, '✏ Edit'),
+                c.type === 'occlusion' && c.boxReview === 'review' ? h('button', { class: 'btn accent sm', type: 'button', 'data-act': 'boxok', 'aria-label': 'Card ' + (i + 1) + ': the boxes look right',
+                  onclick: async () => { c.boxReview = ''; await recheck(); toast('Checked ☆'); backTo(i, 'pv'); } }, '✓ Boxes look right') : null,
                 c.ok && !c.checked && c.warnings.length ? h('button', { class: 'btn light sm', type: 'button', 'data-act': 'ok', 'aria-label': 'Card ' + (i + 1) + ' looks right',
                   onclick: async () => { looksRight(c); await recheck(); toast('Checked ☆'); backTo(i, 'pv'); } }, '✓ Looks right') : null)));
         })))),
@@ -11146,6 +11629,7 @@ async function copyImage(url) {
 function sharedPicture(g) {
   let path = g.image_path || null;
   if (!path) { const m = /\/storage\/v1\/object\/public\/game-images\/([^?#]+)/.exec(g.image_url || ''); if (m) path = decodeURIComponent(m[1]); }
+  if (!path) path = r2PathOf(g.image_url);   // (update 24)
   return { url: g.image_url, path };
 }
 async function copyGame(g) {
@@ -11311,10 +11795,18 @@ async function viewEditor(id) {
   fsName.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fsName.blur(); } });
   fsNameDel.addEventListener('click', () => { if (!g.pins[selected]) return; g.pins.splice(selected, 1); selected = -1; markDirty(); drawPins(); drawList(); drawNameBar(); });
 
+  let dotCheck = '';   // (update 25) like boxCheck in the card maker, for the dots
   async function useFile(file) {
     picErr.hidden = true;
     try {
       const r = await prepareImage(file);
+      const pick = await offerSimilar(r.blob, { shapes: g.pins, what: 'dots', w: r.w, h: r.h });   // (update 25)
+      if (pick && pick.url) {
+        if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+        pendingBlob = null; g.image_url = pick.url; g.image_path = pick.path; g.img_w = pick.w; g.img_h = pick.h;
+        if (pick.status && pick.status !== 'same') { g.pins = pick.shapes.map(x => ({ label: x.label, x: x.x, y: x.y })); dotCheck = pick.status; }
+        markDirty(); drawPicture(); return;
+      }
       if (objUrl) URL.revokeObjectURL(objUrl);
       objUrl = URL.createObjectURL(r.blob);
       pendingBlob = r.blob; g.image_url = objUrl; g.image_path = null; g.img_w = r.w; g.img_h = r.h; markDirty();
@@ -11365,6 +11857,9 @@ async function viewEditor(id) {
       onGesture: () => { if (dotDrag) dotDrag.cancel(); } });
     const fsOpen = h('button', { class: 'btn light sm', type: 'button', title: 'Give the picture the whole screen', onclick: () => enterFs() }, '⛶ Fullscreen');
     picArea.replaceChildren(zh, h('div', { class: 'zrow' }, fsOpen, zoom.bar),
+      dotCheck ? h('div', { class: 'note sim-check', role: 'status', style: { marginTop: '12px' } }, h('b', null, dotCheck === 'review' ? '⚠ Review the dots: ' : '⚠ Move the dots: '),
+        dotCheck === 'review' ? 'they were moved to fit the picture you picked. Check each one, drag any that are off, then press the button.' : 'the picture you picked has a different shape, so drag each dot to its place, then press the button.',
+        h('div', null, h('button', { class: 'btn accent sm', type: 'button', onclick: () => { dotCheck = ''; drawPicture(); } }, dotCheck === 'review' ? '✓ Dots look right' : '✓ Done, the dots fit'))) : '',
       h('div', { style: { marginTop: '12px' } }, tipBox([h('b', null, 'Click the picture'), ' to drop a dot, then type its name. ', h('b', null, 'Drag'), ' a dot to move it~ ☆'])),
       h('div', { class: 'row', style: { marginTop: '8px' } },
         h('button', { class: 'btn light sm', type: 'button', onclick: () => fileIn.click() }, icon('up', 16), 'Change picture'),
@@ -11441,6 +11936,7 @@ async function viewEditor(id) {
     if (!g.title.trim()) problems.push('Give your game a title.');
     if (!g.image_url) problems.push('Add a picture.');
     if (g.pins.length < 2) problems.push('Add at least 2 dots.');
+    if (dotCheck) problems.push(dotCheck === 'review' ? 'Check the dots first: they were moved to fit the new picture (press "✓ Dots look right").' : 'Move the dots first: the new picture has a different shape (then press "✓ Done, the dots fit").');
     const unnamed = g.pins.map((p, i) => p.label.trim() ? null : i + 1).filter(Boolean);
     if (unnamed.length) problems.push('Give every dot a name (missing: dot ' + unnamed.slice(0, 8).join(', ') + (unnamed.length > 8 ? '…' : '') + ').');
     if (!g.credit_locked && creditUrl.value.trim() && !safeLink(creditUrl.value.trim())) problems.push('The credit link must start with https://');
@@ -12742,16 +13238,72 @@ async function viewMod() {
       try { const n = await api.cleanUnusedPictures(true); toast(n ? 'Removed ' + plural(n, 'unused picture') + ' ☆' : 'Nothing to tidy. Every picture is in use ♡'); storReady = loadStorage(); findPlayers(); }
       catch (e2) { cleanB.disabled = false; cleanMsg.textContent = ''; toast(errText(e2), true); }
     } }, '🧹 Remove unused pictures');
+    // (update 25) a one-time scan: older pictures get their fingerprint, so they can be offered as similar pictures too
+    const scanMsg = h('span', { class: 'small muted', 'aria-live': 'polite' });
+    const scanB = h('button', { class: 'btn light sm', type: 'button', onclick: async () => {
+      scanB.disabled = true;
+      let made = 0, bad = 0, tries = 0;
+      try {
+        for (;;) {
+          const r = await api.modUnprinted(20);
+          if (gen !== renderGen) return;
+          if (!r.items.length || tries++ > 500) break;
+          const before = made + bad;
+          for (const it of r.items) {
+            scanMsg.textContent = 'Fingerprinting… ' + made + ' done, ' + r.left + ' to go';
+            let pr = null;
+            try { pr = await picturePrint(it.url); } catch (e) { pr = null; }
+            try { await api.picPrintSave(it.path, it.url, pr, !pr); if (pr) made++; else bad++; } catch (e) { bad++; }
+          }
+          const r2 = await api.modUnprinted(1);   // nothing changed in a whole round: stop instead of trying the same ones forever
+          if (made + bad === before || r2.left >= r.left) break;
+        }
+        scanMsg.textContent = ''; scanB.disabled = false;
+        toast(made || bad ? 'Fingerprinted ' + plural(made, 'picture') + ' ☆' + (bad ? ' (' + plural(bad, 'picture') + ' couldn\'t be read)' : '') : 'Every picture already has its fingerprint ☆');
+        loadScan();
+      } catch (e) { scanB.disabled = false; scanMsg.textContent = ''; toast(errText(e), true); }
+    } }, '🔎 Fingerprint older pictures');
+    const scanRow = h('div', { class: 'row stor-scan' }, scanB, scanMsg, h('span', { class: 'small muted', style: { flexBasis: '100%' } }, 'So pictures uploaded before update 25 can be offered when someone adds a similar one. Run it once; new pictures get theirs by themselves.'));
+    const loadScan = () => api.modUnprinted(1).then(r => { if (gen === renderGen && !scanB.disabled) scanMsg.textContent = r.left ? plural(r.left, 'picture') + ' to fingerprint' : 'All pictures have their fingerprint ☆'; }).catch(e => { if (e.needSql) scanRow.hidden = true; });
+    loadScan();
     const cleanRow = h('div', { class: 'row' }, cleanB, cleanMsg, h('span', { class: 'small muted', style: { flexBasis: '100%' } }, 'Removes pictures no game or flashcard uses any more, like ones left behind after a failed upload. A picture shared by copies of a game stays until every copy is deleted.'));
     const big = (d.players || []).filter(x => x.limit_bytes != null && +x.used >= +x.limit_bytes && +x.limit_bytes >= 0 && +x.used > 0).length;
+    // (update 24) two meters: Supabase (pictures go here first) and Cloudflare R2 (once Supabase holds r2_start_mb)
+    const r2Start = (+d.r2_start_mb >= 0 ? +d.r2_start_mb : 900) * 1048576, r2Size = (+d.r2_size_mb || 10240) * 1048576;
+    const r2Warn = (+d.r2_warn_mb || 8192) * 1048576, r2Pause = (+d.r2_pause_mb || 9728) * 1048576, r2Used = +d.r2_used || 0;
+    const toR2 = !!PICTURES_URL && +d.used >= r2Start, r2Pct = Math.min(100, Math.round(r2Used / r2Size * 1000) / 10);
+    const r2Tone = r2Used >= r2Pause ? ' full' : r2Used >= r2Warn ? ' orange' : r2Pct >= 50 ? ' warn' : '';
+    const startIn = h('input', { class: 'inp', type: 'number', min: '0', max: '10000000', value: String(Math.round(r2Start / 1048576)), style: { width: '110px' }, 'aria-label': 'Start using Cloudflare at, in MB' });
+    const startSave = h('button', { class: 'btn light sm', type: 'submit' }, 'Save');
+    const startForm = h('form', { class: 'row' }, h('span', { class: 'small' }, 'New pictures go to Cloudflare once Supabase holds'), startIn, h('span', { class: 'small' }, 'MB'), startSave);
+    startForm.addEventListener('submit', async e => {
+      e.preventDefault(); startSave.disabled = true;
+      try { await api.modSetR2Start(+startIn.value); toast('Saved ☆'); storReady = loadStorage(); }
+      catch (e2) { toast(errText(e2), true); startSave.disabled = false; }
+    });
+    const sz = n => fmtBytes(n).replace(/\.0+ /, ' ').replace(/(\.\d)0 /, '$1 ');   // 10 GB, 9.5 GB
+    const meterOf = (label, p2, tone) => h('div', { class: 'fc-meter' + tone, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(p2), 'aria-label': label }, h('span', { style: { width: p2 + '%' } }));
+    const r2Box = PICTURES_URL || r2Used > 0 ? h('div', { class: 'stack stor-r2', style: { gap: '6px' } },
+      h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h3', { style: { margin: 0 } }, '☁ Cloudflare R2'), h('span', { class: 'onpill ' + (r2Used >= r2Warn ? 'off' : 'on') }, r2Pct + '% used')),
+      meterOf('Cloudflare R2 picture storage used', r2Pct, r2Tone),
+      h('p', { class: 'small', style: { margin: 0 } }, h('b', null, sz(r2Used)), ' of ' + sz(r2Size) + ' used · ' + plural(+d.r2_files || 0, 'picture') + '.',
+        !PICTURES_URL ? ' (PICTURES_URL isn\'t in config.js, so new pictures go to Supabase.)' : r2Used >= r2Pause ? ' Full: new pictures are paused. Remove unused pictures, or give players smaller limits.'
+          : r2Used >= r2Warn ? ' ⚠ Getting full! New pictures pause at ' + sz(r2Pause) + '.' : toR2 ? ' New pictures go here now.' : ' New pictures start going here when Supabase holds ' + sz(r2Start) + '.'),
+      r2Used >= r2Warn ? h('div', { class: 'note small stor-r2warn' }, '⚠ Cloudflare R2 is ' + (r2Used >= r2Pause ? 'full' : 'getting full') + ' (' + sz(r2Used) + ' of ' + sz(r2Size) + '). The free plan has 10 GB; past that Cloudflare charges for the extra. Uploads pause at ' + sz(r2Pause) + ' so it never goes over.') : null,
+      startForm)
+      : h('p', { class: 'small muted', style: { margin: 0 } }, '☁ Want 10 GB more for pictures? Set up Cloudflare R2 with the setup guide, then add PICTURES_URL to config.js.');
     fill(storCard,
-      h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: 0 } }, 'Picture storage'), h('span', { class: 'onpill ' + (pct >= 90 ? 'off' : 'on') }, pct + '% used')),
-      h('div', { class: 'fc-meter' + meterTone(pct), role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct), 'aria-label': 'Picture storage used' }, h('span', { style: { width: pct + '%' } })),
-      h('p', { class: 'small', style: { margin: 0 } }, h('b', null, fmtBytes(d.used)), ' of ' + fmtBytes(total) + ' used · ' + plural(+d.files || 0, 'picture') + '.',
-        pct >= 90 ? ' Almost full! Time to think about more storage (like Cloudflare R2).' : pct >= 75 ? ' Getting full.' : ''),
+      h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: 0 } }, 'Picture storage'), r2Box.tagName === 'P' ? h('span', { class: 'onpill ' + (pct >= 90 ? 'off' : 'on') }, pct + '% used') : null),
+      h('div', { class: 'stack stor-supa', style: { gap: '6px' } },
+        r2Box.tagName === 'P' ? null : h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h3', { style: { margin: 0 } }, '🗄 Supabase'), h('span', { class: 'onpill ' + (pct >= 90 ? 'off' : 'on') }, pct + '% used')),
+        meterOf('Picture storage used', pct, meterTone(pct)),
+        h('p', { class: 'small', style: { margin: 0 } }, h('b', null, fmtBytes(d.used)), ' of ' + fmtBytes(total) + ' used · ' + plural(+d.files || 0, 'picture') + '.',
+          toR2 ? ' New pictures now go to Cloudflare R2.' : pct >= 90 ? ' Almost full! Time to think about more storage (like Cloudflare R2).' : pct >= 75 ? ' Getting full.' : '')),
+      r2Box,
+      +d.shared > 0 ? h('p', { class: 'small muted', style: { margin: 0 } }, '♻ ' + plural(+d.shared, 'picture') + ' uploaded more than once ' + (+d.shared === 1 ? 'is' : 'are') + ' stored only once.') : null,
       big ? h('p', { class: 'small muted', style: { margin: 0 } }, plural(big, 'player') + ' reached their limit. Sort the Players list by "Most storage" to see who.') : null,
       +d.leftover > 0 ? h('p', { class: 'small muted', style: { margin: 0 } }, fmtBytes(d.leftover) + ' belongs to deleted accounts (pictures still used in other people\'s copies).') : null,
-      form, cleanRow,
+      form, cleanRow, DEMO ? null : scanRow,
       h('p', { class: 'small muted', style: { margin: 0 } }, 'Moderators have no limit unless you give them one. Set a different limit for one player (yourself too) with "🖼 Storage limit" in the Players list. Your Supabase free plan has 1 GB = 1024 MB.'));
   }
   let storReady = loadStorage();
