@@ -18,5 +18,6 @@ window.QUIZ_CONFIG = {
   SITE_NAME: "Hikari's PinQuiz (test)",                      // the name shown at the top of your site
 
   GOOGLE_SIGN_IN: true,
+  PICTURES_URL: 'https://pinquiz-test-pictures.adriantakesnotes.workers.dev/',
   TEST_SITE: true,                                 // change to true AFTER you set up Google sign-in (see the guide)
 };
