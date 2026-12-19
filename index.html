@@ -647,6 +647,10 @@ dialog.qpv.fs .bulk-pvnav,dialog.qpv.fs .fc-card{margin-top:0}
 .sim-tag.best{background:var(--sun2);color:var(--sun3)}
 .sim-tag.plain{background:#f1edf5;color:#5d5268;font-weight:600}
 .sim-tag.warn{background:#ffe8ec;color:var(--coral3)}
+.sim-tag.love{background:var(--pink1);color:#b03a72}
+.mpic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mpic{display:flex;flex-direction:column;gap:6px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:8px}
+.mpic img{width:100%;height:110px;object-fit:contain;background:#f7f5fa;border-radius:10px}
 .sim-use{font-weight:700;color:var(--mint3);font-size:.9rem}
 .sim-keep{align-self:flex-start}
 .sim-brow{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;padding:10px;border:2px solid var(--line);border-radius:16px}
@@ -657,6 +661,13 @@ dialog.qpv.fs .bulk-pvnav,dialog.qpv.fs .fc-card{margin-top:0}
 .bulk-savebar{position:sticky;bottom:0;z-index:4;background:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));margin-bottom:-6px;border-top:1px solid var(--line);box-shadow:0 -8px 12px -10px rgba(74,51,85,.25)}
 .bulk-savebar .bulk-savecount{flex:1 1 auto}
 .bulk-savebar>.small{flex:1 1 100%}
+.bin-cards{margin-top:6px}
+.bin-bymod{color:var(--sky3);margin-top:2px}
+.modrm-preview{margin:0}
+.bin-cardlist{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:6px}
+.bin-cardlist li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 8px;border:1.5px solid var(--line);border-radius:12px}
+.bin-cardq{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.qpv-del.armed{background:#fff0f2;border-color:var(--coral)}
 .upd-list{list-style:none;padding-left:0;margin:4px 0 0}
 .upd-list>li{padding:8px 0;border-top:1px solid var(--line)}
 .upd-list>li:first-child{border-top:0}
@@ -1970,7 +1981,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '26';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '29';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -2427,8 +2438,16 @@ function makeSupabaseBackend() {
       try { const pr = (opts && opts.print) || await picturePrint(blob); await this.picPrintSave(path, url, pr); } catch (e) {}
     },
     async picPrintSave(path, url, pr, bad) {
-      await this.rpcF('pic_print_save', { p: path, u: url, pw: pr ? pr.w : null, ph: pr ? pr.h : null, a: pr ? pr.d1 : '0', b: pr ? pr.d2 : '0', sk: pr ? pr.sketch : null, is_bad: !!bad });
+      const args = { p: path, u: url, pw: pr ? pr.w : null, ph: pr ? pr.h : null, a: pr ? pr.d1 : '0', b: pr ? pr.d2 : '0', sk: pr ? pr.sketch : null, is_bad: !!bad };
+      const q = pr && Array.isArray(pr.q) ? pr.q : [];
+      try { await this.rpcF('pic_print_save', Object.assign({}, args, { q1: q[0] || null, q2: q[1] || null, q3: q[2] || null, q4: q[3] || null, pv: (pr && pr.preview) || null })); }
+      catch (e) { if (e.needSql) await this.rpcF('pic_print_save', args); else throw e; }   // (setup.sql from before update 29)
     },
+    // (update 29) the stored previews of a few suggested pictures, and what the player chose
+    async picPreviews(paths) { if (!user || !paths.length) return {}; try { return (await this.rpcF('pic_previews', { paths })) || {}; } catch (e) { return {}; } },
+    async picChoice(chosen, shown) { if (!user || !shown || !shown.length) return; try { await this.rpcF('pic_choice', { chosen: chosen || null, shown }); } catch (e) {} },
+    async modPicStats(lim) { return (await this.rpcF('mod_pic_stats', { lim: lim || 30 })) || { picked: [], skipped: [], hidden: [], choices: 0 }; },
+    async modPicHide(path, hide) { await this.rpcF('mod_pic_hide', { p: path, hide: !!hide }); },
     async picFind(hash) { if (!user) return null; try { return await this.rpcF('pic_find', { h: hash }); } catch (e) { return null; } },
     async picSimilar(pr) { if (!user) return []; const r = await this.rpcF('pic_similar', { a: pr.d1, b: pr.d2, lim: 30 }); return Array.isArray(r) ? r : []; },
     async modUnprinted(lim) { return (await this.rpcF('mod_pics_unprinted', { lim: lim || 20 })) || { left: 0, items: [] }; },
@@ -2698,12 +2717,30 @@ function makeSupabaseBackend() {
       const { data, error } = await sb.from('deck_cards').insert(f).select().single();
       if (error) throw error; return normNote(data);
     },
+    // (update 27) a deleted card goes to the recycle bin: { bin_id, note_id } (for Undo)
     async deleteNote(n) {
       need();
-      const { error } = await sb.from('deck_cards').delete().eq('id', n.id);
+      try { return await this.rpcF('bin_card', { nid: n.id }); }
+      catch (e) { if (!e.needSql) throw e; }
+      const { error } = await sb.from('deck_cards').delete().eq('id', n.id);   // (before the newest setup.sql: deleted at once, as before)
       if (error) throw error;
       await this.removeUnused(notePaths(n));
+      return null;
     },
+    async binCardsRestore(bid, nids) { need(); return this.rpcF('bin_cards_restore', { bid, nids: nids && nids.length ? nids : null }); },
+    // (update 28) a moderator deletes someone's deck, game, collection or card into their own recycle bin; tell: message the creator
+    async modRemove(what, id, tell, reason) {
+      need();
+      try { return await this.rpcF('mod_remove', { what, iid: id, tell: !!tell, reason: reason || null }); }
+      catch (e) {
+        if (!e.needSql) throw e;
+        if (what === 'deck') { await this.modDeleteDeck(id); return null; }   // (before the newest setup.sql: deleted at once, as before)
+        if (what === 'game') { await this.modDeleteGame(id); return null; }
+        throw e;
+      }
+    },
+    async binCardsForget(bid, nids) { need(); await this.binGone(await this.rpcF('bin_cards_forget', { bid, nids })); },
+    async modSetR2Limits(warnMb, pauseMb) { await this.rpcF('mod_set_r2_limits', { warn_mb: Math.round(warnMb), pause_mb: Math.round(pauseMb) }); },
     async copyDeck(id) { need(); return await this.rpcF('copy_deck', { did: id, site_url: siteBase() }); },
     // combining and moving decks (version 26)
     async combinePreview(ids, copy) { need(); return await this.rpcF('deck_combine_preview', { p_ids: ids, p_copy: !!copy }); },
@@ -2886,6 +2923,21 @@ function makeDemoBackend() {
     const id = uid();
     db.bin.unshift({ id, owner_id: db.me, kind, item_id: item.id, title: item.title, info, deleted_at: new Date().toISOString(), gone, prog });
     return id;
+  }
+  // (update 28) something a moderator removed comes back: tell its creator if they were told (or, for a quick Undo, take that message away)
+  function demoToldBack(b, iid) {
+    const t = b.info && b.info.told && b.info.told[iid]; if (!t) return;
+    const M = db.msg || (db.msg = { news: [], threads: [], posts: [], states: {}, pauses: [] }); M.notices = M.notices || [];
+    const n = M.notices.find(x => x.id === t.notice);
+    if (n && Date.now() - Date.parse(n.created_at) < 120000) { M.notices = M.notices.filter(x => x !== n); return; }
+    M.notices.push({ id: uid(), user_id: b.info.owner_id, kind: 'restored', deck_id: t.what === 'deck' ? iid : null, main_id: null, deck_title: t.title || '', main_title: '', by_name: '', created_at: new Date().toISOString(),
+      details: { what: t.what, item_id: iid, deck_id: t.deck_id, deck_title: t.deck_title } });
+  }
+  // (update 27) after some of a bin item's cards are restored or deleted: keep the rest, or remove the item
+  function binCardsKeep(b, keep) {
+    if (!keep.length) { db.bin = db.bin.filter(x => x !== b); return; }
+    b.notes = keep; b.info.cards = b.info.cards.filter(c => keep.some(x => x.id === c.id));
+    b.prog = b.prog.filter(([u, k]) => keep.some(x => k.indexOf('n:' + x.id + ':') === 0));
   }
   const binDaysLeft = b => Math.max(0, Math.ceil((Date.parse(b.deleted_at) + 30 * 864e5 - Date.now()) / 864e5));
   // remove anything that belonged to something deleted (like the database's "on delete cascade")
@@ -3378,6 +3430,7 @@ function makeDemoBackend() {
       need(); notBanned();
       const b = db.bin.find(x => x.id === id && x.owner_id === db.me);
       if (!b) throw new Error('That isn\'t in your recycle bin any more.');
+      if (b.kind === 'cards') return this.binCardsRestore(id, null);   // (update 27)
       if (b.kind === 'deck' && b.info.parent_id && !db.decks.some(x => x.id === b.info.parent_id))
         throw new Error('Its main deck "' + (b.info.parent_title || '') + '" isn\'t here any more. If it\'s in the recycle bin, restore that first.');
       Object.keys(b.gone).forEach(k => { db[k] = (db[k] || []).concat(b.gone[k].filter(x => !db[k] || !db[k].includes(x))); });
@@ -3391,6 +3444,7 @@ function makeDemoBackend() {
         if (other) { other.gone[key] = other.gone[key] || []; if (!other.gone[key].includes(r)) other.gone[key].push(r); }
       });
       keep('colGames', 'game_id', 'game'); keep('colDecks', 'deck_id', 'deck');
+      demoToldBack(b, b.item_id);   // (update 28)
       tidyCollections(); fcTidy(); save();
       return { kind: b.kind, id: b.item_id, title: b.title, parent_id: b.info.parent_id || null };
     },
@@ -3420,10 +3474,83 @@ function makeDemoBackend() {
       row.n_cards = noteOrds(row).length;
       db.notes.push(row); save(); return normNote(row);
     },
+    // (update 27) a deleted card goes to the recycle bin; cards deleted from one deck a few minutes apart share one bin item
     async deleteNote(n) {
-      need(); const cur = db.notes.find(x => x.id === n.id);
-      if (!cur || cur.owner_id !== db.me) throw new Error('You can only delete your own cards.');
-      db.notes = db.notes.filter(x => x.id !== n.id); fcTidy(); save();
+      need(); notBanned();
+      const cur = db.notes.find(x => x.id === n.id);
+      if (!cur) throw new Error('That card was already deleted.');
+      const byMod = cur.owner_id !== db.me;
+      if (byMod && !(this.me() && this.me().isMod)) throw new Error('You can only delete cards in your own decks.');
+      const d = db.decks.find(x => x.id === cur.deck_id), r = db.decks.find(x => x.id === cur.root_id);
+      const prog = [];
+      Object.keys(db.prog || {}).forEach(u => Object.keys(db.prog[u]).forEach(k => { if (k.indexOf('n:' + cur.id + ':') === 0) prog.push([u, k, db.prog[u][k]]); }));
+      let b = db.bin.find(x => x.owner_id === db.me && x.kind === 'cards' && x.item_id === cur.deck_id && Date.now() - Date.parse(x.deleted_at) < 600000);
+      if (!b) {
+        const owner = db.users.find(u => u.id === cur.owner_id);
+        b = { id: uid(), owner_id: db.me, kind: 'cards', item_id: cur.deck_id, title: d ? d.title : '', deleted_at: '', notes: [], prog: [], gone: {},
+          info: { deck_id: cur.deck_id, root_id: cur.root_id, deck_title: d ? d.title : '', root_title: r ? r.title : '', owner_id: cur.owner_id,
+                  owner_name: byMod && owner ? owner.username : null, by_mod: byMod, cards: [] } };
+        db.bin.unshift(b);
+      }
+      b.info.cards.push({ id: cur.id, label: notePlain(cur).slice(0, 120), kind: cur.kind, image_url: cur.image_url || null });
+      b.notes.push(cur); b.prog = b.prog.concat(prog); b.deleted_at = new Date().toISOString();
+      db.notes = db.notes.filter(x => x.id !== cur.id); prog.forEach(([u, k]) => { delete db.prog[u][k]; }); fcTidy(); save();
+      return { bin_id: b.id, note_id: cur.id };
+    },
+    async binCardsRestore(bid, nids) {
+      need(); notBanned();
+      const b = db.bin.find(x => x.id === bid && x.owner_id === db.me && x.kind === 'cards');
+      if (!b) throw new Error('That isn\'t in your recycle bin any more.');
+      const target = db.decks.some(x => x.id === b.info.deck_id) ? b.info.deck_id : db.decks.some(x => x.id === b.info.root_id) ? b.info.root_id : null;
+      if (!target) throw new Error('The deck "' + (b.info.root_title || b.title) + '" isn\'t here any more. If it\'s in the recycle bin, restore it first.');
+      const pick = b.notes.filter(x => !nids || !nids.length || nids.includes(x.id));
+      if (!pick.length) throw new Error('Those cards aren\'t in this part of the recycle bin any more.');
+      pick.forEach(x => { x.deck_id = target; if (!db.notes.some(y => y.id === x.id)) db.notes.push(x); });
+      b.prog.filter(([u, k]) => pick.some(x => k.indexOf('n:' + x.id + ':') === 0)).forEach(([u, k, v]) => { if (db.users.some(x => x.id === u)) { db.prog[u] = db.prog[u] || {}; db.prog[u][k] = v; } });
+      pick.forEach(x => demoToldBack(b, x.id));
+      binCardsKeep(b, b.notes.filter(x => !pick.includes(x)));
+      save();
+      return { kind: 'cards', restored: pick.length, deck_id: target, id: target };
+    },
+    async modRemove(what, id, tell, reason) {   // (update 28)
+      need(); if (!(this.me() && this.me().isMod)) throw new Error('Only moderators can do that.');
+      reason = String(reason || '').trim().slice(0, 300) || null;
+      const item = what === 'deck' ? db.decks.find(x => x.id === id) : what === 'game' ? db.games.find(x => x.id === id) : what === 'collection' ? db.collections.find(x => x.id === id) : db.notes.find(x => x.id === id);
+      if (!item) throw new Error('That was already deleted.');
+      const creator = item.owner_id, title = what === 'card' ? notePlain(item).slice(0, 120) : item.title, dk = what === 'card' ? db.decks.find(x => x.id === item.deck_id) : null;
+      let binId;
+      if (what === 'card') binId = (await this.deleteNote(item)).bin_id;
+      else {
+        const was = db.me; const asOwner = fn => { db.me = creator; try { return fn(); } finally { db.me = was; } };   // (the owner's way, then the item moves to the moderator's bin)
+        const r = await asOwner(() => what === 'deck' ? this.deleteDeck(id) : what === 'game' ? this.deleteGame(item) : this.deleteCollection(id));
+        binId = r && r.binId;
+        const b = db.bin.find(x => x.id === binId);
+        if (b) { b.owner_id = db.me; b.info = Object.assign({}, b.info, { by_mod: true, owner_id: creator, owner_name: ownerName(creator) }); }
+      }
+      const b = db.bin.find(x => x.id === binId);
+      let told = false;
+      if (tell && creator !== db.me && b) {
+        const M = db.msg || (db.msg = { news: [], threads: [], posts: [], states: {}, pauses: [] }); M.notices = M.notices || [];
+        const nid = uid();
+        M.notices.push({ id: nid, user_id: creator, kind: 'removed', deck_id: null, main_id: null, deck_title: title, main_title: '', by_name: '', created_at: new Date().toISOString(),
+          details: { what, item_id: id, reason, deck_id: dk ? dk.id : null, deck_title: dk ? dk.title : null } });
+        b.info.told = Object.assign({}, b.info.told, { [id]: { notice: nid, what, title, reason, deck_id: dk ? dk.id : null, deck_title: dk ? dk.title : null } });
+        told = true;
+      }
+      if (reason && b) b.info.why = Object.assign({}, b.info.why, { [id]: reason });   // (update 28) kept for the record, told or not
+      save();
+      return { bin_id: binId, id, what, told };
+    },
+    async binCardsForget(bid, nids) {
+      need(); const b = db.bin.find(x => x.id === bid && x.owner_id === db.me && x.kind === 'cards');
+      if (!b) throw new Error('That isn\'t in your recycle bin any more.');
+      binCardsKeep(b, b.notes.filter(x => !(nids || []).includes(x.id))); save();
+    },
+    async modSetR2Limits(warnMb, pauseMb) {   // (update 27) the demo has no Cloudflare; this is only remembered
+      need();
+      if (!(warnMb >= 1 && pauseMb >= 1)) throw new Error('Please enter sizes in GB.');
+      if (warnMb > pauseMb) throw new Error('The warning should come before (or at) the pause.');
+      db.extras.r2_warn_mb = Math.round(warnMb); db.extras.r2_pause_mb = Math.round(pauseMb); save();
     },
     async copyDeck(id) {
       need(); notBanned();
@@ -3737,7 +3864,7 @@ function makeDemoBackend() {
           decks: db.decks.filter(d => d.owner_id === u.id && !d.parent_id).length };
       });
       return { used: players.reduce((a, p) => a + p.used, 0), files: players.reduce((a, p) => a + p.files, 0), default_mb: db.extras.default_mb, site_mb: db.extras.site_mb, leftover: 0, players,
-        r2_used: 0, r2_files: 0, r2_start_mb: db.extras.r2_start_mb == null ? 900 : db.extras.r2_start_mb, r2_size_mb: 10240, r2_warn_mb: 8192, r2_pause_mb: 9728 };
+        r2_used: 0, r2_files: 0, r2_start_mb: db.extras.r2_start_mb == null ? 900 : db.extras.r2_start_mb, r2_size_mb: 10240, r2_warn_mb: db.extras.r2_warn_mb || 8192, r2_pause_mb: db.extras.r2_pause_mb || 9728 };
     },
     async modSetStorageLimit(uid2, mode, mb) {
       need(); if (!db.users.some(u => u.id === uid2)) throw new Error('That player no longer exists.');
@@ -3789,6 +3916,10 @@ function makeDemoBackend() {
     async picSimilar() { return []; },
     async picFind() { return null; },
     async picPrintSave() {},
+    async picPreviews() { return {}; },   // (update 29)
+    async picChoice() {},
+    async modPicStats() { need(); return { picked: [], skipped: [], hidden: [], choices: 0 }; },
+    async modPicHide() { need(); },
     async modUnprinted() { return { left: 0, items: [] }; },
     async modSetR2Start(mb) {   // (update 24) the demo keeps pictures in this browser, so this is only remembered
       need();
@@ -4840,6 +4971,8 @@ function noticeTitle(n) {
     : n.kind === 'public' ? '“' + n.deck_title + '” is public again'
     : n.kind === 'due' ? (n.due_was ? 'New due date for “' + n.deck_title + '”: ' : '“' + n.deck_title + '” has a due date: ') + (n.due ? fmtDue(String(n.due).slice(0, 10)) : '')
     : n.kind === 'updated' ? '“' + n.deck_title + '” was updated'
+    : n.kind === 'removed' ? (n.details && n.details.what === 'card' ? 'A moderator removed a card from “' + (n.details.deck_title || '') + '”' : 'A moderator removed your ' + (MOD_WHAT[(n.details || {}).what] || 'item') + ' “' + n.deck_title + '”')
+    : n.kind === 'restored' ? (n.details && n.details.what === 'card' ? 'A moderator put back a card in “' + (n.details.deck_title || '') + '”' : 'A moderator put back your ' + (MOD_WHAT[(n.details || {}).what] || 'item') + ' “' + n.deck_title + '”')
     : '“' + n.deck_title + '” is no longer shared';
 }
 function noticeBody(n) {
@@ -4864,6 +4997,14 @@ function noticeBody(n) {
       reset.length && (C.reset || 0) > reset.length ? h('div', { class: 'small muted' }, '…and ' + ((C.reset || 0) - reset.length) + ' more.') : null,
       reset.length ? h('div', { class: 'msgtext small' }, 'Everything else keeps your progress.') : null,
       h('div', { class: 'row' }, open(n.deck_id, n.deck_title))];
+  }
+  if (n.kind === 'removed' || n.kind === 'restored') {   // (update 28) a moderator removed (or put back) something of yours
+    const D = n.details || {};
+    if (n.kind === 'removed') return [h('div', { class: 'msgtext' }, modRemoveMsg(D.what, n.deck_title, D.deck_title, D.reason)),
+      h('div', { class: 'msgtext small muted' }, 'If you have a question about it, you can write to the moderators from this page.')];
+    const link = D.what === 'game' ? '#/play/' + D.item_id : D.what === 'collection' ? '#/collection/' + D.item_id : '#/deck/' + (D.what === 'card' ? D.deck_id : D.item_id);
+    return [h('div', { class: 'msgtext' }, D.what === 'card' ? 'A moderator put back the card “' + n.deck_title + '” in your deck “' + (D.deck_title || '') + '”, just as it was.' : 'A moderator put back your ' + (MOD_WHAT[D.what] || 'item') + ' “' + n.deck_title + '”, just as it was.'),
+      h('div', { class: 'row' }, h('a', { class: 'btn light sm', href: link }, 'Open it'))];
   }
   if (n.kind === 'public') return [h('div', { class: 'msgtext' }, who + ' made “' + n.deck_title + '” public again, so anyone can find it in Browse. Your study progress is kept.'), h('div', { class: 'row' }, open(n.deck_id, n.deck_title))];
   return [h('div', { class: 'msgtext' }, who + ' made the deck “' + n.deck_title + '” private, so it can\'t be studied by others right now. Your study progress is kept in case it\'s shared again.')];
@@ -6720,6 +6861,14 @@ function previewFace(P, face, fs, keysActive) {
 }
 
 // a practice look at a question, just like studying it; nothing is saved. ‹ › move through the list; Edit for the deck's owner
+// (update 27) after a card is deleted: it's in the recycle bin, with Undo for a few seconds
+function cardDeletedToast(r, n, after, msg) {
+  if (!r || !r.bin_id) { toast('Card deleted'); return; }
+  toast(msg || 'Card moved to the recycle bin', false, { undo: async () => {
+    try { await api.binCardsRestore(r.bin_id, [n.id]); toast('Card restored ☆'); if (after) after(); }
+    catch (e) { toast(errText(e), true); }
+  } });
+}
 function questionPreview(S, list, start, o) {
   o = o || {};
   const P = pqDialog('Preview', true); P.dlg.classList.add('qpv');
@@ -6740,11 +6889,13 @@ function questionPreview(S, list, start, o) {
     catch (e) { face = h('div', { class: 'note' }, 'This question can\'t be shown.'); }
     const split = previewFace(P, face, fs, () => P.dlg.isConnected && !editing);
     const btn = (key, label, on, more) => h('button', Object.assign({ class: 'btn light sm', type: 'button', 'data-pv': key, onclick: on }, more || {}), label);
-    const where = qSubdeck(S, sc), canEdit = o.isOwner && sc.note, narrow = window.innerWidth < 700;   // (phones: icons only, so the buttons take one row)
+    const where = qSubdeck(S, sc), canEdit = o.isOwner && sc.note, narrow = window.innerWidth < 700;
+    const meNow = api.me(), canDel = !!(sc.note && meNow && (o.isOwner || meNow.isMod));   // (update 27) moderators can delete single cards too   // (phones: icons only, so the buttons take one row)
     const hasHint = side === 'front' && !hint && cardHint(sc);
     fill(P.body,
       h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', { class: 'small muted' }, where ? '📁 ' + where : ''),
-        h('b', { class: 'small', 'aria-live': 'polite' }, side === 'front' ? 'Question' : 'Answer'), h('span', { class: 'small muted' }, 'Practice look · nothing is saved')),
+        h('b', { class: 'small', 'aria-live': 'polite' }, side === 'front' ? 'Question' : 'Answer'),
+        canDel && narrow ? delBtn(sc) : h('span', { class: 'small muted' }, 'Practice look · nothing is saved')),   // (phones: delete sits up here, so the buttons below keep to one row)
       face,
       h('div', { class: 'pv-foot' }, h('div', { class: 'row qpv-btns', style: { gap: '6px', justifyContent: 'center' } },
         fs.isOn() && !narrow ? btn('prev', '‹ Previous', () => move(-1), { disabled: i <= 0, class: 'btn light sm qpv-side' }) : null,
@@ -6752,6 +6903,7 @@ function questionPreview(S, list, start, o) {
         hasHint ? btn('hint', 'Show the hint', () => { hint = true; draw('hint'); }) : null,
         tts.ok ? btn('read', narrow ? '🔊' : '🔊 Read aloud', () => speakCard(sc, side, S.deckLangs), { title: 'Read aloud', 'aria-label': 'Read aloud' }) : null,
         canEdit ? btn('edit', narrow ? '✏' : '✏ Edit', () => editCard(sc), { title: 'Edit', 'aria-label': 'Edit' }) : null,
+        canDel && !narrow ? delBtn(sc) : null,
         btn('fs', narrow ? (fs.isOn() ? '✕' : '⛶') : fs.isOn() ? '✕ Leave fullscreen' : '⛶ Fullscreen', () => fs.toggle(), { title: (fs.isOn() ? 'Leave fullscreen' : 'Fullscreen') + ' (' + keyLabel(keyOf('preview', 'fs')) + ')', 'aria-label': fs.isOn() ? 'Leave fullscreen' : 'Fullscreen' }),
         fs.isOn() && !narrow ? btn('next', 'Next ›', () => move(1), { disabled: i >= list.length - 1, class: 'btn light sm qpv-side' }) : null),
       // (in fullscreen, Previous and Next sit on the same row as the other buttons, so the picture can be bigger)
@@ -6760,6 +6912,35 @@ function questionPreview(S, list, start, o) {
     const b = P.body.querySelector('[data-pv="' + keep + '"]:not([disabled])') || P.body.querySelector('[data-pv="flip"]');
     if (b && keep) b.focus({ preventScroll: true });
     fitDialogPic(P.dlg, P.body, fs.isOn() || split);
+  }
+  // (update 27) delete this card (two clicks): it goes to the recycle bin; a moderator's goes to their own bin
+  let changed = false;
+  P.onClose(() => { if (changed) render(); });
+  function delBtn(sc) {
+    const narrow = window.innerWidth < 700, mine = o.isOwner;
+    const b = h('button', { class: 'btn light sm qpv-del', type: 'button', 'data-pv': 'del', title: 'Delete this card', 'aria-label': 'Delete this card' }, narrow ? '🗑' : '🗑 Delete');
+    let armed = false, t;
+    b.addEventListener('click', async () => {
+      if (!mine) {   // (update 28) a moderator: the pop-up asks whether to tell the creator, and why
+        const r0 = await modRemoveDialog({ what: 'card', id: sc.note.id, title: notePlain(sc.note).slice(0, 120), owner: S.bundle && S.bundle.root ? S.bundle.root.owner_name : '', deckTitle: qSubdeck(S, sc) || (S.bundle && S.bundle.root ? S.bundle.root.title : '') });
+        if (!r0) return;
+        const id = sc.note.id; changed = true;
+        for (let k = list.length - 1; k >= 0; k--) if (list[k].note && list[k].note.id === id) { list.splice(k, 1); if (k < i) i--; }
+        if (!list.length) P.close(); else { if (i >= list.length) i = list.length - 1; side = 'front'; draw('del'); }
+        modRemovedToast(r0, 'card', () => { if (P.dlg.isConnected) P.close(); else render(); });
+        return;
+      }
+      if (!armed) { armed = true; b.classList.add('armed'); b.textContent = narrow ? '🗑?' : 'Click again to delete'; t = setTimeout(() => { armed = false; b.classList.remove('armed'); b.textContent = narrow ? '🗑' : '🗑 Delete'; }, 4000); return; }
+      clearTimeout(t); b.disabled = true;
+      try {
+        const r = await api.deleteNote(sc.note), id = sc.note.id;
+        changed = true;
+        for (let k = list.length - 1; k >= 0; k--) if (list[k].note && list[k].note.id === id) { list.splice(k, 1); if (k < i) i--; }
+        if (!list.length) P.close(); else { if (i >= list.length) i = list.length - 1; side = 'front'; draw('del'); }
+        cardDeletedToast(r, sc.note, () => { if (P.dlg.isConnected) P.close(); else render(); });
+      } catch (e) { toast(errText(e), true); b.disabled = false; }
+    });
+    return b;
   }
   function editCard(sc) {
     editing = true;
@@ -6884,13 +7065,53 @@ function copyDeckButton(root) {
   });
   return b;
 }
+// (update 28) a moderator deletes someone's deck, game, collection or card: tell the creator (ticked), with an optional reason
+const MOD_WHAT = { deck: 'deck', game: 'image quiz', collection: 'collection', card: 'card' };
+function modRemoveMsg(what, title, deckTitle, reason) {
+  return (what === 'card' ? 'A moderator removed a card from your deck “' + (deckTitle || '') + '”: “' + title + '”.' : 'A moderator removed your ' + MOD_WHAT[what] + ' “' + title + '”.')
+    + (reason ? ' This was deleted because of: ' + reason : '');
+}
+function modRemoveDialog(o) {   // o: { what, id, title, owner, deckTitle } → resolves to the result, or null if cancelled
+  return new Promise(resolve => {
+    const P = pqDialog('Delete ' + (o.what === 'card' ? 'this card' : 'this ' + MOD_WHAT[o.what]) + '?');
+    let done = false; P.onClose(() => { if (!done) resolve(null); });
+    const tell = h('input', { type: 'checkbox', checked: true }), reason = h('textarea', { class: 'inp', rows: 2, maxlength: 300, placeholder: 'For example: it had someone\'s private information', 'aria-label': 'Reason (optional)' });
+    const preview = h('div', { class: 'note small modrm-preview' }), hint = h('span', { class: 'small muted' });
+    const show = () => { preview.hidden = !tell.checked;
+      hint.textContent = tell.checked ? (o.owner || 'The creator') + ' sees it in their message, and it\'s kept in your recycle bin.' : 'Only you see it: it\'s kept in your recycle bin, so you remember why.';
+      fill(preview, h('b', null, 'What ' + (o.owner || 'the creator') + ' will see: '), modRemoveMsg(o.what, o.title, o.deckTitle, reason.value.trim())); };
+    tell.addEventListener('change', show); reason.addEventListener('input', show); show();
+    const go = h('button', { class: 'btn danger', type: 'button' }, icon('trash', 16), 'Delete');
+    go.addEventListener('click', async () => {
+      go.disabled = true;
+      try { const r = await api.modRemove(o.what, o.id, tell.checked, reason.value.trim()); done = true; P.close(); resolve(r || { bin_id: null }); }
+      catch (e) { toast(errText(e), true); go.disabled = false; }
+    });
+    P.body.append(
+      h('p', { style: { margin: 0 } }, h('b', null, '“' + o.title + '”'), o.owner ? ' by ' + o.owner : '', '. It goes to your recycle bin for 30 days, so you can put it back on ' + (o.owner ? o.owner + '\'s' : 'its creator\'s') + ' account.'),
+      h('label', { class: 'check' }, tell, ' Tell the creator'),
+      h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'Reason (optional)'), reason, hint),
+      preview,
+      h('div', { class: 'row' }, go, h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')));
+  });
+}
+// after a moderator's removal: it's in their bin, with Undo for a few seconds
+function modRemovedToast(r, what, after) {
+  if (!r || !r.bin_id) { toast('Deleted'); return; }
+  toast((what === 'card' ? 'Card' : 'It') + ' moved to your recycle bin' + (r.told ? ' (the creator was told)' : ''), false, { undo: async () => {
+    try { if (what === 'card') await api.binCardsRestore(r.bin_id, [r.id]); else await api.binRestore(r.bin_id); toast('Put back ☆'); if (after) after(); }
+    catch (e) { toast(errText(e), true); }
+  } });
+}
 function modDeleteDeckButton(d) {
   const b = h('button', { class: 'btn danger sm', type: 'button', title: 'Only moderators see this button' }, icon('trash', 16), 'Delete (moderator)');
-  let armed = false, t;
+  let t;
   b.addEventListener('click', async () => {
-    if (!armed) { armed = true; b.classList.add('armed'); b.lastChild.textContent = 'Click again to delete this deck forever'; t = setTimeout(() => { armed = false; b.classList.remove('armed'); b.lastChild.textContent = 'Delete (moderator)'; }, 5000); return; }
+    // (update 28) the moderator's pop-up asks first
     clearTimeout(t); b.disabled = true;
-    try { await api.modDeleteDeck(d.id); refreshModBadge(true); toast('Deck deleted'); go('/'); } catch (e) { toast(errText(e), true); b.disabled = false; }
+    b.disabled = false; b.classList.remove('armed');
+    const r = await modRemoveDialog({ what: 'deck', id: d.id, title: d.title, owner: d.owner_name });
+    if (r) { refreshModBadge(true); modRemovedToast(r, 'deck', () => go('/deck/' + d.id)); go('/'); }
   });
   onCleanup(() => clearTimeout(t));
   return b;
@@ -8443,7 +8664,7 @@ async function viewDeckEditor(id) {
       del.addEventListener('click', async () => {
         if (!armedD) { armedD = true; del.style.background = '#fff0f2'; del.title = 'Click again to delete'; toast('Click the bin again to delete this card'); td = setTimeout(() => { armedD = false; del.style.background = ''; }, 4000); return; }
         clearTimeout(td); del.disabled = true;
-        try { await api.deleteNote(x); B.notes = B.notes.filter(y => y.id !== x.id); toast('Card deleted'); drawList(); } catch (e) { toast(errText(e), true); del.disabled = false; }
+        try { const r = await api.deleteNote(x); B.notes = B.notes.filter(y => y.id !== x.id); drawList(); cardDeletedToast(r, x, () => render()); } catch (e) { toast(errText(e), true); del.disabled = false; }
       });
       const move = B.decks.length > 1 ? h('select', { class: 'inp', 'aria-label': 'Move to deck', style: { width: 'auto', minHeight: '36px', padding: '4px 8px' } },
         deckOrder(B, root.id).map(y => h('option', { value: y.id }, ' '.repeat(deckDepth(B, y.id) * 2) + y.title))) : null;
@@ -10216,7 +10437,7 @@ function sketchRead(t) {
   const g = new Float32Array(w * h); for (let i = 0; i < g.length; i++) g[i] = raw.charCodeAt(i);
   return { w, h, g };
 }
-async function grayFrom(src, max) {   // a Blob or a link → { w, h (full size), g (grey, at most max across), gw, gh }
+async function drawSmall(src, max) {   // a Blob or a link → { w, h (full size), gw, gh, cx (a canvas at most max across, white behind) }
   let im, close = () => {};
   if (src instanceof Blob) { im = await createImageBitmap(src); close = () => im.close && im.close(); }
   else { im = await new Promise((res, rej) => { const x = new Image(); x.crossOrigin = 'anonymous'; x.referrerPolicy = 'no-referrer'; x.onload = () => res(x); x.onerror = () => rej(new Error('picture')); x.src = src; }); }
@@ -10230,12 +10451,37 @@ async function grayFrom(src, max) {   // a Blob or a link → { w, h (full size)
   while (cw / 2 > gw * 1.5) { const n = document.createElement('canvas'); n.width = Math.round(cw / 2); n.height = Math.round(ch / 2); n.getContext('2d').drawImage(cv, 0, 0, n.width, n.height); cv = n; cw = n.width; ch = n.height; }
   const out = document.createElement('canvas'); out.width = gw; out.height = gh; const ox = out.getContext('2d', { willReadFrequently: true });
   ox.fillStyle = '#fff'; ox.fillRect(0, 0, gw, gh); ox.drawImage(cv, 0, 0, gw, gh);
-  return { w: W, h: H, gw, gh, g: grayOf(ox.getImageData(0, 0, gw, gh).data, gw, gh) };
+  return { w: W, h: H, gw, gh, cx: ox };
+}
+async function grayFrom(src, max) {   // → { w, h (full size), g (grey, at most max across), gw, gh }
+  const r = await drawSmall(src, max);
+  return { w: r.w, h: r.h, gw: r.gw, gh: r.gh, g: grayOf(r.cx.getImageData(0, 0, r.gw, r.gh).data, r.gw, r.gh) };
+}
+// (update 29) the colours too: { w, h (full size), gw, gh, r, g, b } — and the grey picture made from them
+async function rgbFrom(src, max) {
+  const o = await drawSmall(src, max), n = o.gw * o.gh, d = o.cx.getImageData(0, 0, o.gw, o.gh).data;
+  const r = new Float32Array(n), g = new Float32Array(n), b = new Float32Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) { r[i] = d[j]; g[i] = d[j + 1]; b[i] = d[j + 2]; }
+  return { w: o.w, h: o.h, gw: o.gw, gh: o.gh, r, g, b, cx: o.cx };
+}
+const greyOfRgb = C => { const g = new Float32Array(C.gw * C.gh); for (let i = 0; i < g.length; i++) g[i] = .299 * C.r[i] + .587 * C.g[i] + .114 * C.b[i]; return { w: C.gw, h: C.gh, g }; };
+// a small colour preview, stored with the fingerprint (about 2-3 KB): the careful check compares edges and colours on it
+const SIM_PREVIEW = 128;
+async function previewOf(C) {
+  const cv = C.cx.canvas, get = (t, q) => new Promise(res => { try { cv.toBlob(res, t, q); } catch (e) { res(null); } });
+  let b = await get('image/webp', .7);
+  if (!b || b.type !== 'image/webp') b = await get('image/jpeg', .8);   // (some browsers can't make WebP)
+  if (!b) return null;
+  const u = await new Promise(res => { const f = new FileReader(); f.onload = () => res(String(f.result || '')); f.onerror = () => res(''); f.readAsDataURL(b); });
+  return /^data:image\/(webp|jpeg);base64,/.test(u) && u.length <= 16000 ? u : null;
 }
 async function picturePrint(src) {
   const r = await grayFrom(src, SIM_SKETCH);
-  const cx = r.gw * .15, cy = r.gh * .15;
-  return { w: r.w, h: r.h, d1: dHash(r.g, r.gw, r.gh), d2: dHash(r.g, r.gw, r.gh, cx, cy, r.gw * .7, r.gh * .7), sketch: sketchText(r.g, r.gw, r.gh) };
+  const cx = r.gw * .15, cy = r.gh * .15, qw = r.gw * .6, qh = r.gh * .6;
+  const pr = { w: r.w, h: r.h, d1: dHash(r.g, r.gw, r.gh), d2: dHash(r.g, r.gw, r.gh, cx, cy, r.gw * .7, r.gh * .7), sketch: sketchText(r.g, r.gw, r.gh),
+    q: [[0, 0], [.4, 0], [0, .4], [.4, .4]].map(([u, v]) => dHash(r.g, r.gw, r.gh, u * r.gw, v * r.gh, qw, qh)) };   // (update 29) its four corners
+  try { const C = await rgbFrom(src, SIM_PREVIEW); pr.rgb = C; pr.preview = await previewOf(C); } catch (e) { pr.preview = null; }
+  return pr;
 }
 // how well picture A (scaled by s, moved by tx, ty) lies over picture B: correlation over the part they share (-1 to 1)
 function nccAt(A, B, s, tx, ty, minShare, step) {
@@ -10262,14 +10508,14 @@ function alignPics(A, B, near, fine) {
   const share = (a, b) => .5 * Math.min(a.w * a.h, b.w * b.h);
   let best = [];
   const keep = (r, n) => { best.push(r); best.sort((x, y) => y.score - x.score); if (best.length > n) best.length = n; };
-  if (!near) {   // round 1: small (16 across), every size from 0.45× to 2.2× and every position
+  if (!near) {   // round 1: small (16 across), every size from 0.35× to 2.2× and every position
     const a = shrinkTo(A, 16), b = shrinkTo(B, 16), f = (A.w / a.w) / (B.w / b.w);
-    for (let i = 0; i < 28; i++) {
-      const sR = .45 * Math.pow(2.2 / .45, i / 27), s = sR * f;   // sR: the size of A relative to B
+    for (let i = 0; i < 32; i++) {
+      const sR = .35 * Math.pow(2.2 / .35, i / 31), s = sR * f;   // sR: the size of A relative to B
       const min = share({ w: a.w * s, h: a.h * s }, b);
       for (let ty = Math.round(-a.h * s + 2); ty <= b.h - 2; ty++) for (let tx = Math.round(-a.w * s + 2); tx <= b.w - 2; tx++) {
         const sc = nccAt(a, b, s, tx, ty, min);
-        if (sc > -1) keep({ score: sc, s: s * (b.w ? (B.w / b.w) / (A.w / a.w) : 1), tx: tx * B.w / b.w, ty: ty * B.h / b.h }, 3);
+        if (sc > -1) keep({ score: sc, s: s * (b.w ? (B.w / b.w) / (A.w / a.w) : 1), tx: tx * B.w / b.w, ty: ty * B.h / b.h }, 5);
       }
     }
   } else best = [near];
@@ -10277,10 +10523,12 @@ function alignPics(A, B, near, fine) {
   let top = { score: -1 };
   best.forEach(c => {
     for (let k = -3; k <= 3; k++) {
-      const s = c.s * (1 + k * (fine ? .006 : .02)), min = share({ w: A.w * s, h: A.h * s }, B), r = fine ? 5 : Math.max(2, Math.round(B.w / 16));
-      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-        const sc = nccAt(A, B, s, c.tx + dx, c.ty + dy, min, fine ? 2 : 1);
-        if (sc > top.score) top = { score: sc, s, tx: c.tx + dx, ty: c.ty + dy };
+      const s = c.s * (1 + k * (fine === 'mid' ? .02 : fine ? .006 : .02)), min = share({ w: A.w * s, h: A.h * s }, B), r = fine === 'mid' ? 8 : fine ? 5 : Math.max(2, Math.round(B.w / 16));
+      // (the size changes the corner's place too: keep the middle where it was)
+      const cx = fine === 'mid' ? (A.w / 2) * (c.s - s) : 0, cy = fine === 'mid' ? (A.h / 2) * (c.s - s) : 0;
+      for (let dy = -r; dy <= r; dy += fine === 'mid' ? 2 : 1) for (let dx = -r; dx <= r; dx += fine === 'mid' ? 2 : 1) {
+        const sc = nccAt(A, B, s, c.tx + cx + dx, c.ty + cy + dy, min, fine ? 2 : 1);
+        if (sc > top.score) top = { score: sc, s, tx: c.tx + cx + dx, ty: c.ty + cy + dy };
       }
     }
   });
@@ -10311,38 +10559,254 @@ function sameish(A, B) {
   const a = { w, h, g: shrinkGray(A.g, A.w, A.h, w, h) }, b = { w, h, g: shrinkGray(B.g, B.w, B.h, w, h) };
   return nccAt(a, b, 1, 0, 0, 1) >= .97;
 }
+// ---------- (update 29) the careful check: edges, colours, matching corners and changed labels ----------
+// picture edges (how sharply the brightness changes at each spot)
+function sobel(P) {
+  const { w, h, g } = P, o = new Float32Array(w * h);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x, gx = g[i - w + 1] + 2 * g[i + 1] + g[i + w + 1] - g[i - w - 1] - 2 * g[i - 1] - g[i + w - 1], gy = g[i + w - 1] + 2 * g[i + w] + g[i + w + 1] - g[i - w - 1] - 2 * g[i - w] - g[i - w + 1];
+    o[i] = Math.sqrt(gx * gx + gy * gy);
+  }
+  return { w, h, g: o };
+}
+// colours the way eyes see them (CIE Lab): L is brightness, A and B are the colour itself
+const SRGB_LIN = (() => { const t = new Float32Array(256); for (let i = 0; i < 256; i++) { const c = i / 255; t[i] = c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); } return t; })();
+function labOf(C) {
+  const n = C.gw * C.gh, L = new Float32Array(n), A = new Float32Array(n), B = new Float32Array(n), f = t => t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116;
+  let chroma = 0;
+  for (let i = 0; i < n; i++) {
+    const r = SRGB_LIN[Math.max(0, Math.min(255, C.r[i] | 0))], g = SRGB_LIN[Math.max(0, Math.min(255, C.g[i] | 0))], b = SRGB_LIN[Math.max(0, Math.min(255, C.b[i] | 0))];
+    const fx = f((.4124 * r + .3576 * g + .1805 * b) / .95047), fy = f(.2126 * r + .7152 * g + .0722 * b), fz = f((.0193 * r + .1192 * g + .9505 * b) / 1.08883);
+    L[i] = 116 * fy - 16; A[i] = 500 * (fx - fy); B[i] = 200 * (fy - fz); chroma += Math.hypot(A[i], B[i]);
+  }
+  return { w: C.gw, h: C.gh, L, A, B, chroma: n ? chroma / n : 0 };
+}
+// for each spot of B inside the shared part: the spot of A that lies under it (or -1)
+function overlapMap(A, B, al) {
+  const m = new Int32Array(B.w * B.h).fill(-1);
+  for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) {
+    const ax = Math.floor((x - al.tx) / al.s), ay = Math.floor((y - al.ty) / al.s);
+    if (ax >= 0 && ay >= 0 && ax < A.w && ay < A.h) m[y * B.w + x] = ay * A.w + ax;
+  }
+  return m;
+}
+// how different the colours are over the shared part (0 = the same; brightness counts half, so a lighter copy still matches)
+function colourGap(LA, LB, m) {
+  let s = 0, n = 0;
+  for (let j = 0; j < m.length; j++) { const i = m[j]; if (i < 0) continue; s += Math.sqrt(.25 * (LA.L[i] - LB.L[j]) ** 2 + (LA.A[i] - LB.A[j]) ** 2 + (LA.B[i] - LB.B[j]) ** 2); n++; }
+  return n ? s / n : 999;
+}
+// corners (Harris): the n strongest, at least 3 spots apart
+function corners(P, n) {
+  const { w, h, g } = P, xx = new Float32Array(w * h), yy = new Float32Array(w * h), xy = new Float32Array(w * h), R = new Float32Array(w * h);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, gx = (g[i + 1] - g[i - 1]) / 2, gy = (g[i + w] - g[i - w]) / 2; xx[i] = gx * gx; yy[i] = gy * gy; xy[i] = gx * gy; }
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    let a = 0, b = 0, c = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const k = (y + dy) * w + x + dx; a += xx[k]; b += yy[k]; c += xy[k]; }
+    R[y * w + x] = a * b - c * c - .05 * (a + b) * (a + b);
+  }
+  const out = [];
+  for (let y = 7; y < h - 7; y++) for (let x = 7; x < w - 7; x++) {
+    const v = R[y * w + x]; if (v <= 1e3) continue;
+    let top = true;
+    for (let dy = -3; dy <= 3 && top; dy++) for (let dx = -3; dx <= 3; dx++) if ((dx || dy) && R[(y + dy) * w + x + dx] > v) { top = false; break; }
+    if (top) out.push({ x, y, v });
+  }
+  return out.sort((p, q) => q.v - p.v).slice(0, n);
+}
+// a small patch around a spot (8 × 8 samples, r spots each way), evened out; null when it's flat
+function patchAt(P, x, y, r) {
+  const v = new Float32Array(64); let s = 0, ss = 0;
+  for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+    const px = Math.max(0, Math.min(P.w - 1.001, x + (i - 3.5) / 3.5 * r)), py = Math.max(0, Math.min(P.h - 1.001, y + (j - 3.5) / 3.5 * r));
+    const x0 = Math.floor(px), y0 = Math.floor(py), fx = px - x0, fy = py - y0, k = y0 * P.w + x0;
+    const t = P.g[k] * (1 - fx) * (1 - fy) + P.g[k + 1] * fx * (1 - fy) + P.g[k + P.w] * (1 - fx) * fy + P.g[k + P.w + 1] * fx * fy;
+    v[j * 8 + i] = t; s += t; ss += t * t;
+  }
+  const m = s / 64, sd = Math.sqrt(Math.max(0, ss / 64 - m * m)); if (sd < 6) return null;
+  for (let i = 0; i < 64; i++) v[i] = (v[i] - m) / sd;
+  return v;
+}
+// do A's corners turn up at the same places in B, looking the same up close? (the share of A's corners that do; null: too few corners)
+function cornerAgree(a, b, al) {
+  const ka = corners(a, 60), kb = corners(b, 150);
+  let tried = 0, ok = 0;
+  for (const p of ka) {
+    const X = al.tx + p.x * al.s, Y = al.ty + p.y * al.s;
+    if (X < 7 || Y < 7 || X > b.w - 8 || Y > b.h - 8) continue;
+    const pa = patchAt(a, p.x, p.y, 5); if (!pa) continue;
+    tried++;
+    let best = -1;
+    for (const q of kb) {
+      if (Math.abs(q.x - X) > 3.5 || Math.abs(q.y - Y) > 3.5) continue;
+      const pb = patchAt(b, q.x, q.y, 5 * al.s); if (!pb) continue;
+      let d = 0; for (let i = 0; i < 64; i++) d += pa[i] * pb[i];
+      best = Math.max(best, d / 64);
+    }
+    if (best >= .6) ok++;
+  }
+  return tried >= 8 ? ok / tried : null;
+}
+// the same picture with different words on it? Count the small parts (8 × 8) that don't match up close, where there's
+// something to see: busy with edges in one picture and bare in the other (words on a plain background), or not alike at all
+// (a label drawn over the picture)
+function changedParts(a, b, m) {
+  const ea = sobel(a), eb = sobel(b);
+  let sa = 0, sb = 0, n = 0;
+  for (let j = 0; j < m.length; j++) { const i = m[j]; if (i < 0) continue; sa += ea.g[i]; sb += eb.g[j]; n++; }
+  if (n < 100 || sa <= 0 || sb <= 0) return { changed: 0, parts: 0, where: [] };
+  const ma = sa / n, mb = sb / n, bw = Math.ceil(b.w / 8), bh = Math.ceil(b.h / 8), K = bw * bh;
+  const EA = new Float32Array(K), EB = new Float32Array(K), RA = new Float32Array(K), RB = new Float32Array(K), cnt = new Int32Array(K);
+  const S = [0, 0, 0, 0, 0].map(() => new Float32Array(K));   // sums of a, b, a², b², ab for each part
+  for (let y = 1; y < b.h - 1; y++) for (let x = 1; x < b.w - 1; x++) {
+    const j = y * b.w + x, i = m[j]; if (i < 0) continue;
+    const k = (y >> 3) * bw + (x >> 3), u = a.g[i], v = b.g[j];
+    EA[k] += ea.g[i] / ma; EB[k] += eb.g[j] / mb; RA[k] += ea.g[i]; RB[k] += eb.g[j]; cnt[k]++;
+    S[0][k] += u; S[1][k] += v; S[2][k] += u * u; S[3][k] += v * v; S[4][k] += u * v;
+  }
+  let parts = 0; const where = [];
+  for (let k = 0; k < K; k++) {
+    const c = cnt[k]; if (c < 48) continue;
+    parts++;
+    const x = EA[k] / c, y = EB[k] / c, hi = Math.max(x, y), lo = Math.min(x, y), raw = Math.max(RA[k], RB[k]) / c;
+    const va = S[2][k] / c - (S[0][k] / c) ** 2, vb = S[3][k] / c - (S[1][k] / c) ** 2, sd = Math.sqrt(Math.max(va, vb, 0));
+    const bare = hi > 1.6 && lo < .3 * hi && raw > 60;
+    let ncc = 1;
+    if (!bare && sd > 25 && raw > 60) {   // not alike even when nudged a spot either way?
+      const bx = (k % bw) * 8, by = Math.floor(k / bw) * 8; ncc = -1;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        let p = 0, q = 0, pp = 0, qq = 0, pq = 0, nn = 0;
+        for (let y = by; y < Math.min(b.h, by + 8); y++) for (let x = bx; x < Math.min(b.w, bx + 8); x++) {
+          const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= b.w || yy >= b.h) continue;
+          const i = m[y * b.w + x]; if (i < 0) continue;
+          const u = a.g[i], v = b.g[yy * b.w + xx]; p += u; q += v; pp += u * u; qq += v * v; pq += u * v; nn++;
+        }
+        if (nn < 40) continue;
+        const v1 = pp / nn - (p / nn) ** 2, v2 = qq / nn - (q / nn) ** 2;
+        ncc = Math.max(ncc, v1 > 4 && v2 > 4 ? (pq / nn - p * q / nn / nn) / Math.sqrt(v1 * v2) : 0);
+      }
+    }
+    const unlike = ncc < .25;
+    if (bare || unlike) where.push([k % bw, Math.floor(k / bw), bare ? 'e' : 'n', +ncc.toFixed(2), Math.round(sd), Math.round(raw)]);
+  }
+  return { changed: where.length, parts, where, bw, bh };
+}
+// the two pictures at the same sharpness: when one shows the other smaller (a crop), shrink the bigger-looking one to match
+function sameScale(a, b, al) {
+  if (al.s < .9) {
+    const w = Math.max(2, Math.round(a.w * al.s)), h = Math.max(2, Math.round(a.h * al.s)), a2 = { w, h, g: shrinkGray(a.g, a.w, a.h, w, h) };
+    return { a: a2, b, al: { s: al.s * a.w / w, tx: al.tx, ty: al.ty, score: al.score } };
+  }
+  if (al.s > 1.1) {
+    const k = 1 / al.s, w = Math.max(2, Math.round(b.w * k)), h = Math.max(2, Math.round(b.h * k)), b2 = { w, h, g: shrinkGray(b.g, b.w, b.h, w, h) };
+    return { a, b: b2, al: { s: al.s * w / b.w, tx: al.tx * w / b.w, ty: al.ty * h / b.h, score: al.score } };
+  }
+  return { a, b, al };
+}
+// everything about one candidate: mine = { A (sketch), C (colours at 128), a (grey), Lab }; c = a candidate with its sketch and preview colours
+function simMeasure(mine, c) {
+  const B = sketchRead(c.sketch); if (!B || !c.C) return null;
+  const al64 = c.al64 || alignPics(mine.A, B);
+  const a = mine.a, b = greyOfRgb(c.C);
+  const s0 = al64.s * (mine.A.w / a.w) * (b.w / B.w);
+  const alm = alignPics(a, b, { s: s0, tx: al64.tx * b.w / B.w, ty: al64.ty * b.h / B.h, score: 0 }, 'mid');   // (update 29) ±6% first, then finely
+  const al = alm.score > -1 ? alignPics(a, b, alm, true) : alm;
+  if (!(al.score > -1)) return { g64: al64.score, edge: -1, al64, B };
+  const z = sameScale(a, b, al);
+  const minShare = .3 * Math.min(z.a.w * z.a.h * z.al.s * z.al.s, z.b.w * z.b.h);   // (the part they share, in B's spots: a crop covers only part of B)
+  const edge = nccAt(sobel(z.a), sobel(z.b), z.al.s, z.al.tx, z.al.ty, minShare);
+  const m = overlapMap(a, b, al), Lb = labOf(c.C);
+  const greyMix = (mine.Lab.chroma < 4) !== (Lb.chroma < 4);   // one in colour, the other grey (or black and white)
+  return { g64: al64.score, g128: al.score, edge, col: colourGap(mine.Lab, Lb, m), greyMix, al, al64, a, b, B, z };
+}
+// the same picture with different labels (or words) on it, compared at 256 across: true / false
+async function labelsDiffer(A256, c) {
+  const B256 = await Promise.race([grayFrom(c.url, 256), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 5000))]);
+  const a = { w: A256.gw, h: A256.gh, g: A256.g }, b = { w: B256.gw, h: B256.gh, g: B256.g }, al0 = c.m.al;
+  const al = alignPics(a, b, { s: al0.s * (c.m.a.w / a.w) * (b.w / c.m.b.w), tx: al0.tx * b.w / c.m.b.w, ty: al0.ty * b.h / c.m.b.h, score: 0 }, true);
+  if (!(al.score > .5)) return false;
+  const z = sameScale(a, b, al), p = changedParts(z.a, z.b, overlapMap(z.a, z.b, z.al));
+  c.parts = p; p.al = +al.score.toFixed(3);
+  return p.changed >= SIM_RULE.labels && p.changed <= p.parts * .3;
+}
+// the rule, checked on test pictures (testing/t_picmatch.py): the same picture at other sizes, cropped (down to about a third),
+// lighter, sharper, with a border, in grey, or with other labels — and pictures that aren't the same (a photo, a foot and an
+// X-ray that once matched each other, mirrored and upside-down copies, and two look-alike diagrams). Corners: wrong pairs
+// scored at most .25, real ones at least .43.
+const SIM_RULE = { edge: .52, col: 22, greyEdge: .8, sure: .62, kp: .35, labels: 3 };
+function simDecide(x, kp) {
+  if (!x || x.edge < .35) return false;
+  if (x.greyMix) return x.edge >= SIM_RULE.greyEdge && x.g128 >= .8;   // a grey copy of a colour picture: only when the edges match almost exactly
+  if (x.col > SIM_RULE.col) return false;
+  if (x.edge >= SIM_RULE.sure) return true;
+  if (x.edge >= SIM_RULE.edge) return kp == null || kp >= SIM_RULE.kp;   // a closer look at its corners when it's not clear-cut
+  return kp != null && kp >= .6 && x.g128 >= .85;   // (a crop whose edges are fuzzier, but whose corners match well)
+}
 // the careful round: which of the database's candidates really look like this picture? up to 6, closest first
 async function similarPictures(src, print, onBusy) {
   if (DEMO || !api.picSimilar) return null;
   let pr = print;
-  try { if (!pr) pr = await picturePrint(src); } catch (e) { return null; }
+  try { if (!pr || !pr.rgb) pr = Object.assign({}, pr || {}, await picturePrint(src)); } catch (e) { return null; }
   let cands = [];
   try { cands = await api.picSimilar(pr); } catch (e) { return null; }
   if (!cands || !cands.length) return { print: pr, items: [] };
   if (onBusy) onBusy();
   const A = sketchRead(pr.sketch);
-  if (!A) return { print: pr, items: [] };
-  const scored = [];
+  if (!A || !pr.rgb) return { print: pr, items: [] };
+  const tick = () => new Promise(r => setTimeout(r, 0));   // (keep the page responsive)
+  // 1) the quick look, on the tiny sketches: keep the 8 that line up best
+  let first = [];
   for (const c of cands) {
     const B = sketchRead(c.sketch); if (!B) continue;
-    const al = alignPics(A, B);
-    if (al.score >= .7) scored.push(Object.assign({}, c, { score: al.score, al, A, B }));
-    await new Promise(r => setTimeout(r, 0));   // (keep the page responsive)
+    const al64 = alignPics(A, B);
+    if (al64.score >= .4) first.push(Object.assign({}, c, { al64 }));
+    await tick();
   }
-  scored.sort((x, y) => y.score - x.score);
-  const best = scored.length ? scored[0].score : 0, items = [];
+  first = first.sort((x, y) => y.al64.score - x.al64.score).slice(0, 8);
+  if (!first.length) return { print: pr, items: [] };
+  // 2) their stored previews (or, for a picture stored before update 29, the picture itself)
+  let pv = {};
+  try { pv = (api.picPreviews && await api.picPreviews(first.map(c => c.path))) || {}; } catch (e) { pv = {}; }
+  const mine = { A, C: pr.rgb, a: greyOfRgb(pr.rgb), Lab: labOf(pr.rgb) };
+  const measured = [];
+  for (const c of first) {
+    try { c.C = await rgbFrom(pv[c.path] || c.url, SIM_PREVIEW); } catch (e) { continue; }
+    const x = simMeasure(mine, c); await tick();
+    if (x && x.edge >= .35) measured.push(Object.assign(c, { m: x, score: x.edge, al: x.al64, A, B: x.B }));
+  }
+  // 3) a closer look at the corners for the 3 best ones that aren't clear-cut
+  measured.sort((x, y) => y.score - x.score);
+  let looked = 0;
+  for (const c of measured) {
+    if (looked < 3 && !c.m.greyMix && c.m.edge < SIM_RULE.sure && c.m.col <= SIM_RULE.col) { c.kp = cornerAgree(c.m.z.a, c.m.z.b, c.m.z.al); looked++; await tick(); }
+    c.ok = simDecide(c.m, c.kp);
+  }
+  // the 3 best matches, looked at a bit bigger (256 across): the same picture with different words or labels on it?
+  let mine256 = null, n256 = 0;
+  for (const c of measured) {
+    if (!c.ok || n256 >= 3) continue;
+    n256++;
+    try {
+      if (!mine256) mine256 = await grayFrom(src, 256);
+      c.labels = await labelsDiffer(mine256, c);
+    } catch (e) { c.labels = false; }
+  }
+  // 4) the ones that pass: closest first; when two are about as close, the one more players picked comes first
+  const scored = measured.filter(c => c.ok).sort((x, y) => (Math.round(y.score * 40) - Math.round(x.score * 40)) || ((+y.picks || 0) - (+x.picks || 0)) || (y.score - x.score));
+  const items = [];
   for (const c of scored) {
-    if (c.score < best - .12 || items.length >= 6) break;   // no weak ones to fill the spots
+    if (items.length >= 6) break;
     // near-copies of one already in the list (the same picture at another size): show just one, the sharpest
     const twin = items.find(x => Math.abs(x.w / x.h - c.w / c.h) < .015 && sameish(x.B, c.B));
-    if (twin) { if ((c.w || 0) * (c.h || 0) > (twin.w || 0) * (twin.h || 0)) Object.assign(twin, c, { score: twin.score }); continue; }
+    if (twin) { if ((c.w || 0) * (c.h || 0) > (twin.w || 0) * (twin.h || 0)) Object.assign(twin, c, { score: twin.score, closest: twin.closest }); continue; }
     items.push(c);
   }
+  items.forEach(c => { delete c.m; delete c.C; });
   const aspect = pr.w / pr.h;
   items.forEach((c, i) => { c.closest = i === 0; c.otherShape = Math.abs((c.w / c.h) / aspect - 1) > .03; });
   const big = items.reduce((m, c) => Math.max(m, (c.w || 0) * (c.h || 0)), 0);
   items.forEach(c => { c.sharpest = items.length > 1 && (c.w || 0) * (c.h || 0) === big && big > (pr.w || 0) * (pr.h || 0); });
-  return { print: pr, items };
+  return { print: pr, items, shown: items.map(c => c.path) };
 }
 // after a pick: line the two pictures up again at a larger size, to move boxes or dots accurately
 async function fineMap(src, item) {
@@ -10365,6 +10829,34 @@ async function shapesForPick(src, item, shapes) {
   return f.score >= .9 && m.inside ? { shapes: m.shapes, status: 'review' } : { shapes, status: 'redraw' };
 }
 
+// (update 29) Moderators: what players chose from the suggested pictures
+async function modPicStatsDialog() {
+  const P = pqDialog('Suggested pictures', 'wide');
+  const body = h('div', { class: 'stack' }, h('p', { class: 'muted' }, 'Loading…'));
+  P.body.append(body);
+  const draw = async () => {
+    let d;
+    try { d = await api.modPicStats(30); } catch (e) { fill(body, h('p', { class: 'small' }, errText(e))); return; }
+    const card = (x, hidden) => {
+      const b = h('button', { class: 'btn light sm', type: 'button' }, hidden ? 'Suggest again' : 'Stop suggesting');
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        try { await api.modPicHide(x.path, !hidden); toast(hidden ? 'It\'ll be suggested again ☆' : 'It won\'t be suggested any more (it stays wherever it\'s used)'); draw(); }
+        catch (e) { b.disabled = false; toast(errText(e), true); }
+      });
+      return h('div', { class: 'mpic' }, h('img', { src: safeImg(x.url), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }),
+        h('div', { class: 'small' }, hidden ? (x.w || '?') + ' × ' + (x.h || '?') : '♥ ' + plural(+x.picks, 'pick') + ' · kept their own ' + plural(+x.keeps, 'time')), b);
+    };
+    const part = (title, note, list, hidden) => h('div', { class: 'stack', style: { gap: '6px' } }, h('h3', { style: { margin: 0 } }, title), h('p', { class: 'small muted', style: { margin: 0 } }, note),
+      list.length ? h('div', { class: 'mpic-grid' }, list.map(x => card(x, hidden))) : h('p', { class: 'small muted', style: { margin: 0 } }, 'None yet.'));
+    fill(body,
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'When a player adds a picture, the site suggests similar ones already on PinQuiz. ' + plural(+d.choices || 0, 'choice') + ' so far. Picks only decide the order when two pictures look about as close.'),
+      part('Picked most', 'Players chose these instead of uploading their own.', d.picked || []),
+      part('Often turned down', 'Shown at least 3 times and rarely picked: maybe not a good match. Stop suggesting it if it looks wrong.', d.skipped || []),
+      (d.hidden || []).length ? part('Not suggested any more', 'You (or another moderator) stopped suggesting these.', d.hidden, true) : '');
+  };
+  draw();
+}
 // Mochi and Memo, cheering for a picture that's already stored
 function simBuddies(small) {
   return h('div', { class: 'sim-buddies' + (small ? ' small' : ''), 'aria-hidden': 'true' },
@@ -10373,7 +10865,9 @@ function simBuddies(small) {
 const SIM_SAY = 'This picture\'s already on PinQuiz! ♡ Pick one and it won\'t use any of your space, and it saves room for everyone ☆';
 function simTile(c, onPick, picked) {
   const tags = [c.closest ? h('span', { class: 'sim-tag best' }, '★ Closest match') : null, c.sharpest ? h('span', { class: 'sim-tag' }, '✨ Sharpest') : null,
-    h('span', { class: 'sim-tag plain' }, (c.w || '?') + ' × ' + (c.h || '?')), c.otherShape ? h('span', { class: 'sim-tag warn' }, 'Different shape') : null].filter(Boolean);
+    h('span', { class: 'sim-tag plain' }, (c.w || '?') + ' × ' + (c.h || '?')), c.otherShape ? h('span', { class: 'sim-tag warn' }, 'Different shape') : null,
+    c.labels ? h('span', { class: 'sim-tag warn', title: 'The same picture with other words or labels on it' }, 'Different labels') : null,
+    +c.picks > 0 ? h('span', { class: 'sim-tag love' }, '♥ Picked by ' + plural(+c.picks, 'player')) : null].filter(Boolean);
   return h('button', { class: 'sim-tile' + (picked ? ' on' : ''), type: 'button', 'aria-pressed': picked ? 'true' : 'false', 'aria-label': 'Use this picture' + (c.closest ? ' (closest match)' : '') + ', ' + c.w + ' by ' + c.h, onclick: () => onPick(c) },
     h('span', { class: 'sim-img' }, h('img', { src: safeImg(c.url), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' })), h('span', { class: 'sim-tags' }, tags),
     h('span', { class: 'sim-use' }, picked ? '✓ Using this one' : 'Use this one'));
@@ -10398,6 +10892,7 @@ function pictureGallery(src, res, o) {
         h('div', { class: 'sim-mine' }, h('span', { class: 'sim-img' }, mine), h('span', { class: 'small muted' }, 'Yours: ' + (res.print.w || '?') + ' × ' + (res.print.h || '?'))),
         h('div', { class: 'sim-grid' }, res.items.map(c => simTile(c, x => { finish(x); toast('Yay! Thank you for saving space ♡ (from Mochi and Memo)'); })))),
       shapeNote || '',
+      res.items.some(c => c.labels) ? h('p', { class: 'small muted', style: { margin: 0 } }, '"Different labels" pictures are the same picture with other words or labels on it. Check they show what you want' + (o.what === 'boxes' && o.shapes && o.shapes.length ? ' hidden under your boxes.' : '.')) : '',
       h('div', { class: 'row' }, h('button', { class: 'btn light big sim-keep', type: 'button', onclick: () => { finish(null); toast('Okay! ♡ Your picture is used.'); } }, 'Keep mine')));
   });
 }
@@ -10416,6 +10911,7 @@ async function offerSimilar(blob, o) {
   try { res = await similarPictures(blob, null, () => toast('♻ Looking at similar pictures already on PinQuiz…')); } catch (e) { res = null; }
   if (!res || !res.items.length) return o.keepPrint && res ? { keep: true, print: res.print } : null;
   const pick = await pictureGallery(blob, res, o);
+  api.picChoice && api.picChoice(pick ? pick.path : null, res.shown || res.items.map(c => c.path));   // (update 29) counted for "Picked by N players"
   if (!pick) return o.keepPrint ? { keep: true, print: res.print } : null;
   const out = { url: pick.url, path: pick.path, w: pick.w, h: pick.h };
   if (o.shapes && o.shapes.length) Object.assign(out, await shapesForPick(blob, pick, o.shapes));
@@ -10787,6 +11283,7 @@ async function viewBulk(deckId) {
       }
     }
     row.pick = item;
+    if (api.picChoice) api.picChoice(item.path, row.items.map(x => x.path));   // (update 29) counted for "Picked by N players"
   }
   function simUnpick(row) {
     for (const c of simCards(row.ref)) {
@@ -11470,12 +11967,13 @@ async function viewPlay(id) {
   let modDel = null;
   if (me && me.isMod) {
     modDel = h('button', { class: 'btn danger sm', type: 'button', title: 'Only moderators see this button' }, icon('trash', 16), 'Delete (moderator)');
-    let armed = false, t;
+    let t;
     modDel.addEventListener('click', async () => {
-      if (!armed) { armed = true; modDel.classList.add('armed'); modDel.lastChild.textContent = 'Click again to delete this game forever'; t = setTimeout(() => { armed = false; modDel.classList.remove('armed'); modDel.lastChild.textContent = 'Delete (moderator)'; }, 5000); return; }
+      // (update 28) the moderator's pop-up asks first
       clearTimeout(t); modDel.disabled = true;
-      try { await api.modDeleteGame(g.id); refreshModBadge(true); toast('Game deleted'); go('/'); }
-      catch (e) { toast(errText(e), true); modDel.disabled = false; }
+      modDel.disabled = false; modDel.classList.remove('armed');
+      const r = await modRemoveDialog({ what: 'game', id: g.id, title: g.title, owner: g.owner_name || g.creator_name });
+      if (r) { refreshModBadge(true); modRemovedToast(r, 'game', () => go('/play/' + g.id)); go('/'); }
     });
     onCleanup(() => clearTimeout(t));
   }
@@ -12001,7 +12499,7 @@ async function viewBin() {
   const box = h('div', { class: 'stack' }, h('p', { class: 'muted' }, 'Looking in the bin…'));
   app.append(h('div', { class: 'bin-head' },
     h('div', { class: 'stack', style: { gap: '8px' } }, pageTitle('Recycle bin'),
-      h('p', { style: { margin: 0 } }, 'Games, decks and collections you delete wait here for 30 days, then they\'re deleted forever. ',
+      h('p', { style: { margin: 0 } }, 'Games, decks, cards and collections you delete wait here for 30 days, then they\'re deleted forever. ',
         'Restore puts one back just as it was: its scores, everyone\'s study progress, and its place in collections.'),
       h('p', { class: 'small muted', style: { margin: 0 } }, 'Things in the bin still count toward your picture space and limits. Delete them forever to free the space right away.'),
       h('div', { class: 'row' }, h('a', { class: 'btn light sm', href: '#/mine' }, '‹ My games'))),
@@ -12010,14 +12508,38 @@ async function viewBin() {
   try { await api.binPurge(); items = await api.binList(); }
   catch (e) { if (gen !== renderGen) return; fill(box, h('div', { class: e.needSql ? 'note' : 'err' }, errText(e))); return; }
   if (gen !== renderGen) return;
-  const ICON = { game: '🎯', deck: '🃏', collection: '📚' };
+  const ICON = { game: '🎯', deck: '🃏', collection: '📚', cards: '🗂' };
   const what = b => {
     const i = b.info || {};
     if (b.kind === 'game') return 'Image quiz · ' + plural(i.dots || 0, 'dot');
     if (b.kind === 'deck') return (i.parent_id ? 'Subdeck of ' + (i.parent_title || 'a deck') : 'Flashcard deck') + ' · ' + plural(i.cards || 0, 'card') + (i.subdecks ? ' · ' + plural(i.subdecks, 'subdeck') : '');
+    if (b.kind === 'cards') return plural((i.cards || []).length, 'card') + ' deleted from ' + (i.deck_title && i.root_title && i.deck_title !== i.root_title ? i.root_title + ' › ' + i.deck_title : (i.deck_title || 'a deck'));
     return 'Collection · ' + plural(i.games || 0, 'game') + (i.decks ? ' · ' + plural(i.decks, 'deck') : '');
   };
-  const openLink = r => r.kind === 'game' ? '#/play/' + r.id : r.kind === 'deck' ? '#/editdeck/' + r.id : '#/collection/' + r.id;
+  const openLink = (r, b) => r.kind === 'game' ? '#/play/' + r.id : r.kind === 'deck' ? (b && b.info && b.info.by_mod ? '#/deck/' : '#/editdeck/') + r.id : r.kind === 'cards' ? '#/deck/' + r.id : '#/collection/' + r.id;
+  // (update 27) a bin item of deleted cards: a dropdown with each card, to restore or delete just some of them
+  const cardsList = b => {
+    const cs = (b.info && b.info.cards) || [];
+    const det = h('details', { class: 'bin-cards' }, h('summary', { class: 'small', style: { cursor: 'pointer' } }, 'Show the ' + plural(cs.length, 'card')),
+      h('ul', { class: 'bin-cardlist' }, cs.map(c => {
+        const row = h('li', { 'data-card': c.id });
+        const back = h('button', { class: 'btn light sm', type: 'button' }, '↩ Restore');
+        back.addEventListener('click', async () => {
+          back.disabled = true;
+          try { const r = await api.binCardsRestore(b.id, [c.id]); b.info.cards = b.info.cards.filter(x => x.id !== c.id); toast('Card restored ☆');
+            fill(row, h('span', { class: 'small okmsg' }, '✓ Restored: ' + (c.label || 'card') + ' · '), h('a', { class: 'small', href: openLink(r) }, 'Open its deck'));
+            if (!b.info.cards.length) { items = items.filter(x => x !== b); setTimeout(() => { if (gen === renderGen) draw(); }, 2000); }
+          } catch (e) { toast(errText(e), true); back.disabled = false; }
+        });
+        const gone = twoClick('Delete forever', 'Click again', async () => {
+          await api.binCardsForget(b.id, [c.id]); b.info.cards = b.info.cards.filter(x => x.id !== c.id); toast('Deleted forever'); row.remove();
+          if (!b.info.cards.length) { items = items.filter(x => x !== b); draw(); } else { const s0 = det.querySelector('summary'); if (s0) s0.textContent = 'Show the ' + plural(b.info.cards.length, 'card'); }
+        });
+        fill(row, h('span', { class: 'bin-cardq' }, (KIND_ICON[c.kind] || 'A') + ' ' + (c.label || 'Card')), h('span', { class: 'row', style: { gap: '6px' } }, back, gone));
+        return row;
+      })));
+    return det;
+  };
   const twoClick = (label, armedLabel, run, cls) => {
     const b = h('button', { class: 'btn sm ' + (cls || 'danger'), type: 'button' }, label);
     let armed = false, t;
@@ -12045,16 +12567,20 @@ async function viewBin() {
             const r = await api.binRestore(b.id);
             items = items.filter(x => x !== b);
             fill(li, h('span', { class: 'bin-ico', 'aria-hidden': 'true' }, ICON[b.kind]), h('div', { class: 'bin-main' }, h('b', null, b.title),
-              h('div', { class: 'small okmsg' }, '✓ Restored, just as it was. ', h('a', { href: openLink(r || { kind: b.kind, id: b.item_id }) }, 'Open it'))));
+              h('div', { class: 'small okmsg' }, '✓ Restored, just as it was' + (b.info && b.info.by_mod ? ', on ' + (b.info.owner_name || 'its creator') + '\'s account' : '') + '. ', h('a', { href: openLink(r || { kind: b.kind, id: b.item_id }, b) }, 'Open it'))));
             li.classList.add('done'); toast('Restored ☆');
             if (!items.length) setTimeout(() => { if (gen === renderGen) draw(); }, 2500);
           } catch (e) { toast(errText(e), true); restore.disabled = false; }
         });
         const left = b.days_left;
         fill(li, h('span', { class: 'bin-ico', 'aria-hidden': 'true' }, ICON[b.kind]),
-          h('div', { class: 'bin-main' }, h('b', null, b.title || 'Untitled'), h('div', { class: 'small muted' }, what(b)),
+          h('div', { class: 'bin-main' }, h('b', null, b.kind === 'cards' ? 'Cards from "' + (b.title || 'a deck') + '"' : b.title || 'Untitled'), h('div', { class: 'small muted' }, what(b)),
             h('div', { class: 'small ' + (left <= 3 ? 'bin-soon' : 'muted') }, 'Deleted ' + new Date(b.deleted_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' +
-              (left <= 0 ? 'deleted forever today' : left === 1 ? '1 day left' : left + ' days left'))),
+              (left <= 0 ? 'deleted forever today' : left === 1 ? '1 day left' : left + ' days left')),
+            b.info && b.info.by_mod ? h('div', { class: 'small bin-bymod' }, '🛡 Made by ', h('b', null, b.info.owner_name || 'another player'), ' · deleted by you as a moderator',
+              (rs => rs.length ? ' · reason: ' + rs.slice(0, 2).join('; ') + (rs.length > 2 ? ' …' : '') : '')(Object.values(Object.assign({}, ...Object.entries(b.info.told || {}).map(([k, t]) => ({ [k]: t && t.reason })), b.info.why || {})).filter(Boolean)),
+              Object.keys(b.info.told || {}).length ? ' (' + (b.info.owner_name || 'they') + ' ' + (Object.keys(b.info.told).length === 1 ? 'was' : 'were') + ' told)' : '') : null,
+            b.kind === 'cards' ? cardsList(b) : null),
           h('div', { class: 'row bin-acts' }, restore,
             twoClick('Delete forever', 'Click again: gone for good', async () => { await api.binDelete(b.id); items = items.filter(x => x !== b); toast('Deleted forever'); draw(); })));
         return li;
@@ -12886,6 +13412,15 @@ async function viewCollection(id) {
     onCleanup(() => clearTimeout(t));
     return b;
   }
+  // (update 28) a moderator deleting someone's collection: the pop-up (tell the creator, and why)
+  function modColButton() {
+    const b = h('button', { class: 'btn danger sm', type: 'button', title: 'Only moderators see this button' }, icon('trash', 16), 'Delete (moderator)');
+    b.addEventListener('click', async () => {
+      const r = await modRemoveDialog({ what: 'collection', id: c.id, title: c.title, owner: c.owner_name });
+      if (r) { modRemovedToast(r, 'collection', () => go('/collection/' + c.id)); go('/collections'); }
+    });
+    return b;
+  }
   // (version 26) download the whole collection: every game and deck in it, pictures included
   const dlBtn = h('button', { class: 'btn light sm', type: 'button', title: 'One file with every game and deck in this collection. Upload it on the Import page.' }, icon('dl', 16), 'Download');
   dlBtn.addEventListener('click', async () => {
@@ -12924,7 +13459,7 @@ async function viewCollection(id) {
     } }, icon('edit', 16), 'Edit') : null,
     c.is_public || c.is_unlisted ? copyBtn : null,
     dlBtn,
-    isOwner ? deleteButton('Delete collection') : (me && me.isMod ? deleteButton('Delete (moderator)') : null));
+    isOwner ? deleteButton('Delete collection') : (me && me.isMod ? modColButton() : null));
   app.append(h('div', { class: 'card stack u3', style: { marginBottom: '20px' } },
     h('div', { class: 'colhead' },
       h('div', { class: 'stack', style: { gap: '6px', flex: '1 1 300px' } },
@@ -13263,7 +13798,10 @@ async function viewMod() {
         loadScan();
       } catch (e) { scanB.disabled = false; scanMsg.textContent = ''; toast(errText(e), true); }
     } }, '🔎 Fingerprint older pictures');
-    const scanRow = h('div', { class: 'row stor-scan' }, scanB, scanMsg, h('span', { class: 'small muted', style: { flexBasis: '100%' } }, 'So pictures uploaded before update 25 can be offered when someone adds a similar one. Run it once; new pictures get theirs by themselves.'));
+    const scanRow = h('div', { class: 'row stor-scan' }, scanB, scanMsg, h('span', { class: 'small muted', style: { flexBasis: '100%' } }, 'So older pictures can be offered when someone adds a similar one. Run it once after update 29 too: older pictures get the small preview the closer check uses. New pictures get theirs by themselves.'));
+    // (update 29) what players chose from the suggested pictures
+    const picsB = h('button', { class: 'btn light sm', type: 'button', onclick: () => modPicStatsDialog() }, '♥ Suggested pictures');
+    const picsRow = h('div', { class: 'row stor-picks' }, picsB, h('span', { class: 'small muted', style: { flexBasis: '100%' } }, 'Which suggested pictures players pick, and which they keep turning down. You can stop suggesting a picture.'));
     const loadScan = () => api.modUnprinted(1).then(r => { if (gen === renderGen && !scanB.disabled) scanMsg.textContent = r.left ? plural(r.left, 'picture') + ' to fingerprint' : 'All pictures have their fingerprint ☆'; }).catch(e => { if (e.needSql) scanRow.hidden = true; });
     loadScan();
     const cleanRow = h('div', { class: 'row' }, cleanB, cleanMsg, h('span', { class: 'small muted', style: { flexBasis: '100%' } }, 'Removes pictures no game or flashcard uses any more, like ones left behind after a failed upload. A picture shared by copies of a game stays until every copy is deleted.'));
@@ -13282,6 +13820,24 @@ async function viewMod() {
       catch (e2) { toast(errText(e2), true); startSave.disabled = false; }
     });
     const sz = n => fmtBytes(n).replace(/\.0+ /, ' ').replace(/(\.\d)0 /, '$1 ');   // 10 GB, 9.5 GB
+    // (update 27) when to warn moderators, and when to pause new uploads to R2 (GB)
+    const gb = mb => String(Math.round(mb / 1024 * 10) / 10);
+    const warnIn = h('input', { class: 'inp', type: 'number', min: '0.1', step: '0.1', max: '9999', value: gb(r2Warn / 1048576), style: { width: '90px' }, 'aria-label': 'Warn moderators at, in GB' });
+    const pauseIn = h('input', { class: 'inp', type: 'number', min: '0.1', step: '0.1', max: '9999', value: gb(r2Pause / 1048576), style: { width: '90px' }, 'aria-label': 'Pause new uploads at, in GB' });
+    const costNote = h('p', { class: 'small note stor-cost', style: { margin: 0 } });
+    const showCost = () => { const p2 = +pauseIn.value; costNote.hidden = !(p2 > 10); costNote.textContent = '💳 Past 10 GB Cloudflare charges for the extra: about $0.015 (1.5 cents) per GB each month. At ' + (p2 || 0) + ' GB that\'s up to about $' + Math.max(0, (p2 - 10) * 0.015).toFixed(2) + ' a month.'; };
+    pauseIn.addEventListener('input', showCost); showCost();
+    const limSave = h('button', { class: 'btn light sm', type: 'submit' }, 'Save');
+    const limForm = h('form', { class: 'row stor-r2lim' }, h('span', { class: 'small' }, 'Warn moderators at'), warnIn, h('span', { class: 'small' }, 'GB · Pause new uploads at'), pauseIn, h('span', { class: 'small' }, 'GB'), limSave);
+    limForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const w = +warnIn.value, p2 = +pauseIn.value;
+      if (!(w > 0) || !(p2 > 0)) { toast('Please enter sizes in GB.', true); return; }
+      if (w > p2) { toast('The warning should come before (or at) the pause.', true); return; }
+      limSave.disabled = true;
+      try { await api.modSetR2Limits(w * 1024, p2 * 1024); toast('Saved ☆'); storReady = loadStorage(); }
+      catch (e2) { toast(errText(e2), true); limSave.disabled = false; }
+    });
     const meterOf = (label, p2, tone) => h('div', { class: 'fc-meter' + tone, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(p2), 'aria-label': label }, h('span', { style: { width: p2 + '%' } }));
     const r2Box = PICTURES_URL || r2Used > 0 ? h('div', { class: 'stack stor-r2', style: { gap: '6px' } },
       h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h3', { style: { margin: 0 } }, '☁ Cloudflare R2'), h('span', { class: 'onpill ' + (r2Used >= r2Warn ? 'off' : 'on') }, r2Pct + '% used')),
@@ -13289,8 +13845,9 @@ async function viewMod() {
       h('p', { class: 'small', style: { margin: 0 } }, h('b', null, sz(r2Used)), ' of ' + sz(r2Size) + ' used · ' + plural(+d.r2_files || 0, 'picture') + '.',
         !PICTURES_URL ? ' (PICTURES_URL isn\'t in config.js, so new pictures go to Supabase.)' : r2Used >= r2Pause ? ' Full: new pictures are paused. Remove unused pictures, or give players smaller limits.'
           : r2Used >= r2Warn ? ' ⚠ Getting full! New pictures pause at ' + sz(r2Pause) + '.' : toR2 ? ' New pictures go here now.' : ' New pictures start going here when Supabase holds ' + sz(r2Start) + '.'),
-      r2Used >= r2Warn ? h('div', { class: 'note small stor-r2warn' }, '⚠ Cloudflare R2 is ' + (r2Used >= r2Pause ? 'full' : 'getting full') + ' (' + sz(r2Used) + ' of ' + sz(r2Size) + '). The free plan has 10 GB; past that Cloudflare charges for the extra. Uploads pause at ' + sz(r2Pause) + ' so it never goes over.') : null,
-      startForm)
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'Moderators are warned at ' + sz(r2Warn) + ', and new uploads pause at ' + sz(r2Pause) + '. Cloudflare\'s free plan has 10 GB.'),
+      r2Used >= r2Warn ? h('div', { class: 'note small stor-r2warn' }, '⚠ Cloudflare R2 is ' + (r2Used >= r2Pause ? 'full' : 'getting full') + ' (' + sz(r2Used) + ' of ' + sz(r2Size) + '). The free plan has 10 GB; past that Cloudflare charges for the extra. Uploads pause at ' + sz(r2Pause) + (r2Pause <= r2Size ? ' so it never goes over.' : '.')) : null,
+      startForm, limForm, costNote)
       : h('p', { class: 'small muted', style: { margin: 0 } }, '☁ Want 10 GB more for pictures? Set up Cloudflare R2 with the setup guide, then add PICTURES_URL to config.js.');
     fill(storCard,
       h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: 0 } }, 'Picture storage'), r2Box.tagName === 'P' ? h('span', { class: 'onpill ' + (pct >= 90 ? 'off' : 'on') }, pct + '% used') : null),
@@ -13303,7 +13860,7 @@ async function viewMod() {
       +d.shared > 0 ? h('p', { class: 'small muted', style: { margin: 0 } }, '♻ ' + plural(+d.shared, 'picture') + ' uploaded more than once ' + (+d.shared === 1 ? 'is' : 'are') + ' stored only once.') : null,
       big ? h('p', { class: 'small muted', style: { margin: 0 } }, plural(big, 'player') + ' reached their limit. Sort the Players list by "Most storage" to see who.') : null,
       +d.leftover > 0 ? h('p', { class: 'small muted', style: { margin: 0 } }, fmtBytes(d.leftover) + ' belongs to deleted accounts (pictures still used in other people\'s copies).') : null,
-      form, cleanRow, DEMO ? null : scanRow,
+      form, cleanRow, DEMO ? null : scanRow, DEMO ? null : picsRow,
       h('p', { class: 'small muted', style: { margin: 0 } }, 'Moderators have no limit unless you give them one. Set a different limit for one player (yourself too) with "🖼 Storage limit" in the Players list. Your Supabase free plan has 1 GB = 1024 MB.'));
   }
   let storReady = loadStorage();
@@ -13322,12 +13879,14 @@ async function viewMod() {
       const card = h('div', { class: 'card ' + themeFor(i) });
       const delBtn = h('button', { class: 'btn danger sm', type: 'button' }, icon('trash', 16), 'Delete deck');
       const keepBtn = h('button', { class: 'btn light sm', type: 'button', title: 'Keep the deck and clear its reports' }, 'Keep deck (dismiss reports)');
-      let armed = false, t;
+      let t;
       const gone = () => { card.remove(); if (!deckList.children.length) fill(deckList, h('p', { class: 'muted small', style: { margin: 0 } }, 'No reported decks ☆')); refreshModBadge(true); };
       delBtn.addEventListener('click', async () => {
-        if (!armed) { armed = true; delBtn.classList.add('armed'); delBtn.lastChild.textContent = 'Click again to delete forever'; t = setTimeout(() => { armed = false; delBtn.classList.remove('armed'); delBtn.lastChild.textContent = 'Delete deck'; }, 5000); return; }
+        // (update 28) the moderator's pop-up asks first
         clearTimeout(t); delBtn.disabled = keepBtn.disabled = true;
-        try { await api.modDeleteDeck(it.id); toast('Deleted "' + it.title + '"'); gone(); } catch (e) { toast(errText(e), true); delBtn.disabled = keepBtn.disabled = false; }
+        delBtn.disabled = keepBtn.disabled = false; delBtn.classList.remove('armed');
+        const r = await modRemoveDialog({ what: 'deck', id: it.id, title: it.title, owner: it.owner_name });
+        if (r) { modRemovedToast(r, 'deck', () => render()); gone(); }
       });
       onCleanup(() => clearTimeout(t));
       keepBtn.addEventListener('click', async () => {
@@ -13534,12 +14093,13 @@ async function viewMod() {
       const card = h('div', { class: 'card ' + themeFor(i) });
       const delBtn = h('button', { class: 'btn danger sm', type: 'button' }, icon('trash', 16), 'Delete game');
       const keepBtn = h('button', { class: 'btn light sm', type: 'button', title: 'Keep the game and clear its reports' }, 'Keep game (dismiss reports)');
-      let armed = false, t;
+      let t;
       delBtn.addEventListener('click', async () => {
-        if (!armed) { armed = true; delBtn.classList.add('armed'); delBtn.lastChild.textContent = 'Click again to delete forever'; t = setTimeout(() => { armed = false; delBtn.classList.remove('armed'); delBtn.lastChild.textContent = 'Delete game'; }, 5000); return; }
+        // (update 28) the moderator's pop-up asks first
         clearTimeout(t); delBtn.disabled = keepBtn.disabled = true;
-        try { await api.modDeleteGame(it.id); toast('Deleted "' + it.title + '"'); removeCard(card); }
-        catch (e) { toast(errText(e), true); delBtn.disabled = keepBtn.disabled = false; }
+        delBtn.disabled = keepBtn.disabled = false; delBtn.classList.remove('armed');
+        const r = await modRemoveDialog({ what: 'game', id: it.id, title: it.title, owner: it.owner_name || it.creator_name });
+        if (r) { modRemovedToast(r, 'game', () => render()); removeCard(card); }
       });
       onCleanup(() => clearTimeout(t));
       keepBtn.addEventListener('click', async () => {
