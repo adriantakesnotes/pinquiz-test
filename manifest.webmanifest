@@ -1,0 +1,18 @@
+{
+  "name": "Hikari's PinQuiz",
+  "short_name": "PinQuiz",
+  "description": "Free click-the-picture quizzes with Hikari-chan, and flashcards with Kenji-kun. Works offline too.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fffafd",
+  "theme_color": "#ffd5e6",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
