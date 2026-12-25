@@ -67,6 +67,17 @@ b,strong{font-weight:800}
 .nav a:hover{background:#fff;box-shadow:inset 0 0 0 2px var(--pink2)}
 .nav a.on{background:var(--pink3);color:#fff;box-shadow:0 2px 0 #8f2a57}
 .navtrack{display:none}
+/* (update 34) when the tabs don't fit beside the name (an app window, a tablet), they get their own row that scrolls sideways, as on phones */
+.topbar.navrow .userbox{margin-left:auto}
+.topbar.navrow .topbar-in{row-gap:2px;padding-top:6px;padding-bottom:4px}   /* (update 34) kept short, so short screens keep their room */
+.topbar.navrow .nav a{padding-top:4px;padding-bottom:4px}
+.topbar.navrow .nav{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.topbar.navrow .nav::-webkit-scrollbar{display:none}
+.topbar.navrow .nav a{flex:none}
+.topbar.navrow .navtrack{display:block;order:4;flex:1 1 100%;position:relative;height:7px;margin:0 0 4px;border-radius:99px;background:var(--pink1);box-shadow:inset 0 0 0 1.5px var(--pink2);cursor:pointer;touch-action:none}
+.topbar.navrow .navtrack::before{content:'';position:absolute;inset:-9px 0}
+.topbar.navrow .navtrack[hidden]{display:none}
+.topbar.navrow .navthumb{position:absolute;top:0;bottom:0;left:0;border-radius:99px;background:var(--pink3);box-shadow:0 1px 0 #8f2a57}
 .userbox{display:flex;align-items:center;gap:8px;font-family:var(--head);font-weight:600}
 .userbox .who{display:flex;align-items:center;gap:7px;color:var(--ink)}
 .avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--pink),var(--lav));color:#fff;display:grid;place-items:center;
@@ -160,7 +171,7 @@ h2{font-size:1.3rem;margin:0 0 12px;font-weight:600}
 .pqdlg .bulk-edit > form.card{box-shadow:none;border:0;padding:0;background:none;margin:0}
 .pqdlg .ocwrap .oczoom{max-width:min(100%,max(300px,calc((100dvh - 170px) * var(--ar,1.5))));margin:0 auto}
 .pqdlg.xwide:has(.ocwrap){width:min(1400px,calc(100vw - 24px))}
-.dlg-toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.dlg-toasts{position:fixed;bottom:20px;left:12px;right:12px;z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
 .bulk-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
 .bulk-acts .btn{min-height:34px;padding:4px 11px;font-size:.84rem}
 .bulk-ok{font:700 .72rem/1 var(--head);color:var(--mint3);background:var(--mint1);border-radius:999px;padding:3px 8px;flex:none}
@@ -223,6 +234,32 @@ body.cafe .mailbtn{background:transparent;color:#eaf4ff;border-color:rgba(234,24
 .msgx{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:#fff;color:var(--ink);font-size:1rem;cursor:pointer}
 .msgx:hover{border-color:var(--pink2)}
 .msgduo{display:flex;gap:6px}
+.msgsteps{padding-left:0}
+.msgsteps li{align-items:flex-start}
+/* (update 35) Hikari and Kenji together: their duo colour is lilac (fixed colours, so the Card Café's blue doesn't change it) */
+.msgpop.duo{border-color:#c5b3ff;background:linear-gradient(160deg,#f6f2ff,#fff 70%)}
+.msgread.duo{border:2px solid #c5b3ff;background:linear-gradient(160deg,#f6f2ff,#fff 60%)}
+.msgpop.duo h2,.msgread.duo .msgh{color:#6e4fd6}
+.hero.duo{background:linear-gradient(135deg,#e2d8ff,#fff 62%,#f6f2ff);border-color:#a98bff;box-shadow:5px 5px 0 #e2d8ff}
+.hero.duo h1{color:#5b3fc4;text-shadow:2px 2px 0 #fff,4px 4px 0 #e2d8ff}
+.hero.duo .hero-who{color:#6e4fd6}
+body.duopage{background:radial-gradient(circle,#e3d9ff 1.3px,transparent 1.9px) 0 0/18px 18px,#f9f6ff}
+.napcard{--pink:#a98bff;--pink1:#f6f2ff;--pink2:#e2d8ff;--pink3:#6e4fd6;--c:#a98bff;--c1:#f6f2ff;--c2:#e2d8ff;--c3:#6e4fd6;
+  max-width:640px;margin:8px auto;text-align:center;border:3px solid #a98bff;border-radius:30px;background:linear-gradient(170deg,#f6f2ff,#fff 65%);box-shadow:5px 5px 0 #e2d8ff;padding:18px 22px 22px}
+.napcard .napart svg{width:100%;max-width:520px;height:auto;display:block;margin:0 auto}
+.napcard .naph{color:#5b3fc4;font-size:clamp(1.35rem,3.4vw,1.9rem);margin:14px 0 6px;text-shadow:2px 2px 0 #fff,3px 3px 0 #e2d8ff}
+.napcard .napline{margin:0 auto;max-width:480px;font-size:1.05rem}
+.napcard .napbtns{justify-content:center;margin-top:14px}
+.napslot .napcard{margin-bottom:16px}
+.napcard.napsmall{max-width:none;margin:0;border-width:2px;border-radius:20px;box-shadow:none;padding:10px 12px 12px}
+.napcard.napsmall .napart svg{max-width:260px}
+.napcard.napsmall .naph{font-size:1.15rem;margin-top:8px}
+.napcard.napsmall .napline{font-size:.95rem}
+form.isoff .gbtn{opacity:.55;pointer-events:none}
+@keyframes napz{0%,100%{transform:translateY(0);opacity:1}50%{transform:translateY(-7px);opacity:.55}}
+.napscene .napz{animation:napz 3.4s ease-in-out infinite}
+.napscene .napz+.napz{animation-delay:1.7s}
+@media (prefers-reduced-motion:reduce){.napscene .napz{animation:none}}
 .msglist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .msglist li{display:grid;grid-template-columns:1.6em 1fr;align-items:start}
 .msgpt{text-align:center}
@@ -443,6 +480,22 @@ textarea.inp{resize:vertical;min-height:76px}
 .keptitems .checkrow{align-items:flex-start}
 .keptname{overflow-wrap:anywhere}
 .msgwait{color:var(--lav3);font-weight:600}
+/* (update 34) My games: "Saved for offline" */
+.savedcard{margin-bottom:16px}
+.savedcard>summary{cursor:pointer;list-style-position:inside}
+.savedgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 20px;margin-top:10px}
+.savedgroup h3{margin:0 0 6px;font-size:1.02rem}
+.savedlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.savedrow{display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:12px;text-decoration:none;color:var(--ink)}
+.savedrow:hover,.savedrow:focus-visible{background:var(--pink1)}
+.savedimg{flex:none;width:40px;height:40px;border-radius:9px;object-fit:cover;background:var(--pink1)}
+.savedico{display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+.savedtxt{display:flex;flex-direction:column;min-width:0}
+.savedtxt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* (update 33) the install page */
+.appsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.appsteps li{display:flex;gap:12px;align-items:flex-start}
+.appstep-n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--pink1, #ffe3ee);color:var(--pink3);font-weight:800;display:flex;align-items:center;justify-content:center}
 .oc-note{display:flex;align-items:center;gap:8px;justify-content:space-between;background:var(--lav1,#f3efff);border:1.5px dashed var(--lav2);border-radius:12px;padding:6px 10px;font-size:.88rem}
 @media (min-width:700px){.ocwrap .oczoom{max-width:min(100%,max(300px,calc((100dvh - var(--topbar-h,62px) - 230px) * var(--ar,1.5))));margin-left:auto;margin-right:auto}}
 .oc-selbar .inp{flex:1 1 120px;min-width:0;padding-top:7px;padding-bottom:7px}
@@ -591,10 +644,10 @@ body.fsopen{overflow:hidden}
 .userbox a.who:hover{color:var(--pink3)}
 
 /* ---------- toasts ---------- */
-#toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+#toasts{position:fixed;bottom:20px;left:12px;right:12px;z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}   /* (update 35) the full width, so long messages aren't squeezed on phones */
 .toast-undo{pointer-events:auto;margin-left:6px;background:var(--lav3);color:#fff;border:0;border-radius:999px;padding:3px 12px;font:inherit;font-size:.9em;cursor:pointer}
 .toast-undo:disabled{opacity:.6}
-.toast{background:#fff;color:var(--pink3);border:2.4px solid var(--pink);padding:9px 20px;border-radius:999px;font-family:var(--head);font-weight:600;
+.toast{background:#fff;color:var(--pink3);border:2.4px solid var(--pink);padding:9px 20px;border-radius:22px;max-width:min(600px,100%);box-sizing:border-box;font-family:var(--head);font-weight:600;
   box-shadow:3px 3px 0 var(--pink2),0 8px 24px rgba(74,51,85,.15);animation:tin .2s}
 .toast.bad{color:var(--coral3);border-color:var(--coral);box-shadow:3px 3px 0 #ffd6dc}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}}
@@ -1986,6 +2039,131 @@ const SEASON_HATS = {
   cozy: { hoshi: beanie(50, 13, 1.05, 0, '#ff86b6'), mochi: earmuffs, fuku: beanie(50, 22, 1.05, 0), memo: beanie(44, 19, 1.05, -8) }
 };
 // a friend in today's seasonal look: buddySVG('mochi', 76, 'sleeping')
+// ---------- (update 35) Hikari-chan and Kenji-kun napping under a cherry tree (the owner's pick, sketch B) ----------
+// For the "Nothing's broken, just waiting to be online" pages. Their faces and colours are the usual drawings;
+// only the sleepy faces and the sitting poses are new. Hoshi sleeps in Hikari's hands, Fuku keeps watch on a branch,
+// and the cloud on top is asleep too. The z's drift gently (still, for players who ask for less movement).
+function napSceneSVG(width) {
+  const inner = s => s.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  // ---- sleepy faces: closed eyes curving down, lashes, a tiny relaxed mouth ----
+  const sleepEye = (cx, cy, line, side) => `<path d="M${cx - 12},${cy} Q${cx},${cy + 9} ${cx + 12},${cy}" fill="none" stroke="${line}" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M${cx + 12 * side},${cy} l${4 * side},-3" stroke="${line}" stroke-width="2.4" stroke-linecap="round"/>`;
+  function sleepyHikari(u) {
+    const p = hikariHead('happy', u);
+    p.face = p.face.replace(hkEyeHappy(79, 115) + hkEyeHappy(121, 115), sleepEye(79, 114, HK.LINE, -1) + sleepEye(121, 114, HK.LINE, 1))
+      .replace(HK_MOUTH.open, `<ellipse cx="100" cy="144" rx="3.6" ry="3" fill="#c9455f" stroke="${HK.LINE}" stroke-width="1.8"/>`)
+      .replace(hkStar(24, 40, 8, '#ffd166') + hkStar(178, 30, 6, '#ff9bb8') + hkStar(186, 62, 4, '#b38cf0'), '');
+    return p;
+  }
+  function sleepyKenji(u, capDown) {
+    const p = kenjiHead('happy', u);
+    p.face = p.face.replace(kjEyeHappy(79, 117) + kjEyeHappy(121, 117), sleepEye(79, 116, KJ.LINE, -1) + sleepEye(121, 116, KJ.LINE, 1))
+      .replace(KJ_MOUTH.grin, `<path d="M94,143 Q100,146 106,143" fill="none" stroke="${KJ.LINE}" stroke-width="2.4" stroke-linecap="round"/>`)
+      .replace(hkStar(22, 40, 8, KJ.SUN) + hkStar(180, 28, 6, KJ.SKY) + hkStar(186, 62, 4, KJ.SUN), '');
+    if (capDown) p.face = p.face.replace('<g transform="translate(0 -12) rotate(-7 100 90)">', '<g transform="translate(0 10) rotate(3 100 90)">');   // cap slid down over his eyes
+    return p;
+  }
+  const sleepyHoshi = size => hoshiSVG(size, 'happy').replace('M37,55 q4,-6 8,0 M55,55 q4,-6 8,0', 'M37,53 q4,5 8,0 M55,53 q4,5 8,0');
+
+  // ---- sitting bodies (in the heads' 200-wide frame) ----
+  function hikariSitting(tilt, o) {
+    o = o || {};
+    const u = 'nh' + (hkCount++), p = sleepyHikari(u);
+    const body =
+      `<rect x="91" y="148" width="18" height="30" fill="${HK.SKIN_SH}"/>` +
+      // skirt spread over crossed legs, shoes peeking out
+      `<ellipse cx="44" cy="292" rx="17" ry="8" fill="#ff8fb7" stroke="#e56d98" stroke-width="2"/><ellipse cx="156" cy="292" rx="17" ry="8" fill="#ff8fb7" stroke="#e56d98" stroke-width="2"/>` +
+      `<path d="M56,238 L144,238 C170,252 182,272 180,288 Q100,302 20,288 C18,272 30,252 56,238 Z" fill="${HK.SKIRT}" stroke="${HK.SKIRT_SH}" stroke-width="2" stroke-linejoin="round"/>` +
+      `<path d="M74,242 L58,292 M90,242 L86,296 M110,242 L114,296 M126,242 L142,292" stroke="${HK.SKIRT_SH}" stroke-width="1.8" stroke-linecap="round"/>` +
+      // jacket
+      `<path d="M58,196 C60,180 76,172 100,172 C124,172 140,180 142,196 L146,244 L54,244 Z" fill="${HK.JACKET}" stroke="${HK.JACKET_SH}" stroke-width="2"/>` +
+      `<path d="M86,173 L100,204 L114,173 Z" fill="#fff"/><path d="M86,173 L100,204 L114,173" fill="none" stroke="${HK.JACKET_SH}" stroke-width="2.5" stroke-linejoin="round"/>` +
+      `<path d="M100,204 L100,243" stroke="${HK.JACKET_SH}" stroke-width="2"/><circle cx="94" cy="216" r="2.6" fill="#fff"/><circle cx="94" cy="230" r="2.6" fill="#fff"/>` +
+      `<path d="M100,180 L87,172 L87,188 Z M100,180 L113,172 L113,188 Z" fill="#ff86b6" stroke="#d14b85" stroke-width="1.5" stroke-linejoin="round"/><circle cx="100" cy="180" r="4" fill="#d14b85"/>` +
+      hkStar(126, 212, 8, '#ffd166', '#f0a830', 10) +
+      // arms resting down to the lap, hands holding sleepy Hoshi
+      `<path d="M60,198 C48,214 52,238 78,252 M140,198 C152,214 148,238 122,252" fill="none" stroke="${HK.JACKET_SH}" stroke-width="20" stroke-linecap="round"/>` +
+      `<path d="M60,198 C48,214 52,238 78,252 M140,198 C152,214 148,238 122,252" fill="none" stroke="${HK.JACKET}" stroke-width="16" stroke-linecap="round"/>` +
+      (o.hoshi === false ? '' : `<g transform="translate(70 214) scale(.6)">${inner(sleepyHoshi(100))}</g>`) +
+      `<circle cx="80" cy="254" r="8.5" fill="${HK.SKIN}" stroke="${HK.SKIN_SH}" stroke-width="1.5"/><circle cx="120" cy="254" r="8.5" fill="${HK.SKIN}" stroke="${HK.SKIN_SH}" stroke-width="1.5"/>`;
+    const head = `<g transform="rotate(${tilt} 100 168)">`;
+    return p.defs + `<ellipse cx="100" cy="296" rx="92" ry="12" fill="#6e4fd6" opacity=".12"/>` + head + p.back + '</g>' + body + head + p.face + '</g>';
+  }
+  function kenjiSitting(tilt, o) {
+    o = o || {};
+    const u = 'nk' + (kjCount++), p = sleepyKenji(u, o.capDown);
+    const body =
+      `<path d="M62,190 C58,158 142,158 138,190 Z" fill="${KJ.HOODIE_SH}"/>` +
+      `<rect x="91" y="148" width="18" height="30" fill="${KJ.SKIN_SH}"/>` +
+      // joggers, cross-legged, sneakers at the sides
+      `<ellipse cx="36" cy="290" rx="19" ry="9" fill="#fff" stroke="${KJ.SKY_SH}" stroke-width="2"/><path d="M22,290 L50,290" stroke="${KJ.SKY}" stroke-width="3"/>` +
+      `<ellipse cx="164" cy="290" rx="19" ry="9" fill="#fff" stroke="${KJ.SKY_SH}" stroke-width="2"/><path d="M150,290 L178,290" stroke="${KJ.SKY}" stroke-width="3"/>` +
+      `<path d="M60,246 C34,240 20,262 24,286 Q100,298 176,286 C180,262 166,240 140,246 Q118,238 100,252 Q82,238 60,246 Z" fill="${KJ.PANTS}" stroke="${KJ.PANTS_SH}" stroke-width="2" stroke-linejoin="round"/>` +
+      `<path d="M42,282 Q72,262 100,272 Q128,262 158,282 M100,272 L100,254" fill="none" stroke="${KJ.PANTS_SH}" stroke-width="2" stroke-linecap="round"/>` +
+      // hoodie, hands tucked in the front pocket
+      `<path d="M56,196 C58,178 76,170 100,170 C124,170 142,178 144,196 L148,248 L52,248 Z" fill="${KJ.HOODIE}" stroke="${KJ.HOODIE_SH}" stroke-width="2"/>` +
+      `<path d="M76,170 Q100,192 124,170 Q100,180 76,170Z" fill="${KJ.SKY}" stroke="${KJ.SKY_SH}" stroke-width="1.5" stroke-linejoin="round"/>` +
+      `<path d="M91,178 Q89,190 90,202 M109,178 Q111,190 110,202" fill="none" stroke="#eef7ff" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<rect x="87.5" y="200" width="5" height="6" rx="1.5" fill="${KJ.SUN}"/><rect x="107.5" y="200" width="5" height="6" rx="1.5" fill="${KJ.SUN}"/>` +
+      `<path d="M58,200 C50,216 56,230 72,236 M142,200 C150,216 144,230 128,236" fill="none" stroke="#3d5aa8" stroke-width="21" stroke-linecap="round"/>` +
+      `<path d="M58,200 C50,216 56,230 72,236 M142,200 C150,216 144,230 128,236" fill="none" stroke="${KJ.HOODIE}" stroke-width="17" stroke-linecap="round"/>` +
+      `<path d="M66,222 Q100,214 134,222 L130,246 L70,246 Z" fill="${KJ.HOODIE_SH}" stroke="${KJ.HOODIE_SH}" stroke-width="2" stroke-linejoin="round"/>` +
+      `<path d="M70,224 Q100,217 130,224" fill="none" stroke="${KJ.SKY_SH}" stroke-width="1.6" opacity=".7"/>` +
+      hkStar(130, 194, 7, KJ.SUN, KJ.SUN_SH, 10);
+    const head = `<g transform="rotate(${tilt} 100 168)">`;
+    return p.defs + `<ellipse cx="100" cy="294" rx="92" ry="12" fill="#6e4fd6" opacity=".12"/>` + head + p.back + '</g>' + body + head + p.face + '</g>';
+  }
+
+  // ---- scenery ----
+  const at = (x, y, k, s, rot) => `<g transform="translate(${x} ${y}) scale(${k})${rot ? ` rotate(${rot})` : ''}">${s}</g>`;
+  function zzz(x, y, c) {
+    return `<g class="napz" font-family="Fredoka,'Baloo 2',sans-serif" font-weight="700" fill="${c || '#a98bff'}">` +
+      `<text x="${x}" y="${y}" font-size="22">z</text><text x="${x + 14}" y="${y - 16}" font-size="17" opacity=".8">z</text><text x="${x + 25}" y="${y - 29}" font-size="13" opacity=".6">z</text></g>`;
+  }
+  function cloud(x, y, k, face) {
+    const c = `<path d="M-70,20 C-92,20 -96,-8 -72,-12 C-74,-40 -38,-50 -24,-30 C-16,-56 30,-58 34,-26 C56,-40 84,-22 70,0 C92,4 88,22 66,22 Z" fill="#fff" stroke="#d9ccff" stroke-width="3" stroke-linejoin="round"/>` +
+      `<path d="M-56,-14 C-50,-28 -34,-30 -26,-22" fill="none" stroke="#efe9ff" stroke-width="4" stroke-linecap="round"/>` +
+      (face ? `<path d="M-18,0 q6,5 12,0 M14,0 q6,5 12,0" fill="none" stroke="#8a74c9" stroke-width="2.6" stroke-linecap="round"/>` +
+        `<ellipse cx="-24" cy="9" rx="6" ry="3.2" fill="#ffc3da" opacity=".8"/><ellipse cx="32" cy="9" rx="6" ry="3.2" fill="#ffc3da" opacity=".8"/>` +
+        `<path d="M0,8 q4,3 8,0" fill="none" stroke="#8a74c9" stroke-width="2.2" stroke-linecap="round"/>` : '');
+    return at(x, y, k, c);
+  }
+  function trunk(cx, top, bottom, w) {
+    return `<path d="M${cx - w / 2},${bottom} C${cx - w / 2 + 6},${(top + bottom) / 2} ${cx - w / 3},${top + 30} ${cx - w / 4},${top} L${cx + w / 4},${top} C${cx + w / 3},${top + 30} ${cx + w / 2 - 6},${(top + bottom) / 2} ${cx + w / 2},${bottom} Z" fill="#c79a7a" stroke="#9c6f55" stroke-width="3" stroke-linejoin="round"/>` +
+      `<path d="M${cx - w / 2},${bottom} q-18,-4 -26,4 M${cx + w / 2},${bottom} q18,-4 26,4" fill="#c79a7a" stroke="#9c6f55" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M${cx - w / 6},${top + 40} q-6,30 0,60 M${cx + w / 8},${top + 70} q6,26 -2,52 M${cx - w / 10},${bottom - 50} q4,14 0,26" fill="none" stroke="#a87a5e" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`;
+  }
+  function canopy(cx, cy, rx, ry, c1, c2, c3) {   // a soft, puffy tree top
+    const blobs = [[-0.62, 0.2, .46], [-0.3, -0.25, .5], [0.12, -0.36, .52], [0.52, -0.1, .48], [0.68, 0.28, .4], [0.22, 0.3, .52], [-0.25, 0.34, .5]];
+    let s = '';
+    for (const [dx, dy, r] of blobs) s += `<circle cx="${cx + dx * rx}" cy="${cy + dy * ry}" r="${r * ry}" fill="${c1}" stroke="${c2}" stroke-width="3"/>`;
+    for (const [dx, dy, r] of blobs) s += `<circle cx="${cx + dx * rx}" cy="${cy + dy * ry}" r="${r * ry - 3}" fill="${c1}"/>`;
+    s += `<path d="M${cx - rx * .55},${cy - ry * .25} q${rx * .12},-${ry * .25} ${rx * .32},-${ry * .22}" fill="none" stroke="${c3}" stroke-width="7" stroke-linecap="round" opacity=".8"/>`;
+    return s;
+  }
+  function branch(x, y, len, dir) {
+    return `<path d="M${x},${y} q${dir * len * .5},-6 ${dir * len},-14" fill="none" stroke="#9c6f55" stroke-width="13" stroke-linecap="round"/>` +
+      `<path d="M${x},${y} q${dir * len * .5},-6 ${dir * len},-14" fill="none" stroke="#c79a7a" stroke-width="8" stroke-linecap="round"/>` +
+      `<ellipse cx="${x + dir * len * .72}" cy="${y - 14}" rx="10" ry="6" fill="#9ee6b8" stroke="#6fc896" stroke-width="2" transform="rotate(${-dir * 30} ${x + dir * len * .72} ${y - 14})"/>`;
+  }
+  const ground = (w, y, c1, c2) => `<path d="M0,${y} C${w * .2},${y - 18} ${w * .8},${y - 18} ${w},${y} L${w},${y + 90} L0,${y + 90} Z" fill="${c1}"/><path d="M0,${y} C${w * .2},${y - 18} ${w * .8},${y - 18} ${w},${y}" fill="none" stroke="${c2}" stroke-width="3"/>` +
+    [60, 130, 400, 470, 250].map((x, i) => `<path d="M${x},${y + 8 + (i % 2) * 10} l4,-10 l4,10 M${x + 8},${y + 8 + (i % 2) * 10} l4,-8 l3,8" fill="none" stroke="${c2}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+  function petals(list, c) { return list.map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="3.2" fill="${c}" transform="rotate(${r} ${x} ${y})" opacity=".9"/>`).join(''); }
+  function frame(w, h, bg, body, width) {
+    const cid = 'napclip' + (hkCount++);
+    return `<svg class="napscene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${width}" aria-hidden="true" focusable="false"><clipPath id="${cid}"><rect width="${w}" height="${h}" rx="24"/></clipPath><g clip-path="url(#${cid})"><rect width="${w}" height="${h}" fill="${bg}"/>` +
+      `<circle cx="70" cy="60" r="2.5" fill="#fff"/><circle cx="460" cy="80" r="2" fill="#fff"/><circle cx="420" cy="40" r="3" fill="#fff"/>${body}</g></svg>`;
+  }
+  const W = 520, H = 420;
+  const fuku = (x, y, k) => at(x, y, k, inner(fukuSVG(100)));
+  return frame(W, H, '#fbf3ff',
+    trunk(262, 166, 366, 140) + canopy(262, 124, 206, 116, '#ffd9ea', '#f3a7c8', '#fff1f7') + cloud(272, 32, .95, true) +
+    branch(206, 206, 86, -1) + fuku(104, 144, .52) +
+    ground(W, 352, '#e9f6ec', '#b3dcbf') +
+    at(262, 176, .63, kenjiSitting(-7, { capDown: true })) + at(178, 206, .6, hikariSitting(28)) +
+    petals([[110, 250, 20], [420, 230, -30], [380, 300, 40], [70, 320, 10], [460, 340, -20], [300, 330, 60]], '#ffc3da') +
+    zzz(414, 228, '#6fa0e8') + zzz(122, 270), width || 520);
+}
 function buddySVG(name, size, mood) {
   const s = seasonNow(), hat = (SEASON_HATS[s] || {})[name];
   const base = name === 'hoshi' ? hoshiSVG(size, mood) : name === 'mochi' ? mochiSVG(size, mood === 'sleeping')
@@ -2010,9 +2188,13 @@ function artEl(svgString, cls) {
    Settings
    ===================================================================== */
 // (update 30) offline, config.js can't be loaded: use the copy kept from the last visit with internet (it's kept every visit)
+// (update 33) Each site keeps its own copies: the live site and the test site can share one address (adriantakesnotes.github.io),
+// and so one browser storage. These names say which site's they are.
+var PQ_SITE_TAG = String(location.pathname).replace(/index\.html$/i, '').replace(/[^a-z0-9]+/gi, '-');
+var PQ_CONFIG_KEY = 'pq-config' + PQ_SITE_TAG, PQ_KEPT_PICS = 'pinquiz-kept-pics' + PQ_SITE_TAG;
 if (!window.QUIZ_CONFIG && !window.__configError) {
-  try { const k = JSON.parse(localStorage.getItem('pq-config') || 'null'); if (k && typeof k === 'object' && k.SUPABASE_URL) window.QUIZ_CONFIG = k; } catch (e) {}
-} else if (window.QUIZ_CONFIG && !window.__configError) { try { localStorage.setItem('pq-config', JSON.stringify(window.QUIZ_CONFIG)); } catch (e) {} }
+  try { const k = JSON.parse(localStorage.getItem(PQ_CONFIG_KEY) || 'null'); if (k && typeof k === 'object' && k.SUPABASE_URL) window.QUIZ_CONFIG = k; } catch (e) {}
+} else if (window.QUIZ_CONFIG && !window.__configError) { try { localStorage.setItem(PQ_CONFIG_KEY, JSON.stringify(window.QUIZ_CONFIG)); } catch (e) {} }
 const CFG = window.QUIZ_CONFIG || {};
 const SITE_NAME = (CFG.SITE_NAME || "Hikari's PinQuiz").trim();
 // the flashcard side of the site has its own name and host (Kenji-kun)
@@ -2024,7 +2206,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '32';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '37';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -2364,7 +2546,7 @@ function isNetErr(e) {
   return /^(TypeError|AbortError|FetchError)\b/.test(m) || /Failed to fetch|NetworkError when attempting|Load failed|Network request failed/i.test(m);
 }
 const OFFLINE_MSG = 'You\'re offline right now, and this needs the internet. ☁ It works again as soon as you\'re back online.';
-const OFFLINE_FIRST_MSG = 'You\'re offline, and this isn\'t kept on this device yet. ☁ Open it once with internet, and it works offline after that.';
+const OFFLINE_FIRST_MSG = 'You\'re offline, and this isn\'t saved for offline on this device yet. ☁ Open it once with internet, and it works offline after that.';
 const OFFLINE_MOD_MSG = 'Moderation only works online, so you always act on what\'s true right now. ☁ It works again as soon as you\'re back online.';
 function offlineError(kind) { return Object.assign(new Error(kind === 'first' ? OFFLINE_FIRST_MSG : kind === 'mod' ? OFFLINE_MOD_MSG : OFFLINE_MSG), { offline: true }); }
 // a real UUID made on this device (the database checks these)
@@ -2414,7 +2596,7 @@ const offDB = (() => {
   const finished = t => new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('aborted')); });
   let fullWarned = false;
   function full(e) {
-    if (!fullWarned && e && /quota/i.test(String(e.name || '') + String(e.message || ''))) { fullWarned = true; OFFS.low = true; offEmit(); toast('This device is full, so PinQuiz can\'t keep everything offline. Choose what to keep in Settings (or tap the badge at the top).', true); }
+    if (!fullWarned && e && /quota/i.test(String(e.name || '') + String(e.message || ''))) { fullWarned = true; OFFS.low = true; offEmit(); toast('This device is full, so PinQuiz can\'t save everything for offline. Choose what to save in Settings (or tap the badge at the top).', true); }
   }
   async function useDB(fnDB, fnMem) { let d; try { d = await open(); } catch (e) { return fnMem(); } return fnDB(d); }
   const dbKeys = prefix => useDB(d => req(d.transaction('kv').objectStore('kv').getAllKeys(IDBKeyRange.bound(prefix, prefix + '\uffff'))).catch(() => []),
@@ -4331,6 +4513,7 @@ function makeDemoBackend() {
     offlineMode() { return { on: true, asked: true, demo: true }; },   // (update 32: the demo is always in this browser)
     async setOfflineMode(on) { return true; },
     async keptList() { return { items: [], usage: null, quota: null, low: false }; },
+    async savedForOffline() { return null; },   // (update 34: the demo has no offline mode to save things with)
     async saveNotes(notes) {   // (update 32) many new cards at once; one that's already there (its id) isn't added twice
       need(); const out = [];
       for (const n of notes) {
@@ -4569,7 +4752,7 @@ const OFF_QUIET = { binPurge: undefined, picFind: null, picSimilar: [], picPrevi
   removeUnused: undefined, removeImage: undefined, cleanUnusedPictures: 0, usernameTaken: false };   // (update 32: a name is checked again when it's sent)   // (update 31: pictures nothing uses any more are tidied away next time online)
 // 4. Never need the internet
 const OFF_LOCAL = ['init', 'me', 'siteStatus', 'signOut', 'offlineInfo', 'syncNow', 'waitingList', 'retryWaiting', 'dropWaiting', 'keptOffline', 'setKeptOffline', 'conflicts', 'resolveConflict',
-  'offlineMode', 'setOfflineMode', 'keptList'];
+  'offlineMode', 'setOfflineMode', 'keptList', 'savedForOffline'];
 // 5. Everything else needs the internet: signing in, making and editing things, moderation, … (more of these work offline in updates 31 and 32)
 const OFF_SIGNIN = ['signIn', 'signUp', 'signInWithGoogle', 'resetPassword', 'updatePassword', 'redeemInvite'];
 
@@ -4887,6 +5070,7 @@ function withOffline(inner) {
   // ---- sending it (each change has its own id, so the database counts it once even if it's sent twice) ----
   let busy = null, soonT = 0;
   function syncSoon(ms) { clearTimeout(soonT); soonT = setTimeout(() => { if (isOnline()) syncNow(); }, ms == null ? 400 : ms); }
+  let simSentNow = 0;   // (update 35) pictures added offline that were just sent
   function syncNow() {
     if (busy) return busy;
     if (!isOnline() || !me()) return Promise.resolve(false);
@@ -4894,7 +5078,10 @@ function withOffline(inner) {
     busy = (async () => {
       try { if (navigator.locks && navigator.locks.request) await navigator.locks.request('pinquiz-sync', syncAll); else await syncAll(); }
       catch (e) { /* the internet went away mid-way: the rest waits */ }
-      finally { busy = null; OFFS.syncing = false; OFFS.lastSync = Date.now(); await obCount(); }
+      finally {
+        busy = null; OFFS.syncing = false; OFFS.lastSync = Date.now(); await obCount();
+        if (simSentNow) { const n = simSentNow; simSentNow = 0; simLater.told(n); }   // (update 35)
+      }
       return true;
     })();
     return busy;
@@ -5203,12 +5390,12 @@ function withOffline(inner) {
     if (low !== OFFS.low) { OFFS.low = low; offEmit(); }
     if (low && Date.now() - (+store.get('pq-low-told') || 0) > 86400000) {
       store.set('pq-low-told', String(Date.now()));
-      toast('This device is almost out of room for PinQuiz ☁ Choose what to keep offline in Settings, or tap the badge at the top.', true);
+      toast('This device is almost out of room for PinQuiz ☁ Choose what to save for offline in Settings, or tap the badge at the top.', true);
     }
   }
   async function keepPictures(urls, prune) {
     if (!('caches' in window)) return;
-    let c; try { c = await caches.open('pinquiz-kept-pics'); } catch (e) { return; }
+    let c; try { c = await caches.open(PQ_KEPT_PICS); } catch (e) { return; }
     const want = new Set(); urls.forEach(u => { try { if (/^https?:\/\//i.test(u)) want.add(new URL(u).href); } catch (e) {} });
     if (prune) { for (const r of await c.keys()) if (!want.has(r.url)) await c.delete(r); }
     const todo = [];
@@ -5252,7 +5439,7 @@ function withOffline(inner) {
   async function forgetPlayer(u) {
     for (const pre of ['c:' + u + ':', 'st:' + u + ':', 'ov:' + u, 'v:' + u, 'done:' + u, 'psz:' + u]) for (const k of await offDB.keys(pre)) await offDB.del(k);
     store.del('pq-me-' + u); offFor = null;
-    if ('caches' in window) { try { await caches.delete('pinquiz-kept-pics'); await caches.delete('pinquiz-seen-pics'); } catch (e) {} }
+    if ('caches' in window) { try { await caches.delete(PQ_KEPT_PICS); await caches.delete('pinquiz-kept-pics'); await caches.delete('pinquiz-seen-pics'); } catch (e) {} }
   }
   // once a day: copies of things only opened once (searches, other people's decks and games), and not opened for 45 days, go
   async function prune() {
@@ -5450,12 +5637,22 @@ function withOffline(inner) {
     }
     return out;
   }
-  function ovColList(rows, eds, gid) {
+  // (update 34: async, so a quiz deleted offline also comes off the count of each collection it's in; addNew false: Browse's
+  // lists, where only what's already listed changes)
+  async function ovColList(rows, eds, gid, addNew = true) {
     let out = null;
     const x = () => { if (!out) out = offClone(rows || []); return out; };
     for (const e of eds) {
       if (e.kind !== 'edit') continue;
       const y = out || rows || [], i = y.findIndex(c => c.id === e.id);   // (e.id: the collection, for its links and order too)
+      if (e.table === 'games' && e.op === 'del') {
+        for (const r of y) {
+          const c = await cachedV('getCollection', [r.id]).catch(() => null);
+          if (c && (c.games || []).some(g => g.id === e.id)) { const z = x(), k = z.findIndex(q => q.id === r.id); z[k].game_count = Math.max(0, (+z[k].game_count || 0) - 1); }
+        }
+        continue;
+      }
+      if (e.table === 'collections' && e.op === 'save' && !addNew && i < 0) continue;
       if (e.table === 'collections' && e.op === 'save') {
         const z = x(), was = i >= 0 ? z[i] : { game_count: 0, cover: null, has_game: false, owner_name: (me() || {}).username };
         const r = Object.assign({}, was, { id: e.id, title: e.row.title, description: e.row.description, is_public: e.row.is_public !== false, is_unlisted: !!e.row.is_unlisted, updated_at: e.row.updated_at });
@@ -5488,7 +5685,14 @@ function withOffline(inner) {
   async function ovColDecks(rows, eds, cid) {
     let out = rows;
     for (const e of eds) {
-      if (e.kind !== 'edit' || e.id !== cid || e.table !== 'collection_decks') continue;
+      if (e.kind !== 'edit') continue;
+      // (update 34) a deck deleted offline is gone from the collection straight away; a renamed one shows its new name
+      if (out && e.table === 'decks' && e.op === 'del') { out = out.filter(d => d.id !== e.id); continue; }
+      if (out && e.table === 'decks' && e.op === 'save' && !e.row.parent_id && out.some(d => d.id === e.id)) {
+        out = out.map(d => d.id === e.id ? normDeckRow(Object.assign({}, d, { title: e.row.title, description: e.row.description, category: e.row.category, visibility: e.row.visibility })) : d);
+        continue;
+      }
+      if (e.id !== cid || e.table !== 'collection_decks') continue;
       if (e.op === 'link') {
         out = (out || []).filter(d => d.id !== e.item);
         if (e.on) { const d = await knownDeckRow(e.item).catch(() => null); if (d) out = out.concat([d]); }
@@ -5515,6 +5719,7 @@ function withOffline(inner) {
     if (name === 'myGames') return ovGames(v, eds);
     if (name === 'getGame') return ovGame(v, eds, args[0]);
     if (name === 'myCollections') return ovColList(v, eds, args[0]);
+    if (name === 'listCollections' || name === 'userCollections') return ovColList(v, eds, null, false);   // (update 34) Browse's lists of collections
     if (name === 'getCollection') return ovCollection(v, eds, args[0]);
     if (name === 'collectionDecks') return ovColDecks(v, eds, args[0]);
     if (name === 'myDeckCollections') return ovDeckCols(v, eds, args[0]);
@@ -5750,6 +5955,7 @@ function withOffline(inner) {
     map[e.cid] = { url: up.url, path: up.path, at: Date.now(), local: e.url };
     await kset('picmap:' + who(), map);
     await offDB.outDel(e.seq);
+    simLater.add(who(), up); simSentNow++;   // (update 35) checked for similar pictures later, to save space
   }
   async function markSent(id, at) { const m = (await offDB.get('sent:' + who())) || {}; m[id] = at; await kset('sent:' + who(), m); }
   async function inMyBin(table, id) {
@@ -6262,7 +6468,7 @@ function withOffline(inner) {
     const want = [...new Set(o.ids || [])];
     if (want.length < 1 || want.length > 50) throw new Error('Pick between 1 and 50 decks to combine.');
     const items = await combineItems(want, o.copy);
-    if (items.length < want.length) throw new Error('One of those decks isn\'t kept on this device, so combining them needs the internet.');
+    if (items.length < want.length) throw new Error('One of those decks isn\'t saved for offline on this device, so combining them needs the internet.');
     const tall = items.find(x => x.height >= 5);
     if (tall) throw new Error('"' + tall.title + '" already has 5 levels of subdecks, so it can\'t go inside another deck.');
     const parts = partsOf(items);
@@ -6361,6 +6567,18 @@ function withOffline(inner) {
     if (!d || !d.upd) throw new Error('That update can\'t be undone any more.');
     return onlineOnly('deckUpdateUndo', inner.deckUpdateUndo, [d.upd]);
   }
+  // (update 34) how many decks each collection has: offline (or with changes not sent yet), counted from what's saved here
+  async function collectionDeckCounts(cids) {
+    const ids = cids || [], eds = await edits();
+    if (isOnline() && !eds.length) { try { return await read('collectionDeckCounts', [ids]); } catch (e) { if (!e.offline) return {}; } }
+    const base = (await cachedV('collectionDeckCounts', [ids]).catch(() => null)) || {}, out = {};
+    for (const id of ids) {
+      let l = null;
+      try { l = await readOv('collectionDecks', [id]); } catch (e) { l = null; }
+      if (Array.isArray(l)) out[id] = l.length; else if (base[id] != null) out[id] = base[id];
+    }
+    return out;
+  }
   async function findMyNotes(ids) {
     return netFirst(() => inner.findMyNotes(ids), async () => {
       const want = new Set(ids), out = [], eds = await edits();
@@ -6421,7 +6639,7 @@ function withOffline(inner) {
       await offDB.wipeKept(u);
       let others = false;   // (another player on this device with offline mode on: the pictures are theirs too)
       try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^pq-offline-/.test(k) && k !== 'pq-offline-' + u && localStorage.getItem(k) === 'on') others = true; } } catch (e) { others = false; }
-      if (!others && 'caches' in window) { try { await caches.delete('pinquiz-kept-pics'); await caches.delete('pinquiz-seen-pics'); } catch (e) { /* (no Cache Storage) */ } }
+      if ('caches' in window) { try { await caches.delete('pinquiz-kept-pics'); if (!others) { await caches.delete(PQ_KEPT_PICS); await caches.delete('pinquiz-seen-pics'); } } catch (e) { /* (no Cache Storage) */ } }
       OFFS.low = false;
     }
     offEmit();
@@ -6433,6 +6651,33 @@ function withOffline(inner) {
     if (!u || modeOn() || tidied.has(u)) return;
     tidied.add(u);
     await offDB.wipeKept(u).catch(() => {});
+  }
+  // (update 34) everything saved for offline (anyone's), for My games' "Saved for offline": names, makers and a picture each
+  async function savedForOffline() {
+    const u = who(); if (!u || !modeOn()) return null;
+    const v = (await offDB.get('v:' + u)) || {}, off = await keepOff(), out = { decks: [], games: [], collections: [] };
+    const eds = await edits(), ov = async (name, id) => { const c = await cachedV(name, [id]); return c == null ? c : eds.length ? applyOverlay(name, [id], c, eds) : c; };   // with changes not sent yet (a deck deleted offline isn't listed)
+    const az = (a, b) => String(a.title || '').localeCompare(String(b.title || ''), undefined, { sensitivity: 'base' });
+    for (const [kind, one] of [['decks', 'deck'], ['games', 'game'], ['collections', 'collection']]) {
+      for (const [id, x] of Object.entries(v[kind] || {})) {
+        if (!x || x.off || off.has(one + ':' + id)) continue;
+        let o = null;
+        if (kind === 'decks') {
+          const b = await ov('getDeck', id); if (!b || !b.root) continue;
+          const d = (b.focus && b.focus.id === id ? b.focus : b.root) || b.root;
+          o = { title: d.title, owner_name: b.root.owner_name, cover: ((b.notes || []).find(n => n.image_url) || {}).image_url || null, count: (b.notes || []).length };
+        } else if (kind === 'games') {
+          const g = await ov('getGame', id); if (!g) continue;
+          o = { title: g.title, owner_name: g.owner_name, cover: g.image_url || null, count: (g.pins || []).length };
+        } else {
+          const c = await ov('getCollection', id); if (!c) continue;
+          o = { title: c.title, owner_name: c.owner_name, cover: ((c.games || [])[0] || {}).image_url || null, count: (c.games || []).length };
+        }
+        out[kind].push(Object.assign({ id, mine: !!x.mine, why: x.why && x.why !== 'kept' ? x.why : null }, o));
+      }
+      out[kind].sort(az);
+    }
+    return out;
   }
   async function keptList() {
     const u = who(); if (!u) return null;
@@ -6489,6 +6734,7 @@ function withOffline(inner) {
     // (update 31) making and editing offline
     listDecks: q => readOv('listDecks', [q]), leaderboard: gid => readOv('leaderboard', [gid]), myRank: gid => readOv('myRank', [gid]), myGames: () => readOv('myGames', []), myCollections: gid => readOv('myCollections', [gid]),
     getCollection: id => readOv('getCollection', [id]), collectionDecks: cid => readOv('collectionDecks', [cid]), myDeckCollections: did => readOv('myDeckCollections', [did]),
+    listCollections: (...a) => readOv('listCollections', a), userCollections: (...a) => readOv('userCollections', a),   // (update 34) Browse's collections, with changes not sent yet
     saveDeck, saveNote, saveNotes, saveGame, saveCollection, uploadImage, setDeckDue, reorderSubdeck, moveInCollection, moveDeckInCollection,
     deleteNote: n => del('deck_cards', n.id, { root: noteRoot.get(n.id) || n.root_id, n_cards: noteOrds(n).length, label: notePlain(n) }, () => inner.deleteNote(n)),
     deleteDeck: async (id, paths) => { const d = await knownDeck(id); return del('decks', id, { root: (d && d.root_id) || deckRoot.get(id) || id, label: d ? d.title : '' }, () => inner.deleteDeck(id, paths)); },
@@ -6501,8 +6747,8 @@ function withOffline(inner) {
     startModThread, replyModThread, myMessages, threadPosts, rename,
     reportDeck: (id, reason, details) => report('deck', id, reason, details), reportGame: (id, reason, details) => report('game', id, reason, details),
     binList, binRestore, binCardsRestore, binDelete, binCardsForget, binEmpty, studyReset, setDeckParts,
-    copyDeck, moveDeckInto, makeOwnDeck, combineDecks, combinePreview, movePreview, deckUpdate, deckLastUpdate, deckUpdateUndo, findMyNotes,
-    offlineMode: () => ({ on: modeOn(), asked: offMode.asked(who()) }), setOfflineMode, keptList,
+    copyDeck, moveDeckInto, makeOwnDeck, combineDecks, combinePreview, movePreview, deckUpdate, deckLastUpdate, deckUpdateUndo, findMyNotes, collectionDeckCounts,
+    offlineMode: () => ({ on: modeOn(), asked: offMode.asked(who()) }), setOfflineMode, keptList, savedForOffline,
     studySave, studyUndo, addScore, bumpPlays,
     studySettingsSave: (scope, data) => settingsSave(scope, data), saveKeys: data => settingsSave('keys', data),
     offlineInfo: () => ({ demo: false, online: isOnline(), waiting: OFFS.waiting, failed: OFFS.failed, ask: OFFS.ask, syncing: OFFS.syncing, lastSync: OFFS.lastSync, memoryOnly: offDB.usingMemory(),
@@ -6545,12 +6791,22 @@ let cleanups = [];
 function onCleanup(fn) { cleanups.push(fn); }
 function runCleanups() { const c = cleanups; cleanups = []; c.forEach(fn => { try { fn(); } catch (e) {} }); }
 
+// (update 34) the tabs get their own sideways-scrolling row when they don't fit on one line beside the name (as on phones)
+function navRowFit() {
+  const bar = document.querySelector('.topbar'), nav = document.getElementById('nav'), logo = document.getElementById('logo'), ub = document.getElementById('userbox');
+  if (!bar || !nav || !logo) return;
+  if (PHONE.matches) { bar.classList.remove('navrow'); return; }
+  bar.classList.remove('navrow');
+  const links = [...nav.children], top = nav.offsetTop;
+  const wraps = links.some(a => Math.abs(a.offsetTop - links[0].offsetTop) > 4) || Math.abs(top - logo.offsetTop) > 24 || (ub && ub.childElementCount && Math.abs(ub.offsetTop - logo.offsetTop) > 24);
+  bar.classList.toggle('navrow', !!(links.length && wraps));
+}
 // keeps the phone menu's scroll bar in step with the menu
 function navTrackUpdate() {
   const nav = document.getElementById('nav'), track = document.getElementById('navtrack');
   if (!nav || !track) return;
-  const sw = nav.scrollWidth, cw = nav.clientWidth;
-  if (!PHONE.matches || sw <= cw + 1) { track.hidden = true; return; }
+  const sw = nav.scrollWidth, cw = nav.clientWidth, row = document.querySelector('.topbar.navrow');
+  if (!(PHONE.matches || row) || sw <= cw + 1) { track.hidden = true; return; }
   track.hidden = false;
   const tw = track.clientWidth, w = Math.max(28, cw / sw * tw);
   const thumb = track.firstChild;
@@ -6560,7 +6816,8 @@ function navTrackUpdate() {
 function setupNavTrack() {
   const nav = document.getElementById('nav'), track = document.getElementById('navtrack');
   nav.addEventListener('scroll', navTrackUpdate, { passive: true });
-  window.addEventListener('resize', navTrackUpdate);
+  window.addEventListener('resize', () => { navRowFit(); navTrackUpdate(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { navRowFit(); navTrackUpdate(); });
   if (PHONE.addEventListener) PHONE.addEventListener('change', navTrackUpdate);
   // drag the bar (or tap anywhere on it) to slide the menu
   const scrollTo = x => {
@@ -6614,9 +6871,10 @@ function renderHeader(active) {
   const nav = document.getElementById('nav');
   nav.replaceChildren(...links.map(([p, t]) => h('a', { href: '#/' + p, class: active === p ? 'on' : null }, t, p === 'mod' ? modBadge : null)));
   if (me && me.isMod) refreshModBadge(false);
-  // on phones, slide the menu so the current page's tab is in view
+  navRowFit();   // (update 34)
+  // on phones (and when the tabs have their own row), slide the menu so the current page's tab is in view
   const on = nav.querySelector('a.on');
-  if (on && PHONE.matches) { const l = on.offsetLeft - nav.offsetLeft; if (l < nav.scrollLeft || l + on.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = l - 12; }
+  if (on && (PHONE.matches || document.querySelector('.topbar.navrow'))) { const l = on.offsetLeft - nav.offsetLeft; if (l < nav.scrollLeft || l + on.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = l - 12; }
   navTrackUpdate();
   const bb = document.getElementById('banBanner');
   if (me && me.banned) {
@@ -6646,6 +6904,7 @@ function renderHeader(active) {
     ub.replaceChildren(netBadge, h('a', { class: 'btn sm light', href: '#/login' }, 'Log in'), h('a', { class: 'btn sm accent', href: '#/signup' }, 'Sign up'));
   }
   drawNetBadge();
+  navRowFit(); navTrackUpdate();   // (update 34) with the login buttons or name in place
 }
 // the little number next to "Moderation" = how many games have open reports
 const modBadge = h('span', { class: 'navbadge', hidden: true, title: 'Reports and messages from players waiting' });
@@ -6668,7 +6927,7 @@ function drawNetBadge() {
   else if (i.failed) { cls = 'bad'; icon1 = '!'; text = i.failed + ' couldn\'t sync'; }
   else if (i.ask) { cls = 'ask'; icon1 = '?'; text = i.ask + ' to choose'; }   // (update 31) changed on two devices
   else if (!i.online) { cls = 'off'; icon1 = '☁'; text = 'Offline'; long = i.waiting ? ' · ' + i.waiting + ' waiting' : ''; }
-  else if (i.low) { cls = 'ask'; icon1 = '⚠'; text = 'Space low'; long = ' · choose what to keep'; }   // (update 32) this device is nearly full
+  else if (i.low) { cls = 'ask'; icon1 = '⚠'; text = 'Space low'; long = ' · choose what to save'; }   // (update 32) this device is nearly full
   else if (i.waiting || i.syncing) { cls = 'wait'; icon1 = '↻'; text = i.waiting ? i.waiting + ' waiting' : 'Syncing'; long = i.waiting ? ' to sync' : '…'; }
   else { cls = 'on'; icon1 = '●'; text = 'Online'; }
   netBadge.hidden = !i.demo && i.online && !i.waiting && !i.failed && !i.ask && !i.syncing && !i.low && !me;   // (visitors without an account only see it when offline)
@@ -6679,12 +6938,15 @@ function drawNetBadge() {
   netBadge.replaceChildren(h('span', { class: 'nb-dot', 'aria-hidden': 'true' }, icon1), h('span', { class: 'nb-txt', 'aria-hidden': 'true' }, text), long ? h('span', { class: 'nb-long', 'aria-hidden': 'true' }, long) : '');
 }
 OFFS.hooks.add(drawNetBadge);
+OFFS.hooks.add(() => { navRowFit(); navTrackUpdate(); });   // (update 34) the badge's words can change how much room the tabs have
 // (update 32) a new name chosen offline has arrived: the header shows it
 let shownName = null;
 OFFS.hooks.add(() => { const m = api && api.me(); const n = m ? m.username : null; if (shownName !== null && n && n !== shownName) renderHeader(currentView); shownName = n; });
 NET.hooks.add(drawNetBadge);
+NET.hooks.add(() => { navRowFit(); navTrackUpdate(); });
 // back online while a page is showing "No internet right now": show the page for real
 NET.hooks.add(() => { if (isOnline() && document.querySelector('#app .offcard')) setTimeout(() => { if (document.querySelector('#app .offcard')) render(); }, 300); });
+NET.hooks.add(() => { if (isOnline() && document.querySelector('#app .nappage')) setTimeout(() => { if (isOnline() && document.querySelector('#app .nappage')) render(); }, 300); });   // (update 35)
 // the pop-up: what's happening, what works offline, and anything that couldn't be sent
 async function netDialog() {
   const i = netInfo() || {};
@@ -6729,7 +6991,7 @@ async function netDialog() {
       : 'No internet? No problem~! Keep studying and playing. Your answers and scores are saved on this device and sent to your account when you\'re back online ☆', { name: false }),
     h('div', { class: 'row', style: { alignItems: 'center' } }, status, sendBtn), list,
     api.me() && api.offlineMode ? h('div', { class: 'stack', style: { gap: '6px' } }, h('div', { class: 'f', style: { margin: 0 } }, 'Offline mode'), offlineModeBox({ id: 'Dlg', open: !!i.low })) : '', works,
-    ios ? h('div', { class: 'note' }, '📱 On iPhone or iPad: add PinQuiz to your Home Screen (Share → Add to Home Screen). Otherwise Safari may clear what\'s kept on this device after about a week without visiting.') : '',
+    ios ? h('div', { class: 'note' }, '📱 On iPhone or iPad: add PinQuiz to your Home Screen (Share → Add to Home Screen). Otherwise Safari may clear what\'s saved for offline on this device after about a week without visiting.') : '',
     h('div', { class: 'row' }, h('button', { class: 'btn light', type: 'button', onclick: close }, 'Close')));
   onClose(() => { OFFS.hooks.delete(hook); NET.hooks.delete(hook); });
   draw();
@@ -6826,16 +7088,16 @@ function offlineModeInfo() {
   return h('div', { class: 'stack', style: { gap: '8px' } },
     h('div', { class: 'f', style: { margin: 0 } }, 'What it does'),
     h('ul', { class: 'msglist' },
-      pt('📥', 'Keeps your things on this device:', 'your decks, image quizzes, collections and their pictures, and the decks and quizzes you study. They\'re updated whenever you\'re online.'),
+      pt('📥', 'Saves your things on this device:', 'your decks, image quizzes, collections and their pictures, and the decks and quizzes you study. They\'re updated whenever you\'re online.'),
       pt('☕', 'Works without internet:', 'study, play, make and change decks, cards and quizzes, write to the moderators, use the recycle bin, and more.'),
       pt('↻', 'Sends it all later:', 'everything you do offline goes to your account when you\'re back online.'),
-      pt('☆', 'Other people\'s decks, quizzes and collections:', 'press "📥 Keep offline" on any you want to use offline too.')),
+      pt('☆', 'Other people\'s decks, quizzes and collections:', 'press "📥 Save for offline" on any you want to use offline too.')),
     h('div', { class: 'f', style: { margin: 0 } }, 'What it doesn\'t do'),
     h('ul', { class: 'msglist' },
       pt('☁', 'Some things still need the internet:', 'signing up or logging in, finding new games and decks, similar pictures, deleting your account, and moderation.'),
-      pt('💾', 'It uses some space on this device.', 'You can see how much, and choose what to keep, in Settings or by tapping the badge at the top.'),
+      pt('💾', 'It uses some space on this device.', 'You can see how much, and choose what to save, in Settings or by tapping the badge at the top.'),
       pt('🔒', 'It\'s only for this device.', 'Don\'t turn it on for a shared or public computer: your things would stay on it.')),
-    h('p', { class: 'small muted', style: { margin: 0 } }, 'Even with offline mode off, nothing is lost if the internet drops for a moment: what you do waits on this device and is sent a moment later. You can turn offline mode off any time, and what\'s kept here goes (except anything not sent yet).'));
+    h('p', { class: 'small muted', style: { margin: 0 } }, 'Even with offline mode off, nothing is lost if the internet drops for a moment: what you do waits on this device and is sent a moment later. You can turn offline mode off any time, and what\'s saved for offline here goes (except anything not sent yet).'));
 }
 // "Turn on offline mode?" (asked once after logging in, and from the switches)
 function offlineModeDialog(asked, after) {
@@ -6845,7 +7107,7 @@ function offlineModeDialog(asked, after) {
   const no = h('button', { class: 'btn light', type: 'button' }, asked ? 'Not now' : 'Cancel');
   on.addEventListener('click', async () => {
     on.disabled = true; chose = true;
-    try { await api.setOfflineMode(true); close(); toast('Offline mode is on ☆ Your things are being kept on this device now.'); if (after) after(true); }
+    try { await api.setOfflineMode(true); close(); toast('Offline mode is on ☆ Your things are being saved for offline now.'); if (after) after(true); }
     catch (e) { toast(errText(e), true); on.disabled = false; chose = false; }
   });
   no.addEventListener('click', () => { close(); });
@@ -6871,6 +7133,7 @@ function maybeAskOffline() {
 // the switch, and what's kept on this device (Settings, and the badge's pop-up): only the player sees it
 function offlineModeBox(opts) {
   const box = h('div', { class: 'stack offbox', style: { gap: '8px' } });
+  const notSaved = new Set();   // (update 34) unticked while this is open: shown under "Not saved" until it's closed
   if (!api.offlineMode || !api.me()) return box;
   async function draw() {
     const m = api.offlineMode(), sw = h('input', { type: 'checkbox', id: 'offMode' + (opts && opts.id || ''), role: 'switch' });
@@ -6878,37 +7141,57 @@ function offlineModeBox(opts) {
     sw.addEventListener('change', () => {
       if (sw.checked) { sw.checked = false; offlineModeDialog(false, () => draw()); return; }
       sw.disabled = true;
-      api.setOfflineMode(false).then(() => { toast('Offline mode is off. What was kept on this device is gone (anything not sent yet still waits until it\'s sent).'); draw(); }, e => { toast(errText(e), true); draw(); });
+      api.setOfflineMode(false).then(() => { toast('Offline mode is off. What was saved for offline on this device is gone (anything not sent yet still waits until it\'s sent).'); draw(); }, e => { toast(errText(e), true); draw(); });
     });
     const head = [h('label', { class: 'checkrow', for: sw.id }, sw, h('span', null, h('b', null, 'Offline mode on this device'), h('span', { class: 'muted small' }, m.on ? ' (on)' : ' (off)'))),
-      h('p', { class: 'small muted', style: { margin: 0 } }, m.on ? 'Your things are kept on this device, so PinQuiz works without internet.'
-        : ['Turn it on to keep your things on this device, so PinQuiz works without internet. ', h('button', { class: 'linkbtn small', type: 'button', onclick: () => offlineModeDialog(false, () => draw()) }, 'What it does')])];
+      h('p', { class: 'small muted', style: { margin: 0 } }, m.on ? 'Your things are saved for offline on this device, so PinQuiz works without internet.'
+        : ['Turn it on to save your things for offline on this device, so PinQuiz works without internet. ', h('button', { class: 'linkbtn small', type: 'button', onclick: () => offlineModeDialog(false, () => draw()) }, 'What it does')])];
     fill(box, head);
     if (!m.on || !api.keptList) return;
-    const list = h('div', { class: 'stack', style: { gap: '6px' } }, h('p', { class: 'small muted', style: { margin: 0 } }, 'Checking what\'s kept here…'));
+    const list = h('div', { class: 'stack', style: { gap: '6px' } }, h('p', { class: 'small muted', style: { margin: 0 } }, 'Checking what\'s saved here…'));
     box.append(list);
     const k = await api.keptList().catch(() => null);
     if (!k || !box.isConnected && !(opts && opts.detached)) return;
-    const used = k.items.filter(x => x.on).reduce((a, x) => a + x.bytes, 0);
-    const ICO = { deck: '🃏', game: '🎯', collection: '📚' };
-    fill(list,
-      k.low ? warnBox(h('b', null, 'This device is almost out of room for PinQuiz. '), 'Turn off the things you don\'t need offline (the biggest are at the top).') : null,
-      h('p', { class: 'small', style: { margin: 0 } }, 'PinQuiz is using about ', h('b', null, fmtBytes(k.usage != null ? Math.max(k.usage, used) : used)), ' on this device',
-        k.quota ? [' · the browser lets it use up to about ', h('b', null, fmtBytes(k.quota))] : '', '.'),
-      k.quota ? h('p', { class: 'small muted', style: { margin: 0 } }, 'That\'s the room this browser gives PinQuiz, not your device\'s full size (websites can\'t see that).') : null,
-      k.items.length ? h('details', { class: 'keptlist', open: !!(opts && opts.open) || k.low },
-        h('summary', { class: 'small', style: { cursor: 'pointer' } }, 'What\'s kept (' + k.items.filter(x => x.on).length + ')'),
-        h('ul', { class: 'keptitems' }, k.items.map(x => {
-          const cb = h('input', { type: 'checkbox', 'aria-label': 'Keep "' + (x.title || 'this') + '" offline' }); cb.checked = x.on;
-          cb.addEventListener('change', async () => {
-            cb.disabled = true;
-            try { await api.setKeptOffline(x.kind, x.id, cb.checked); toast(cb.checked ? 'Kept on this device ☆' : 'Not kept on this device any more ♡'); }
-            catch (e) { toast(errText(e), true); cb.checked = !cb.checked; }
-            cb.disabled = false;
-          });
-          return h('li', null, h('label', { class: 'checkrow' }, cb, h('span', { class: 'keptname' }, h('span', { 'aria-hidden': 'true' }, ICO[x.kind] + ' '), x.title || 'Untitled',
-            h('span', { class: 'muted small' }, ' · ', x.on ? 'about ' + fmtBytes(x.bytes) : 'not kept', x.mine ? '' : x.why && x.why !== 'kept' ? ' · ' + x.why : ' · someone else\'s'))));
-        }))) : h('p', { class: 'small muted', style: { margin: 0 } }, 'Nothing kept yet. It fills in by itself while you\'re online.'));
+    // (update 34) only what's saved is listed. Something unticked here moves to "Not saved" (with an Undo message),
+    // and that part goes once this pop-up or page is closed.
+    const items = k.items.filter(x => x.on || notSaved.has(x.kind + ':' + x.id));
+    const ICO = { deck: '🃏', game: '🎯', collection: '📚' }, holder = h('div', { class: 'stack', style: { gap: '6px' } });
+    const row = x => {
+      const key = x.kind + ':' + x.id;
+      const cb = h('input', { type: 'checkbox', 'aria-label': 'Save "' + (x.title || 'this') + '" for offline' }); cb.checked = x.on;
+      const set = async (on, undo) => {
+        cb.disabled = true;
+        try {
+          await api.setKeptOffline(x.kind, x.id, on); x.on = on;
+          if (on) notSaved.delete(key); else notSaved.add(key);
+          drawItems();
+          if (undo) return;
+          if (on) toast('Saved for offline ☆');
+          else toast('Not saved for offline any more ♡', false, { undo: async () => { await set(true, true); toast('Saved for offline again ☆'); } });
+        } catch (e) { toast(errText(e), true); cb.checked = x.on; cb.disabled = false; }
+      };
+      cb.addEventListener('change', () => set(cb.checked));
+      return h('li', null, h('label', { class: 'checkrow' }, cb, h('span', { class: 'keptname' }, h('span', { 'aria-hidden': 'true' }, ICO[x.kind] + ' '), x.title || 'Untitled',
+        h('span', { class: 'muted small' }, ' · ', x.on ? 'about ' + fmtBytes(x.bytes) : 'not saved', x.mine ? '' : x.why && x.why !== 'kept' ? ' · ' + x.why : ' · someone else\'s'))));
+    };
+    function drawItems() {
+      const on = items.filter(x => x.on), off = items.filter(x => !x.on), used = on.reduce((a, x) => a + x.bytes, 0);
+      const wasOpen = holder.querySelector('details.keptlist') ? holder.querySelector('details.keptlist').open : !!(opts && opts.open) || k.low;
+      fill(holder,
+        k.low ? warnBox(h('b', null, 'This device is almost out of room for PinQuiz. '), 'Untick the things you don\'t need offline (the biggest are at the top).') : null,
+        h('p', { class: 'small', style: { margin: 0 } }, 'PinQuiz is using about ', h('b', null, fmtBytes(k.usage != null ? Math.max(k.usage, used) : used)), ' on this device',
+          k.quota ? [' · the browser lets it use up to about ', h('b', null, fmtBytes(k.quota))] : '', '.'),
+        k.quota ? h('p', { class: 'small muted', style: { margin: 0 } }, 'That\'s the room this browser gives PinQuiz, not your device\'s full size (websites can\'t see that).') : null,
+        items.length ? h('details', { class: 'keptlist', open: wasOpen },
+          h('summary', { class: 'small', style: { cursor: 'pointer' } }, 'What\'s saved for offline (' + on.length + ')'),
+          on.length ? h('ul', { class: 'keptitems' }, on.map(row)) : h('p', { class: 'small muted', style: { margin: '6px 0 0' } }, 'Nothing is saved for offline right now.'),
+          off.length ? h('div', { class: 'notsaved' }, h('div', { class: 'small muted', style: { fontWeight: 700, marginTop: '8px' } }, 'Not saved (' + off.length + ')'),
+            h('p', { class: 'small muted', style: { margin: '2px 0 0' } }, 'Tick one to save it again. This part goes when you close this.'),
+            h('ul', { class: 'keptitems' }, off.map(row))) : null)
+          : h('p', { class: 'small muted', style: { margin: 0 } }, 'Nothing saved yet. It fills in by itself while you\'re online.'));
+    }
+    drawItems();
+    fill(list, holder);
   }
   draw();
   return box;
@@ -6918,14 +7201,18 @@ function keepOfflineButton(kind, id, mine) {
   if (!api.keptOffline || !api.me()) return b;
   const draw = on => {
     b.hidden = false; b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    fill(b, on ? '📥 Kept offline ✓' : '📥 Keep offline');
-    b.title = on ? 'Kept on this device, so it works without internet. Tap to stop keeping it here (saves space).' : 'Keep it on this device, so it works without internet.';
+    fill(b, on ? '✓ Saved for offline' : '📥 Save for offline');   // (update 34: "Save" wording)
+    b.title = on ? 'Saved on this device, so it works without internet. Tap to stop saving it here (saves space).' : 'Save it on this device, so it works without internet.';
   };
   api.keptOffline(kind, id, mine).then(v => { if (v != null) draw(v); }).catch(() => {});
   b.addEventListener('click', async () => {
     const on = b.getAttribute('aria-pressed') !== 'true';
     b.disabled = true;
-    try { await api.setKeptOffline(kind, id, on); draw(on); toast(on ? 'Kept on this device ☆ It works offline now.' : 'Not kept on this device any more. It still works online ♡'); }
+    try {
+      await api.setKeptOffline(kind, id, on); draw(on);
+      if (on) toast('Saved for offline ☆ It works without internet now.');
+      else toast('Not saved for offline any more. It still works online ♡', false, { undo: async () => { await api.setKeptOffline(kind, id, true); draw(true); toast('Saved for offline again ☆'); } });   // (update 34)
+    }
     catch (e) { toast(errText(e), true); }
     b.disabled = false;
   });
@@ -6964,6 +7251,8 @@ async function render() {
       viewPrivate(v);
       return;
     }
+    // (update 35) offline and not signed in: every tab shows one page (logging in needs the internet too)
+    if (!DEMO && !api.me() && !isOnline() && !['login', 'signup', 'forgot', 'reset', 'privacy', 'install', 'android'].includes(v)) { viewNap('signedout'); return; }
     switch (v) {
       case '': await viewHome(params); break;
       case 'play': await viewPlay(parts[1]); break;
@@ -6979,6 +7268,7 @@ async function render() {
       case 'reset': viewReset(); break;
       case 'account': viewAccount(params); break;
       case 'privacy': viewPrivacy(); break;
+      case 'install': case 'android': viewInstall(); break;   // (update 33) installing PinQuiz as an app
       case 'mod': await viewMod(); break;
       case 'collections': await viewCollections(); break;
       case 'collection': await viewCollection(parts[1]); break;
@@ -7009,6 +7299,7 @@ async function render() {
 const putApp = (...kids) => app.append(...kids.flat(Infinity).filter(k => k != null && k !== false && k !== ''));
 const WELCOME_KEY = 'welcome-26';
 const WELCOME_TITLE = 'What\'s new in PinQuiz ☆';
+const OFFLINE_MSG_KEY = 'welcome-offline-37', OFFLINE_MSG_TITLE = 'New: PinQuiz works offline ☁';   // (update 37) from Hikari and Kenji
 let msgCache = null;   // { at, who, data }
 const msgOK = () => { const me = api.me(); return !!(me && me.member && !locked()); };
 async function loadMessages(force) {
@@ -7026,9 +7317,12 @@ function msgItems(data) {
   if (!data || data.needSql) return [];
   const S = {}; (data.states || []).forEach(x => { S[x.key] = x; });
   const out = [];
+  const o = S[OFFLINE_MSG_KEY];   // (update 37; its name starts with welcome- so the database's message list accepts it, no database step)
+  if (!(o && o.deleted_at)) out.push({ key: OFFLINE_MSG_KEY, kind: 'offline', title: OFFLINE_MSG_TITLE, from: 'From Hikari-chan and Kenji-kun',
+    at: msgTime(o && (o.popped_at || o.read_at)) || Date.now() + 1, unread: !(o && o.read_at), popped: !!(o && o.popped_at) });
   const w = S[WELCOME_KEY];
   if (!(w && w.deleted_at)) out.push({ key: WELCOME_KEY, kind: 'welcome', title: WELCOME_TITLE, from: 'From ' + SITE_NAME,
-    at: msgTime(w && (w.popped_at || w.read_at)) || Date.now(), unread: !(w && w.read_at), popped: !!(w && w.popped_at) });
+    at: Math.min(msgTime(w && (w.popped_at || w.read_at)) || Date.now(), (msgTime(o && (o.popped_at || o.read_at)) || Date.now()) - 1), unread: !(w && w.read_at), popped: !!(w && w.popped_at) });   // (update 37: always below the offline message)
   (data.news || []).forEach(n => {
     const st = S['a:' + n.id];
     if (st && st.deleted_at) return;
@@ -7081,6 +7375,35 @@ function welcomeBody() {
       pt('✉', 'Messages:', 'news from the moderators lands here, and you can write to them any time.'),
       pt('♡', 'New looks:', 'Hikari, Kenji and their friends dress up for every season.')));
 }
+// (update 37) "New: PinQuiz works offline ☁": short on the home page, the full how-to in Messages
+function offlineMsgShort() {
+  return h('div', { class: 'stack', style: { gap: '8px' } },
+    h('div', { class: 'msgduo', 'aria-hidden': 'true' }, hk('happy', 58, 'hikari'), hk('happy', 58, 'kenji')),
+    h('p', { style: { margin: 0 } }, 'Hi hi~! Hikari-chan and Kenji-kun here ♡ You can now study and play without internet. Turn on offline mode in Settings, and you can even install PinQuiz like an app!'));
+}
+function offlineMsgFull() {
+  const pt = (icon, b, ...rest) => h('li', null, h('span', { class: 'msgpt', 'aria-hidden': 'true' }, icon), h('span', null, h('b', null, b), ' ', ...rest));
+  return h('div', { class: 'stack', style: { gap: '8px' } },
+    h('div', { class: 'msgduo', 'aria-hidden': 'true' }, hk('happy', 58, 'hikari'), hk('happy', 58, 'kenji')),
+    h('p', { style: { margin: 0 } }, 'Hi hi~! Hikari-chan and Kenji-kun here ♡ PinQuiz works without internet now! Here\'s how:'),
+    h('ol', { class: 'msglist msgsteps' },
+      pt('⚙', 'Turn it on:', 'in ', h('a', { href: '#/account' }, 'Settings'), ', or tap the badge at the top. It\'s off until you choose it, and each device has its own switch.'),
+      pt('📥', 'What\'s saved:', 'your own decks, image quizzes and collections. On anyone else\'s, tap "📥 Save for offline".'),
+      pt('🗂', 'Find them:', h('a', { href: '#/mine' }, 'My games'), ', then "📥 Saved for offline".'),
+      pt('✏', 'While offline:', 'study, play, and make or edit cards. Your changes wait and send by themselves when you\'re back online.'),
+      pt('☁', 'What needs the internet:', 'Browse, signing up and logging in, and checking for similar pictures (that happens later).'),
+      pt('💤', 'The napping picture', 'of us under a tree means nothing\'s broken, just waiting to be online.'),
+      pt('📦', 'Space:', 'see what\'s saved and untick things to free up room. PinQuiz tells you if your device is getting full.'),
+      pt('📲', 'Install the app:', 'tap ', h('a', { href: '#/install' }, '📲 Install the app'), ' at the bottom of any page.')));
+}
+function offlineMsgButtons(before) {
+  const on = api.offlineMode && api.offlineMode().on;
+  return [h('button', { class: 'btn accent sm', type: 'button', onclick: async () => { if (before) await before(); location.hash = '#/messages/' + encodeURIComponent(OFFLINE_MSG_KEY); } }, '📖 Read how it works'),
+    h('button', { class: 'btn light sm', type: 'button', onclick: async () => {
+      if (before) await before(); location.hash = '#/account';
+      setTimeout(() => { const x = document.getElementById('offModeAcct'); if (x) { x.scrollIntoView({ block: 'center' }); x.focus(); } }, 700);
+    } }, on ? '⚙ Offline settings' : 'Turn on offline mode')];
+}
 async function goStar() {
   let star = null; try { star = await starOfTheDay(); } catch (e) { star = null; }
   location.hash = star && star.game ? '#/play/' + encodeURIComponent(star.game.id) : '#/';
@@ -7102,16 +7425,17 @@ function messagePopup() {
   loadMessages(false).then(d => {
     if (myGen !== renderGen || !d || d.needSql) return;
     const items = msgItems(d);
-    const pick = items.find(x => x.kind === 'news' && x.news.important && !x.popped) || items.find(x => x.kind === 'welcome' && !x.popped);
+    const pick = items.find(x => x.kind === 'news' && x.news.important && !x.popped) || items.find(x => x.kind === 'offline' && !x.popped) || items.find(x => x.kind === 'welcome' && !x.popped);
     if (!pick) return;
     const close = async () => { card.remove(); await setMsgState(pick.key, 'popped'); };
-    const card = h('section', { class: 'card msgpop', 'aria-label': pick.title },
-      h('div', { class: 'msgpop-head' }, h('div', null, h('div', { class: 'sh-badge' }, pick.kind === 'welcome' ? '✉ New message' : '✉ Important message'), h('h2', null, pick.title),
+    const own = pick.kind === 'welcome' || pick.kind === 'offline';
+    const card = h('section', { class: 'card msgpop' + (own ? ' duo' : ''), 'aria-label': pick.title },
+      h('div', { class: 'msgpop-head' }, h('div', null, h('div', { class: 'sh-badge' }, own ? '✉ New message' : '✉ Important message'), h('h2', null, pick.title),
         pick.kind === 'news' ? h('div', { class: 'small muted' }, 'From the moderators · ', timeAgo(pick.news.created_at)) : null),
         h('button', { class: 'msgx', type: 'button', 'aria-label': 'Close (it stays in your messages)', title: 'Close (it stays in your messages)', onclick: close }, '✕')),
-      pick.kind === 'welcome' ? welcomeBody() : newsText(pick.news),
-      h('div', { class: 'row' }, ...(pick.kind === 'welcome' ? welcomeButtons(() => setMsgState(pick.key, 'popped')) : [newsLink(pick.news)]),
-        h('button', { class: 'btn light sm kjkeep', type: 'button', onclick: async () => { await close(); toast('Kept in your messages ✉'); } }, '✉ Keep in my messages')));
+      pick.kind === 'welcome' ? welcomeBody() : pick.kind === 'offline' ? offlineMsgShort() : newsText(pick.news),
+      h('div', { class: 'row' }, ...(pick.kind === 'welcome' ? welcomeButtons(() => setMsgState(pick.key, 'popped')) : pick.kind === 'offline' ? offlineMsgButtons(() => setMsgState(pick.key, 'popped')) : [newsLink(pick.news)]),
+        pick.kind === 'offline' ? null : h('button', { class: 'btn light sm kjkeep', type: 'button', onclick: async () => { await close(); toast('Kept in your messages ✉'); } }, '✉ Keep in my messages')));
     app.prepend(card);
   });
 }
@@ -7201,7 +7525,7 @@ async function viewMessages(sub) {
       clearTimeout(t); if (await setMsgState(it.key, 'deleted')) { r.remove(); toast('Message deleted'); if (!listEl.childElementCount) render(); }
     } }, 'Delete');
     const r = h('div', { class: 'msgrow' + (it.unread ? ' unread' : '') },
-      h('span', { class: 'msgicon', 'aria-hidden': 'true' }, it.kind === 'thread' ? '💬' : it.kind === 'welcome' ? '☆' : it.kind === 'notice' ? '🃏' : '📣'),
+      h('span', { class: 'msgicon', 'aria-hidden': 'true' }, it.kind === 'thread' ? '💬' : it.kind === 'welcome' ? '☆' : it.kind === 'offline' ? '☁' : it.kind === 'notice' ? '🃏' : '📣'),
       h('a', { class: 'msgmain', href: '#/messages/' + encodeURIComponent(it.key) },
         h('b', null, it.title), it.unread ? h('span', { class: 'msgnew' }, 'New') : null,
         h('div', { class: 'small muted' }, it.from, ' · ', timeAgo(new Date(it.at).toISOString()))),
@@ -7234,9 +7558,15 @@ async function viewOneMessage(key, d) {
   const it = msgItems(d).find(x => x.key === key);
   if (!it) { putApp(h('div', { class: 'card stack' }, h('h1', { class: 'sr-only' }, 'Message not found'), say('think', 64, 'That message isn\'t here any more (maybe it was deleted).'), h('div', null, msgBack()))); return; }
   if (it.kind !== 'thread' && it.unread) setMsgState(key, 'read');
+  if (it.kind === 'offline') {   // (update 37) the full how-to
+    putApp(h('div', { class: 'row', style: { marginBottom: '10px' } }, msgBack()),
+      h('article', { class: 'card stack msgread duo' }, h('div', { class: 'small muted' }, it.from), h('h1', { class: 'msgh' }, it.title), offlineMsgFull(),
+        h('div', { class: 'row' }, offlineMsgButtons()[1], msgDelete(key))));
+    return;
+  }
   if (it.kind === 'welcome') {
     putApp(h('div', { class: 'row', style: { marginBottom: '10px' } }, msgBack()),
-      h('article', { class: 'card stack msgread' }, h('div', { class: 'small muted' }, it.from), h('h1', { class: 'msgh' }, it.title), welcomeBody(),
+      h('article', { class: 'card stack msgread duo' }, h('div', { class: 'small muted' }, it.from), h('h1', { class: 'msgh' }, it.title), welcomeBody(),
         h('div', { class: 'row' }, ...welcomeButtons(), msgDelete(key))));
     return;
   }
@@ -7472,6 +7802,81 @@ function pqDialog(title, wide) {
   onCleanup(() => close('page'));
   return { dlg, body, close: () => close(), onClose: f => after.push(f) };
 }
+// ---------- (update 35) the same name as another of mine? Offer "Spanish (2)", or another name ----------
+// Only things of the same type count (a deck and an image quiz may share a name); subdecks only count the other
+// subdecks right beside them. Capital letters and extra spaces don't make a name different. Works offline too.
+// ---------- (update 35) pictures added offline: checked for similar ones once they're sent (by choice, to save space) ----------
+const simLater = {
+  key: uid => 'pq-simcheck-' + uid,
+  list(uid) { uid = uid || (api.me() && api.me().id); if (!uid) return []; try { return JSON.parse(store.get(this.key(uid)) || '[]') || []; } catch (e) { return []; } },
+  save(uid, L) { store.set(this.key(uid), JSON.stringify(L.slice(-500))); },
+  add(uid, up) { if (!uid || !up || !up.path) return; const L = this.list(uid).filter(x => x.path !== up.path); L.push({ path: up.path, url: up.url, at: Date.now() }); this.save(uid, L); },
+  drop(paths) { const me = api.me(); if (!me) return; const P = new Set(paths); this.save(me.id, this.list(me.id).filter(x => !P.has(x.path))); },
+  has(path) { return !!path && this.list().some(x => x.path === path); },
+  told(n) { toast('♻ ' + (n === 1 ? 'A picture you added offline was sent. It' : plural(n, 'picture') + ' you added offline were sent. They') + ' might already be on PinQuiz: open the deck or image quiz to check, and save space ☆'); }
+};
+const SIM_OFF_MSG = '☁ You\'re offline, so similar pictures can\'t be checked now. PinQuiz will remind you when you\'re back online.';
+const normName = t => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+const tidyName = t => String(t || '').trim().replace(/\s+/g, ' ');
+function nextFreeName(title, taken) {
+  const base = tidyName(title).replace(/\s*\((\d+)\)$/, '') || tidyName(title);
+  let n = 2; while (taken.has(normName(base + ' (' + n + ')'))) n++;
+  return (base + ' (' + n + ')').slice(0, 120);
+}
+const NAME_WHAT = { game: 'an image quiz', deck: 'a deck', subdeck: 'a subdeck', collection: 'a collection' };
+async function myNames(kind, opts) {
+  if (opts.siblings) return opts.siblings;
+  const me = api.me(); if (!me) return [];
+  try {
+    if (kind === 'game') return await api.myGames();
+    if (kind === 'deck') return (await api.listDecks({ owner: me.id, sort: 'new', offset: 0, limit: 1000 })).filter(d => !d.parent_id);
+    if (kind === 'collection') return (await api.userCollections(me.id)).filter(c => !c.owner_id || c.owner_id === me.id);
+  } catch (e) { return null; }   // (couldn't look: carry on, nothing is lost)
+  return [];
+}
+async function takenNames(kind, opts) {
+  const list = await myNames(kind, opts || {});
+  if (!list) return null;
+  const skip = new Set([].concat((opts && opts.except) || []).filter(Boolean));
+  return new Set(list.filter(x => x && !skip.has(x.id)).map(x => normName(x.title)));
+}
+// → the name to use, or null if they closed the pop-up (nothing is made then)
+async function nameCheck(kind, title, opts) {
+  opts = opts || {};
+  const t = tidyName(title);
+  const taken = await takenNames(kind, opts);
+  if (!taken || !taken.has(normName(t))) return t;
+  if (opts.auto) return nextFreeName(t, taken);   // (lots at once, from a collection file: numbered without asking)
+  return await namePopup(kind, t, taken);
+}
+function namePopup(kind, title, taken) {
+  const what = NAME_WHAT[kind] || 'one', where = kind === 'subdeck' ? ' here' : '';
+  const sugg = nextFreeName(title, taken);
+  return new Promise(res => {
+    let done = false;
+    const P = pqDialog('This name is already used');
+    const fin = v => { if (done) return; done = true; res(v); P.close(); };
+    P.onClose(() => { if (!done) { done = true; res(null); } });
+    const inp = h('input', { class: 'inp', maxlength: '120', 'aria-label': 'Another name' }); inp.value = title;
+    const err = h('div', { class: 'err', role: 'alert', hidden: true });
+    const save = () => {
+      const t = tidyName(inp.value);
+      if (!t) { err.textContent = 'Type a name first~'; err.hidden = false; inp.focus(); return; }
+      if (taken.has(normName(t))) { err.textContent = 'You already have ' + what + ' called “' + t + '”' + where + '. Try another name.'; err.hidden = false; inp.focus(); inp.select(); return; }
+      fin(t);
+    };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+    const other = h('div', { class: 'stack', hidden: true, style: { gap: '6px' } }, h('label', { class: 'f', style: { margin: 0 } }, 'Another name'), inp, err,
+      h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: save }, 'Use this name')));
+    const use = h('button', { class: 'btn accent', type: 'button', onclick: () => fin(sugg) }, 'Use “' + sugg + '” (Recommended)');
+    const change = h('button', { class: 'btn light', type: 'button', onclick: () => { other.hidden = false; change.hidden = true; inp.focus(); inp.select(); } }, 'Change the name');
+    P.dlg.classList.add('namedlg');
+    P.body.append(h('p', { style: { margin: 0 } }, 'You already have ' + what + ' called ', h('b', null, '“' + title + '”'), where + '.'),
+      h('div', { class: 'row' }, use, change), other);
+    use.focus();
+  });
+}
+const nameStop = () => Object.assign(new Error('Nothing was made, so you can pick another name.'), { nameCancel: true });
 const warnBox = (...kids) => h('div', { class: 'cmbwarn', role: 'note' }, '⚠ ', ...kids);
 const infoBox = (...kids) => h('div', { class: 'cmbinfo', role: 'note' }, 'ⓘ ', ...kids);
 const visRadios = (name, current, onPick, asBefore) => h('div', { class: 'stack', style: { gap: '4px' }, role: 'radiogroup', 'aria-label': 'Who can see it' },
@@ -7558,9 +7963,12 @@ async function combineDialog(ids, skippedGames) {
     fill(err);
     if (!name.value.trim()) { fill(err, h('span', { class: 'err' }, 'Give the main deck a name first~')); name.focus(); return; }
     if (!vis) { fill(err, h('span', { class: 'err' }, 'Choose who can see the main deck~')); P.body.querySelector('input[name=cmbVis]').focus(); return; }
+    const cname = await nameCheck('deck', name.value, { except: copy ? [] : items.map(x => x.id) });   // (update 35)
+    if (cname == null) { name.focus(); return; }
+    name.value = cname;
     busy = true; draw(); goBtn.textContent = 'Combining…';
     try {
-      const r = await api.combineDecks({ ids: items.map(x => x.id), title: name.value.trim(), vis, copy, keep, split });
+      const r = await api.combineDecks({ ids: items.map(x => x.id), title: cname, vis, copy, keep, split });
       P.close();
       const mains = (r && r.parts) || [];
       toast(mains.length > 1 ? 'Combined into ' + plural(mains.length, 'main deck') + ' ☆' : 'Combined into "' + (mains[0] || {}).title + '" ☆');
@@ -7619,6 +8027,14 @@ async function moveDeckDialog(did) {
   goBtn.addEventListener('click', async () => {
     goBtn.disabled = true; fill(err);
     try {
+      {   // (update 35) a subdeck with the same name already in the place it's going: rename it first
+        const T = await api.getDeck(sel.value).catch(() => null), M = await api.getDeck(did).catch(() => null), me2 = M && M.decks.find(x => x.id === did);
+        if (T && me2) {
+          const nm = await nameCheck('subdeck', me2.title, { siblings: T.decks.filter(x => x.parent_id === sel.value), except: did });
+          if (nm == null) { goBtn.disabled = false; return; }
+          if (nm !== tidyName(me2.title)) await api.saveDeck(Object.assign({}, me2, { title: nm }));
+        }
+      }
       const r = await api.moveDeckInto(did, sel.value);
       P.close(); toast('Moved ☆');
       if (r && r.told) toast(plural(r.told, 'player') + (r.told === 1 ? ' who uses' : ' who use') + ' this deck got a message about it.');
@@ -9254,8 +9670,52 @@ function offlineCard(e) {
   // (update 32) offline mode is off on this device: say so (it can be turned on once the internet is back)
   const m = !DEMO && api && api.offlineMode && api.me() ? api.offlineMode() : null, modeOff = m && !m.on && e && e.message === OFFLINE_FIRST_MSG;
   return h('div', { class: 'card empty offcard' }, say('think', 64, [h('b', null, 'No internet right now ☁'),
-      h('div', null, modeOff ? 'You\'re offline, and offline mode is off on this device, so this isn\'t kept here. ☁ To use PinQuiz without internet, turn on offline mode in Settings (or tap the badge at the top) once you\'re back online.' : errText(e))], { center: true, name: false }),
+      h('div', null, modeOff ? 'You\'re offline, and offline mode is off on this device, so this isn\'t saved here. ☁ To use PinQuiz without internet, turn on offline mode in Settings (or tap the badge at the top) once you\'re back online.' : errText(e))], { center: true, name: false }),
     h('div', { class: 'row', style: { justifyContent: 'center', marginTop: '10px' } }, h('a', { class: 'btn light', href: '#/study' }, '☕ My study list'), h('a', { class: 'btn light', href: '#/mine' }, 'My games & decks')));
+}
+// ---------- (update 35) "Nothing's broken, just waiting to be online": Hikari and Kenji napping, in lilac ----------
+const NAP_HEAD = 'Nothing\'s broken, just waiting to be online ☁';
+const NAP_LINE = {
+  browse: 'Browse needs the internet to find new games and decks.',
+  collections: 'Browsing other people\'s collections needs the internet. Your own collections are below ♡',
+  profile: 'Players\' pages need the internet.',
+  signedout: 'Logging in and signing up need the internet. Once you\'re online, log in and you can turn on offline mode.',
+  form: 'We\'ll keep what you\'ve typed. The button works again when you\'re back online.'
+};
+function napCard(kind, small) {
+  const m = api && api.me() && api.offlineMode ? api.offlineMode() : null;
+  return h('div', { class: 'card napcard' + (small ? ' napsmall' : ''), role: 'status', 'data-nap': kind },
+    h('div', { class: 'napart' }, artEl(napSceneSVG(small ? 260 : 520))),
+    h(small ? 'h2' : 'h1', { class: 'naph' }, NAP_HEAD),
+    h('p', { class: 'napline' }, NAP_LINE[kind] || ''),
+    small || kind === 'form' ? null : h('p', { class: 'small muted', style: { margin: '8px 0 0' } }, 'This page changes by itself when the internet is back ♡'),
+    ['browse', 'collections', 'profile'].includes(kind) ? h('div', { class: 'row napbtns' },
+      h('a', { class: 'btn', href: '#/mine' }, m && m.on ? '📥 See what\'s saved for offline' : 'My games & decks'),
+      h('a', { class: 'btn light', href: '#/study' }, '☕ My study list')) : null);
+}
+function viewNap(kind) {
+  document.body.classList.add('duopage'); onCleanup(() => document.body.classList.remove('duopage'));
+  app.append(h('div', { class: 'nappage' }, napCard(kind)));
+}
+const napOff = () => !DEMO && !isOnline();
+// the log in / sign up / password forms: offline, they keep what's typed, show the napping card on top and grey out their buttons
+// (update 36) the card is full size, just above the form's box (only there while offline); Hikari's greeting hides while offline
+function offlineFormGuard(form, btns, greet) {
+  const slot = h('div', { class: 'napslot' });
+  btns = btns.filter(Boolean); btns.forEach(b => { b.dataset.label = b.textContent; });
+  const upd = () => {
+    const off = napOff(), box = form.parentElement;
+    if (off && !slot.firstChild) fill(slot, napCard('form'));
+    if (off && box && !slot.isConnected) box.before(slot);
+    if (!off && slot.isConnected) { slot.remove(); fill(slot); }
+    if (greet) greet.hidden = off;
+    form.classList.toggle('isoff', off);
+    btns.forEach(b => { if (off) b.disabled = true; else if (b.textContent === b.dataset.label) b.disabled = false; });
+    form.querySelectorAll('.gbtn').forEach(g => { g.setAttribute('aria-disabled', off ? 'true' : 'false'); g.tabIndex = off ? -1 : 0; });
+  };
+  form.addEventListener('submit', e => { if (napOff()) { e.preventDefault(); e.stopImmediatePropagation(); upd(); } }, true);
+  upd(); Promise.resolve().then(upd);   // (again once the form is on the page)
+  NET.hooks.add(upd); onCleanup(() => NET.hooks.delete(upd));
 }
 function sqlNote() { return h('div', { class: 'card empty' }, say('think', 64, [h('b', null, 'Flashcards are almost ready!'), h('div', null, NEED_SQL)], { center: true, name: false })); }
 function streakBadge(st) {
@@ -9780,8 +10240,14 @@ function copyDeckButton(root) {
   const b = h('button', { class: 'btn light sm', type: 'button' }, icon('copy', 16), 'Copy to my decks');
   b.addEventListener('click', async () => {
     if (!api.me()) { go('/login?next=' + encodeURIComponent('/deck/' + root.id)); return; }
+    const nm = await nameCheck('deck', root.title);   // (update 35)
+    if (nm == null) return;
     b.disabled = true; b.lastChild.textContent = 'Copying…';
-    try { const nid = await api.copyDeck(root.id); toast('Copied! It\'s private until you share it ♡'); go('/deck/' + nid); }
+    try {
+      const nid = await api.copyDeck(root.id);
+      if (nm !== tidyName(root.title)) { const C = await api.getDeck(nid).catch(() => null); if (C && C.root) await api.saveDeck(Object.assign({}, C.root, { title: nm })); }
+      toast('Copied! It\'s private until you share it ♡'); go('/deck/' + nid);
+    }
     catch (e) { toast(errText(e), true); b.disabled = false; b.lastChild.textContent = 'Copy to my decks'; }
   });
   return b;
@@ -9876,7 +10342,8 @@ async function deckCollectionPanel(area, deck) {
   const make = h('button', { class: 'btn accent sm', type: 'submit' }, '+ Create & add');
   const form = h('form', { class: 'row' }, name, make);
   form.addEventListener('submit', async e => {
-    e.preventDefault(); const t = name.value.trim(); if (!t) { name.focus(); return; }
+    e.preventDefault(); let t = name.value.trim(); if (!t) { name.focus(); return; }
+    t = await nameCheck('collection', t); if (t == null) { name.focus(); return; }   // (update 35)
     make.disabled = true;
     try { const c = await api.saveCollection({ title: t, is_public: true }); await api.addDeckToCollection(c.id, deck.id); toast('Added to "' + t + '" ☆'); deckCollectionPanel(area, deck); }
     catch (e2) { toast(errText(e2), true); make.disabled = false; }
@@ -10949,6 +11416,7 @@ function noteForm(o) {
   // a picture waiting to be uploaded, for each place a picture can go: 'front' (also the picture-card picture) and 'back'
   const pending = { front: null, back: null }, objUrls = { front: null, back: null };
   const slotKeys = slot => slot === 'back' ? ['back_image_url', 'back_image_path', 'back_img_w', 'back_img_h'] : ['image_url', 'image_path', 'img_w', 'img_h'];
+  const offPic = {};   // (update 35) pictures added while offline
   onCleanup(() => { Object.values(objUrls).forEach(u => { if (u) URL.revokeObjectURL(u); }); });
   const form = h('form', { class: 'card stack u1' });
   const tabs = h('div', { class: 'fc-kindtabs', role: 'group', 'aria-label': 'Kind of card' });
@@ -10994,7 +11462,8 @@ function noteForm(o) {
     try {
       const r = await prepareCardImage(file);
       const [u, pth, w, hh] = slotKeys(slot);
-      if (!o.local) {   // (update 25) a similar picture already stored? offer it (before any boxes are drawn on a new picture)
+      offPic[slot] = !o.local && napOff();   // (update 35) offline: similar pictures are checked later
+      if (!o.local && !offPic[slot]) {   // (update 25) a similar picture already stored? offer it (before any boxes are drawn on a new picture)
         const had = n.kind === 'occlusion' ? occlShapes(n) : [];
         const pick = await offerSimilar(r.blob, { shapes: had, what: 'boxes', w: r.w, h: r.h });
         if (pick && pick.url) {
@@ -11017,6 +11486,7 @@ function noteForm(o) {
     const box = h('div', { class: 'fc-picbtn' });
     const draw = () => fill(box, ...[
       n[u] ? h('img', { src: safeImg(n[u]), alt: '' }) : null,
+      n[u] && pending[slot] && offPic[slot] ? h('p', { class: 'small muted simoff', style: { margin: 0, flexBasis: '100%' } }, SIM_OFF_MSG) : null,   // (update 35)
       h('button', { class: 'btn light sm', type: 'button', onclick: () => { fileIn.onchange = () => { if (fileIn.files[0]) useFile(fileIn.files[0], () => { draw(); drawPreview(); }, slot); fileIn.value = ''; }; fileIn.click(); } }, icon('up', 15), n[u] ? 'Change picture' : 'Add a picture (optional)'),
       n[u] ? h('button', { class: 'btn light sm', type: 'button', onclick: () => { n[u] = null; n[pth] = null; pending[slot] = null; draw(); drawPreview(); } }, 'Remove picture') : null].filter(Boolean));
     draw(); return box;
@@ -11115,7 +11585,7 @@ function noteForm(o) {
     }
     return p;
   }
-  const saveText = o.local ? 'Done' : o.walk ? (o.walk.at + 1 < o.walk.of ? 'Save and next' : 'Save card') : editing ? 'Save card' : 'Add card';
+  const saveText = o.local ? 'Done' : o.walk ? (o.walk.at + 1 < o.walk.of ? 'Save and next' : 'Save card') : editing ? 'Save changes' : 'Save card';   // (update 34)
   const saveBtn = h('button', { class: 'btn accent', type: 'submit' }, saveText);
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -11142,7 +11612,7 @@ function noteForm(o) {
   });
   drawTabs(); drawFields();
   fill(form,
-    o.local ? null : h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: 0 } }, o.walk ? 'Checking card ' + (o.walk.at + 1) + ' of ' + o.walk.of : editing ? 'Edit card' : 'New card'), o.onCancel ? h('button', { class: 'btn light sm', type: 'button', onclick: o.onCancel }, 'Close') : null),
+    o.local ? null : h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: 0 } }, o.walk ? 'Checking card ' + (o.walk.at + 1) + ' of ' + o.walk.of : editing ? 'Editing a card' : 'New card'), o.onCancel ? h('button', { class: 'btn light sm', type: 'button', onclick: o.onCancel }, 'Close') : null),
     o.walk ? h('p', { class: 'small muted', style: { margin: 0 } }, 'Drag each box onto its label (or draw it again), then save. Skip leaves this card for later.') : null,
     tabs, fields,
     h('div', null, tlabel('Tags (optional)', 'tags'), tagsIn, h('datalist', { id: 'fc-taglist' }, allTags.map(t => h('option', { value: t }))),
@@ -11188,10 +11658,13 @@ async function viewNewDeck(params) {
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (!title.value.trim()) { fill(msg, h('div', { class: 'err' }, 'Please give your deck a name.')); title.focus(); return; }
+    const nm = parent ? await nameCheck('subdeck', title.value, { siblings: B.decks.filter(x => x.parent_id === parent.id) }) : await nameCheck('deck', title.value);   // (update 35)
+    if (nm == null) { title.focus(); return; }
+    title.value = nm;
     btn.disabled = true;
     try {
-      const saved = await api.saveDeck(parent ? { title: title.value, parent_id: parent.id, category: B.root.category, visibility: B.root.visibility }
-        : { title: title.value, description: desc.value, category: cat.value, visibility: vis.value, front_lang: fl.value, back_lang: bl.value });
+      const saved = await api.saveDeck(parent ? { title: nm, parent_id: parent.id, category: B.root.category, visibility: B.root.visibility }
+        : { title: nm, description: desc.value, category: cat.value, visibility: vis.value, front_lang: fl.value, back_lang: bl.value });
       toast(parent ? 'Subdeck made ☆' : 'Deck made ☆ Now add some cards!');
       go('/editdeck/' + saved.id);
     } catch (e2) { fill(msg, h('div', { class: 'err' }, errText(e2))); btn.disabled = false; }
@@ -11203,7 +11676,7 @@ async function viewNewDeck(params) {
     try { const d = JSON.parse(await f.text());
       if (d && d.pinquiz_deck === 1) { const how = await deckFileChoice(d); if (how !== 'new') { fill(upMsg); return; } }   // (update 19) from one of my decks: update it instead?
       const r = await importDeckFile(d, t => fill(upMsg, h('p', { class: 'muted small' }, t))); toast('Deck uploaded ☆ It\'s private until you share it'); go('/deck/' + r.id); }
-    catch (e) { fill(upMsg, h('div', { class: 'err' }, /JSON/.test(String(e && e.message)) ? 'That file isn\'t a PinQuiz deck file.' : errText(e))); }
+    catch (e) { fill(upMsg, e.nameCancel ? null : h('div', { class: 'err' }, /JSON/.test(String(e && e.message)) ? 'That file isn\'t a PinQuiz deck file.' : errText(e))); }
   });
   // (version 26) on a computer: the form on the left; making many cards and uploading a deck file on the right
   const bulkLink = parent ? null : h('a', { class: 'bulk-entry', href: '#/bulk' }, h('span', { class: 'em', 'aria-hidden': 'true' }, '🤖'),
@@ -11275,6 +11748,11 @@ async function viewDeckEditor(id) {
     if (!title.value.trim()) { fill(setMsg, h('div', { class: 'err' }, 'Please give your deck a name.')); return; }
     const cu = creditUrl.value.trim();
     if (isRoot && !root.credit_locked && cu && !safeLink(cu)) { fill(setMsg, h('div', { class: 'err' }, 'The credit link must start with https://')); return; }
+    if (normName(title.value) !== normName(d.title)) {   // (update 35) a new name: the same as another of mine?
+      const nm = isRoot ? await nameCheck('deck', title.value, { except: root.id }) : await nameCheck('subdeck', title.value, { siblings: B.decks.filter(x => x.parent_id === d.parent_id), except: d.id });
+      if (nm == null) { title.focus(); return; }
+      title.value = nm;
+    }
     setBtn.disabled = true;
     try {
       const f = isRoot ? Object.assign({}, root, { title: title.value, description: desc.value, category: cat.value, visibility: vis.value, front_lang: fl.value, back_lang: bl.value })
@@ -11296,8 +11774,11 @@ async function viewDeckEditor(id) {
   const subForm = h('form', { class: 'row' }, subName, subAdd);
   subForm.addEventListener('submit', async e => {
     e.preventDefault(); if (!subName.value.trim()) { subName.focus(); return; }
+    const nm = await nameCheck('subdeck', subName.value, { siblings: B.decks.filter(x => x.parent_id === d.id) });   // (update 35)
+    if (nm == null) { subName.focus(); return; }
+    subName.value = nm;
     subAdd.disabled = true;
-    try { await api.saveDeck({ title: subName.value, parent_id: d.id, category: root.category, visibility: root.visibility }); toast('Subdeck made ☆'); render(); }
+    try { await api.saveDeck({ title: nm, parent_id: d.id, category: root.category, visibility: root.visibility }); toast('Subdeck made ☆'); render(); }
     catch (e2) { toast(errText(e2), true); subAdd.disabled = false; }
   });
   const subCard = h('div', { class: 'card stack u2' }, h('h2', { style: { margin: 0 } }, tipText('Subdecks', 'subdecks')),
@@ -11322,29 +11803,29 @@ async function viewDeckEditor(id) {
 
   // ---- cards ----
   const formArea = h('div', { style: { scrollMarginTop: '84px' } });   // (version 26) so its title isn't hidden under the menu bar
-  const addBtn = h('button', { class: 'btn accent', type: 'button' }, '+ Add a card');
   const search = h('input', { class: 'inp search', type: 'search', placeholder: 'Search cards…', 'aria-label': 'Search cards', style: { flex: '1 1 180px', width: 'auto' } });
   const allTags = bundleTags(B, d.id);
   const tagSel = allTags.length ? h('select', { class: 'inp', 'aria-label': 'Tag', style: { width: 'auto' } }, h('option', { value: '' }, 'All tags'), allTags.map(x => h('option', { value: x }, '#' + x))) : null;
   const subsBox = kids.length ? h('input', { type: 'checkbox' }) : null;
   const list = h('ul', { class: 'fc-notelist' }), countEl = h('span', { class: 'muted small' });
   let editingId = null;
-  function openForm(note, walk) {
+  // (update 34) the form for a new card is always open; changing a card uses the same place, and Cancel goes back to a new card
+  function openForm(note, walk, quiet) {
     editingId = note ? note.id : null;
+    const back = () => { editingId = null; walkIds = null; openForm(null, null, true); };
     fill(formArea, noteForm({ bundle: B, note, deckId: d.id, walk,
-      onCancel: () => { editingId = null; walkIds = null; fill(formArea, ); drawList(); },
+      onCancel: note || walk ? back : null,
       onSaved: saved => {
         const i = B.notes.findIndex(x => x.id === saved.id);
         if (i >= 0) B.notes[i] = saved; else B.notes.push(saved);
         if (walk) { toast('Card saved ☆'); walkTo(walk.at + 1); return; }
-        if (note) { editingId = null; fill(formArea, ); toast('Card saved ☆'); }
-        else { toast('Added to the menu! ☆ Add another, or press Close'); openForm(null); }
+        if (note) { toast('Changes saved ☆'); back(); }
+        else { toast('Card added ☆ The form is ready for the next one.'); openForm(null, null, true); }
         drawList();
       } }));
     drawList();
-    formArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!quiet) formArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  addBtn.addEventListener('click', () => openForm(null));
   // ---- (version 26) "Check them now": the cards tagged #check-boxes (an AI placed their boxes roughly), one after another ----
   let walkIds = null;
   function checkTodo() {
@@ -11352,10 +11833,43 @@ async function viewDeckEditor(id) {
     return B.notes.filter(x => order.includes(x.deck_id) && (x.tags || []).includes('check-boxes'))
       .sort((a, b) => order.indexOf(a.deck_id) - order.indexOf(b.deck_id) || a.position - b.position);
   }
+  // ---- (update 35) pictures added offline: maybe a similar one is already on PinQuiz (checked by choice) ----
+  const SIM_SLOTS = [['image_url', 'image_path', 'img_w', 'img_h', true], ['back_image_url', 'back_image_path', 'back_img_w', 'back_img_h', false]];
+  function simTodo() {
+    if (napOff()) return [];
+    const L = new Set(simLater.list().map(x => x.path)); if (!L.size) return [];
+    const order = deckOrder(B, d.id).map(x => x.id), out = [];
+    B.notes.filter(x => order.includes(x.deck_id)).forEach(x => SIM_SLOTS.forEach(sl => { if (x[sl[1]] && L.has(x[sl[1]])) out.push([x, sl]); }));
+    return out;
+  }
+  async function simRun(todo, btn) {
+    if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
+    let swapped = 0; const freed = [], seen = [];
+    for (const [x, [u, pth, w, hh, front]] of todo) {
+      const path = x[pth]; seen.push(path);
+      let blob = null; try { blob = await (await fetch(x[u])).blob(); } catch (e) { blob = null; }
+      if (!blob) continue;
+      const shapes = front && x.kind === 'occlusion' ? occlShapes(x) : [];
+      const pick = await offerSimilar(blob, { shapes, what: 'boxes', w: x[w], h: x[hh], skipPath: path });
+      if (!pick || !pick.url || pick.path === path) continue;
+      const nn = Object.assign({}, x, { [u]: pick.url, [pth]: pick.path, [w]: pick.w, [hh]: pick.h });
+      if (shapes.length && pick.status && pick.status !== 'same') { nn.occl = Object.assign({}, x.occl || {}, { shapes: pick.shapes }); nn.tags = [...new Set((x.tags || []).concat('check-boxes'))]; }
+      try { await api.saveNote(nn); Object.assign(x, nn); swapped++; freed.push(path); } catch (e) { toast(errText(e), true); }
+    }
+    simLater.drop(seen);
+    if (freed.length) api.removeUnused(freed).catch(() => {});
+    toast(swapped ? plural(swapped, 'picture') + ' swapped for ' + (swapped === 1 ? 'one' : 'ones') + ' already on PinQuiz ☆ Space saved!' : 'No similar pictures picked, so your pictures stay ☆');
+    render();
+  }
   function drawCheck() {
-    const todo = checkTodo();
-    if (!todo.length || walkIds) { fill(checkArea); return; }
-    fill(checkArea, h('div', { class: 'card stack bulk-check', role: 'note', style: { marginBottom: '16px' } },
+    const todo = checkTodo(), sims = walkIds ? [] : simTodo();
+    const simNote = sims.length ? h('div', { class: 'card stack simlater', role: 'note', style: { marginBottom: '16px' } },
+      h('div', null, h('b', null, '♻ ' + (sims.length === 1 ? '1 picture you added offline might' : sims.length + ' pictures you added offline might') + ' already be on PinQuiz.'),
+        ' Using the ones that are there saves space.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn accent', type: 'button', onclick: e => simRun(sims, e.currentTarget) }, 'Check them now'),
+        h('button', { class: 'btn light', type: 'button', onclick: () => { simLater.drop(sims.map(([x, sl]) => x[sl[1]])); drawCheck(); } }, 'No thanks'))) : null;
+    if (!todo.length || walkIds) { fill(checkArea, simNote); return; }
+    fill(checkArea, simNote, h('div', { class: 'card stack bulk-check', role: 'note', style: { marginBottom: '16px' } },
       h('div', null, h('b', null, '⚠ ' + (todo.length === 1 ? '1 card still needs its boxes checked.' : todo.length + ' cards still need their boxes checked.')),
         ' An AI placed the boxes roughly. Drag each box onto its label, then save.'),
       h('div', { class: 'row' }, h('button', { class: 'btn accent', type: 'button', onclick: () => { walkIds = todo.map(x => x.id); walkTo(0); } }, 'Check them now'))));
@@ -11378,7 +11892,7 @@ async function viewDeckEditor(id) {
     const all = B.notes.filter(x => scope.has(x.deck_id)).sort((a, b) => a.position - b.position);
     const rows = all.filter(x => (!q || (notePlain(x) + ' ' + x.back + ' ' + x.hint).toLowerCase().includes(q)) && (!tg || x.tags.includes(tg)));
     countEl.textContent = plural(rows.length, 'card') + (rows.length < all.length ? ' of ' + all.length : '') + ' · makes ' + plural(rows.reduce((a, x) => a + noteOrds(x).length, 0), 'question');
-    if (!rows.length) { fill(list, h('li', { class: 'muted small' }, all.length ? 'No cards match that.' : 'No cards yet. Press "+ Add a card" to make your first one ☆')); return; }
+    if (!rows.length) { fill(list, h('li', { class: 'muted small' }, all.length ? 'No cards match that.' : 'No cards yet. Make your first one with the form above ☆')); return; }
     fill(list, ...rows.map(x => {
       const del = h('button', { class: 'iconbtn', type: 'button', title: 'Delete this card', 'aria-label': 'Delete card' }, icon('trash', 17));
       let armedD = false, td;
@@ -11413,12 +11927,12 @@ async function viewDeckEditor(id) {
     h('div', { class: 'fc-edgrid' },
       h('div', { class: 'stack' }, setForm, subCard, h('div', { class: 'card stack u5' }, h('h2', { style: { margin: 0 } }, 'Delete'), h('p', { class: 'small muted', style: { margin: 0 } }, 'Moves it, with its subdecks and cards, to your recycle bin. You can restore it (and everyone\'s progress) for 30 days.'), h('div', null, delBtn))),
       h('div', { class: 'stack' },
-        h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: 0 } }, 'Cards'), h('span', { class: 'row', style: { gap: '8px' } }, h('a', { class: 'btn light', href: '#/bulk/' + d.id }, '＋ Add many cards'), addBtn)),
+        h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: 0 } }, 'Cards'), h('span', { class: 'row', style: { gap: '8px' } }, h('a', { class: 'btn light', href: '#/bulk/' + d.id }, '🤖 Add many cards at once'))),
         formArea,
         h('div', { class: 'card stack' },
           h('div', { class: 'row' }, search, tagSel, subsBox ? h('label', { class: 'check small' }, subsBox, 'Include subdecks') : null),
           countEl, list)))].filter(Boolean));
-  if (!B.notes.some(x => x.deck_id === d.id) && !kids.length) openForm(null);
+  openForm(null, null, true);
 }
 
 
@@ -11758,8 +12272,8 @@ async function viewTutorial(which, params) {
           ['If other players study a deck you move, or keep it in a collection, they get a message on their Messages page and keep their progress. Inside a public main deck, the message links to it. Inside an unlisted one, they keep just their deck and don\'t see the rest unless someone sends them the main deck\'s link. Inside a private one, they can\'t study it until it\'s shared again.'],
           ['They also get a message when you change who can see a main deck they use: to unlisted, to private, or back to public.'])]],
       ['form', 'Adding cards', [
-        P('Open your deck\'s editor ("Edit deck & cards") and press ', h('b', null, '+ Add a card'), '. Choose the kind of card at the top, fill it in, and watch the ', h('b', null, 'preview'), ' (tap "Show the back" to see the answer side).'),
-        P('After "Add card", the form stays open with the same kind and tags, ready for the next one. If your deck has subdecks, ', h('b', null, 'In deck'), ' chooses where the card goes; you can move it later from the card list.')]],
+        P('Open your deck\'s editor ("Edit deck & cards"): the ', h('b', null, 'New card'), ' form is ready at the top of the cards. Choose the kind of card at the top, fill it in, and watch the ', h('b', null, 'preview'), ' (tap "Show the back" to see the answer side).'),
+        P('After "Save card", the form is ready for the next one, with the same kind and tags. To change a card, tap it in the list: the form shows it, with "Save changes" and "Cancel". If your deck has subdecks, ', h('b', null, 'In deck'), ' chooses where the card goes; you can move it later from the card list.')]],
       ['basic', 'Basic and Basic + reversed', [
         P(h('b', null, 'Basic'), ': type a question on the ', h('b', null, 'Front'), ' and its answer on the ', h('b', null, 'Back'), '. One question.'),
         sampleCard(noteCards(sampleNote('basic', { front: 'What gas do plants breathe in?', back: 'Carbon dioxide' }))[0]),
@@ -11793,7 +12307,7 @@ async function viewTutorial(which, params) {
           [h('b', null, 'Pictures'), ': Basic cards can have a picture with the question and/or one with the answer; fill-in-the-blank cards can have one too. Every picture is shrunk automatically (a 5 MB photo usually becomes 150–300 KB; maps and diagrams stay extra sharp for zooming).'],
           [h('b', null, 'Picture space'), ': each player has a limit (shown on your Account page). Deleting cards frees their pictures, unless a copy someone made still uses them.'])]],
       ['bulk', 'Making many cards at once (AI, spreadsheet or list)', [
-        P('In Create → Flashcard deck, press ', h('b', null, '🤖 Make many cards at once'), ' (or ', h('b', null, '＋ Add many cards'), ' in a deck\'s editor). It has two steps:'),
+        P('In Create → Flashcard deck, press ', h('b', null, '🤖 Make many cards at once'), ' (or ', h('b', null, '🤖 Add many cards at once'), ' in a deck\'s editor). It has two steps:'),
         UL([h('b', null, '① Get your cards'), ': ', h('b', null, 'With an AI'), ': fill in the topic, how many cards (or tick "As many as needed"), who they\'re for and where pictures come from, then press "Copy the AI instructions" and paste them into ChatGPT, Claude, Gemini or any AI. The instructions teach it every kind of card and when to use each, and to sort the cards into subdecks of at most 100.'],
           [h('b', null, 'With a spreadsheet'), ': download the template (it has an example of every kind of card), fill in one card per row, and put the picture\'s file name in "Front picture" or "Back picture".'],
           [h('b', null, 'Type a list'), ': one card per line, like "rojo - red". A line starting with # starts a subdeck.'],
@@ -11932,12 +12446,14 @@ function downloadPanel(area, S, focusId) {
     msg, h('div', { class: 'row' }, go2, h('button', { class: 'btn light sm', type: 'button', onclick: () => { fill(area); area.dataset.open = ''; } }, 'Cancel'))));
 }
 // (version 26) one game from a game file (or a collection file) → a new game of mine; the picture is copied into my space
-async function importGameData(d) {
+async function importGameData(d, auto) {
   if (!d || !Array.isArray(d.pins) || !d.image_url) throw new Error('not a game file');
   const pins = d.pins.slice(0, MAX_PINS).map(p => ({ label: String(p.label || '').trim().slice(0, 200), x: round4(clamp01(+p.x)), y: round4(clamp01(+p.y)) })).filter(p => p.label);
   if (pins.length < 1 || !safeImg(d.image_url) || /^blob:/.test(d.image_url)) throw new Error('missing dots or picture');
+  const gname = await nameCheck('game', String(d.title || 'Imported game').slice(0, 120) || 'Imported game', { auto });   // (update 35)
+  if (gname == null) throw nameStop();
   const img = await copyImage(d.image_url);
-  return api.saveGame({ id: null, title: String(d.title || 'Imported game').slice(0, 120) || 'Imported game', description: String(d.description || '').slice(0, 1000), category: CATEGORIES.includes(d.category) ? d.category : 'Other', image_url: img.url, image_path: img.path, img_w: +d.img_w || 700, img_h: +d.img_h || 550, pins, is_public: d.is_public !== false && !d.is_private, is_private: !!d.is_private, chances: chanceInfo(d.chances).v, group_same: !!d.group_same, credit_name: d.credit_name || null, credit_url: safeLink(d.credit_url), source_url: safeLink(d.source_url), source_site: d.source_site || null, credit_locked: !!d.credit_locked });
+  return api.saveGame({ id: null, title: gname, description: String(d.description || '').slice(0, 1000), category: CATEGORIES.includes(d.category) ? d.category : 'Other', image_url: img.url, image_path: img.path, img_w: +d.img_w || 700, img_h: +d.img_h || 550, pins, is_public: d.is_public !== false && !d.is_private, is_private: !!d.is_private, chances: chanceInfo(d.chances).v, group_same: !!d.group_same, credit_name: d.credit_name || null, credit_url: safeLink(d.credit_url), source_url: safeLink(d.source_url), source_site: d.source_site || null, credit_locked: !!d.credit_locked });
 }
 // (version 26) A collection file: the collection with every game and deck in it (pictures inside), from its page's Download button
 async function makeCollectionFile(c, cdecks, onStep) {
@@ -11978,21 +12494,24 @@ async function importCollectionFile(d, onStep) {
   if (!d || d.pinquiz_collection !== 1 || !Array.isArray(d.items)) throw new Error('That isn\'t a PinQuiz collection file.');
   const items = d.items.filter(x => x && (x.type === 'game' || x.type === 'deck')).slice(0, 1000);
   const credit = d.credit && d.credit.name ? 'Copied from ' + String(d.credit.name).slice(0, 40) + '\'s collection. ' : '';
-  const col = await api.saveCollection({ title: String(d.title || 'Imported collection').trim().slice(0, 80) || 'Imported collection',
+  const cname = await nameCheck('collection', String(d.title || 'Imported collection').trim().slice(0, 80) || 'Imported collection');   // (update 35)
+  if (cname == null) throw nameStop();
+  const col = await api.saveCollection({ title: cname,
     description: (credit + String(d.description || '')).slice(0, 500), is_public: false });
-  let games = 0, decks = 0; const bad = [];
+  let games = 0, decks = 0; const bad = [], renamed = [];   // (update 37) renamed: the ones that got "(2)" because I had that name already
   for (let i = 0; i < items.length; i++) {
     const it = items[i], name = String((it.game || it.deck || {}).title || (it.type === 'game' ? 'a game' : 'a deck')).slice(0, 60);
     onStep && onStep('Bringing in ' + (i + 1) + ' of ' + items.length + ': ' + name);
     try {
-      if (it.type === 'game') { const g = await importGameData(Object.assign({}, it.game, { is_public: false, is_private: true })); await api.addToCollection(col.id, g.id); games++; }
-      else { const r = await importDeckFile(it.deck); await api.addDeckToCollection(col.id, r.id); decks++; }
+      const was = tidyName((it.game || it.deck || {}).title || '');
+      if (it.type === 'game') { const g = await importGameData(Object.assign({}, it.game, { is_public: false, is_private: true }), true); await api.addToCollection(col.id, g.id); games++; if (was && g.title && g.title !== was) renamed.push(g.title); }
+      else { const r = await importDeckFile(it.deck, null, true); await api.addDeckToCollection(col.id, r.id); decks++; if (was && r.title && r.title !== was) renamed.push(r.title); }
     } catch (e) { bad.push(name); }
   }
-  return { id: col.id, title: col.title, games, decks, bad };
+  return { id: col.id, title: col.title, games, decks, bad, renamed };
 }
 // Upload a PinQuiz deck file: makes a new private deck (with subdecks, cards, pictures and, if included, your progress)
-async function importDeckFile(d, onStep) {
+async function importDeckFile(d, onStep, auto) {
   const me = api.me();
   if (!me) throw new Error('Please log in first.');
   if (me.banned) throw new Error('Your account is banned, so you can\'t do that.');
@@ -12016,8 +12535,10 @@ async function importDeckFile(d, onStep) {
   // decks: the main deck first, then each subdeck under its parent
   const map = {}, rootKey = (d.decks.find(x => !x.parent) || d.decks[0]).key;
   const cr = d.credit && d.credit.name ? { credit_name: String(d.credit.name).slice(0, 120), credit_url: safeLink(d.credit.url) || null, source_url: safeLink(d.credit.source_url) || null, source_site: d.credit.source_site ? String(d.credit.source_site).slice(0, 120) : null, credit_locked: true } : {};
+  const dname = await nameCheck('deck', String(d.title || 'Uploaded deck').slice(0, 120) || 'Uploaded deck', { auto });   // (update 35)
+  if (dname == null) throw nameStop();
   step('Making the deck…');
-  const root = await api.saveDeck(Object.assign({ title: String(d.title || 'Uploaded deck').slice(0, 120) || 'Uploaded deck', description: String(d.description || '').slice(0, 1000),
+  const root = await api.saveDeck(Object.assign({ title: dname, description: String(d.description || '').slice(0, 1000),
     category: CATEGORIES.includes(d.category) ? d.category : 'Other', visibility: 'private', front_lang: LANGS.some(l => l[0] === d.front_lang) ? d.front_lang : '', back_lang: LANGS.some(l => l[0] === d.back_lang) ? d.back_lang : '' }, cr));
   map[rootKey] = root.id;
   for (let pass = 0, left = d.decks.filter(x => x.key !== rootKey); left.length && pass < 10; pass++) {
@@ -12060,7 +12581,7 @@ async function importDeckFile(d, onStep) {
       try { await api.studySave(row, null, 0); } catch (e) { restored--; }
     }
   }
-  return { id: root.id, skipped, restored };
+  return { id: root.id, title: root.title, skipped, restored };
 }
 
 /* =====================================================================
@@ -12549,8 +13070,10 @@ async function saveBulk(parsed, target, onStep) {
   // the deck
   let root = target.root, B = target.bundle;
   if (!root) {
+    const bname = await nameCheck('deck', (target.title || 'My new deck').slice(0, 120));   // (update 35)
+    if (bname == null) throw nameStop();
     step('Making the deck…');
-    root = await api.saveDeck({ title: (target.title || 'My new deck').slice(0, 120), description: (target.description || '').slice(0, 1000), category: CATEGORIES.includes(target.category) ? target.category : 'Other',
+    root = await api.saveDeck({ title: bname, description: (target.description || '').slice(0, 1000), category: CATEGORIES.includes(target.category) ? target.category : 'Other',
       visibility: 'private', front_lang: target.front_lang || '', back_lang: target.back_lang || '' });
     B = { root, decks: [root], notes: [] };
   }
@@ -13637,10 +14160,11 @@ async function exactStored(blob) {
 async function offerSimilar(blob, o) {
   o = o || {};
   if (DEMO || !blob) return null;
-  const ex = await exactStored(blob);
+  const ex = o.skipPath ? null : await exactStored(blob);   // (update 35: a stored picture being checked would only find itself, and keep itself for an hour)
   if (ex) return { url: ex.url, path: ex.path, w: o.w, h: o.h, shapes: o.shapes, status: 'same' };
   let res = null;
   try { res = await similarPictures(blob, null, () => toast('♻ Looking at similar pictures already on PinQuiz…')); } catch (e) { res = null; }
+  if (res && o.skipPath) res.items = res.items.filter(c => c.path !== o.skipPath);   // (update 35) not the picture being checked
   if (!res || !res.items.length) return o.keepPrint && res ? { keep: true, print: res.print } : null;
   const pick = await pictureGallery(blob, res, o);
   api.picChoice && api.picChoice(pick ? pick.path : null, res.shown || res.items.map(c => c.path));   // (update 29) counted for "Picked by N players"
@@ -14209,6 +14733,7 @@ async function viewBulk(deckId) {
    VIEW: Browse games (home)
    ===================================================================== */
 async function viewHome(params) {
+  if (napOff()) { viewNap('browse'); return; }   // (update 35)
   const search = h('input', { class: 'inp search', type: 'search', placeholder: 'Search games and decks…', 'aria-label': 'Search games and decks' });
   const type = h('select', { class: 'inp', 'aria-label': 'Type of game' }, h('option', { value: '' }, 'All types'), h('option', { value: 'quizzes' }, '● Image quizzes'), h('option', { value: 'decks' }, '🃏 Flashcards'));
   const want = params && params.get('type'); if (want === 'decks' || want === 'quizzes') type.value = want;
@@ -14229,7 +14754,7 @@ async function viewHome(params) {
   const dueBox = h('div');
   dueReminder(dueBox);
   app.append(
-    h('div', { class: 'hero' + (TEST_SITE ? ' test-hero' : '') },
+    h('div', { class: 'hero' + (TEST_SITE ? ' test-hero' : ' duo') },
       h('div', null,
         h('div', { class: 'kicker' }, 'Click-the-picture quizzes & flashcards ☆'),
         h('h1', null, 'Find every dot with Hikari‑chan, study with Kenji‑kun!'),
@@ -14653,8 +15178,9 @@ async function viewPlay(id) {
     const form = h('form', { class: 'row' }, name, make);
     form.addEventListener('submit', async e => {
       e.preventDefault();
-      const t = name.value.trim();
+      let t = name.value.trim();
       if (!t) { name.focus(); return; }
+      t = await nameCheck('collection', t); if (t == null) { name.focus(); return; }   // (update 35)
       make.disabled = true;
       try { const c = await api.saveCollection({ title: t, is_public: true }); await api.addToCollection(c.id, g.id); toast('Added to "' + t + '" ☆'); openColPanel(); }
       catch (e2) { toast(errText(e2), true); make.disabled = false; }
@@ -14765,7 +15291,7 @@ async function viewPlay(id) {
     make.addEventListener('click', async () => {
       make.disabled = true; msg.textContent = 'Making your deck…';
       try { const d = await copyGameAsDeck(g, t => { msg.textContent = t; }); toast('Your flashcard deck is ready! ☆'); go('/deck/' + d.id); }
-      catch (e) { make.disabled = false; msg.textContent = ''; toast(errText(e), true); }
+      catch (e) { make.disabled = false; msg.textContent = ''; if (!e.nameCancel) toast(errText(e), true); }
     });
     copyArea.replaceChildren(h('div', { class: 'reportbox stack' },
       h('b', null, 'Make a flashcard deck from "' + g.title + '"?'),
@@ -14789,7 +15315,7 @@ async function viewPlay(id) {
       b.addEventListener('click', async () => {
         busy(true); msg.textContent = 'Copying…';
         try { await run(t => { msg.textContent = t; }); }
-        catch (e) { busy(false); msg.textContent = ''; toast(errText(e), true); }
+        catch (e) { busy(false); msg.textContent = ''; if (!e.nameCancel) toast(errText(e), true); }
       });
       choices.push(b); return b;
     };
@@ -14867,11 +15393,13 @@ function sharedPicture(g) {
   return { url: g.image_url, path };
 }
 async function copyGame(g) {
+  const gname = await nameCheck('game', g.title);   // (update 35)
+  if (gname == null) throw nameStop();
   const img = sharedPicture(g);
   const credit = g.credit_locked || g.credit_name
     ? { credit_name: g.credit_name, credit_url: g.credit_url, source_url: g.source_url, source_site: g.source_site }
     : { credit_name: g.owner_name, credit_url: siteBase() + '#/play/' + g.id, source_url: siteBase() + '#/play/' + g.id, source_site: SITE_NAME };
-  return api.saveGame(Object.assign({}, g, { id: null, image_url: img.url, image_path: img.path, is_public: true, credit_locked: true }, credit));
+  return api.saveGame(Object.assign({}, g, { id: null, title: gname, image_url: img.url, image_path: img.path, is_public: true, credit_locked: true }, credit));
 }
 
 // Copy an image quiz as a flashcard deck: one picture card, with a round spot over each dot.
@@ -14895,6 +15423,8 @@ async function copyGameAsDeck(g, onStep) {
   if (me.banned) throw new Error('Your account is banned, so you can\'t do that.');
   const shapes = gameDeckShapes(g);
   if (!shapes.length) throw new Error('This quiz has no named dots to turn into flashcards.');
+  const dname = await nameCheck('deck', String(g.title || 'Image quiz').slice(0, 120));   // (update 35)
+  if (dname == null) throw nameStop();
   // a picture card holds about 300 spots; bigger quizzes are split over a few cards (each question stays whole)
   const parts = []; let cur = [], size = 0;
   occlGroups({ occl: { shapes } }).forEach(gr => {
@@ -14914,7 +15444,7 @@ async function copyGameAsDeck(g, onStep) {
     : own ? { credit_locked: false }
     : { credit_name: g.owner_name, credit_url: siteBase() + '#/play/' + g.id, source_url: siteBase() + '#/play/' + g.id, source_site: SITE_NAME, credit_locked: true };
   step('Making the deck…');
-  const deck = await api.saveDeck(Object.assign({ title: String(g.title || 'Image quiz').slice(0, 120), description: String(g.description || '').slice(0, 1000),
+  const deck = await api.saveDeck(Object.assign({ title: dname, description: String(g.description || '').slice(0, 1000),
     category: CATEGORIES.includes(g.category) ? g.category : 'Other', visibility: 'private' }, credit));
   for (let i = 0; i < parts.length; i++) {
     step(parts.length > 1 ? 'Adding picture card ' + (i + 1) + ' of ' + parts.length + '…' : 'Adding the cards…');
@@ -14955,6 +15485,7 @@ async function viewEditor(id) {
 
   // ----- form fields -----
   const title = h('input', { class: 'inp', maxlength: '120', placeholder: 'e.g. Countries of South America', value: g.title });
+  const titleIn = title, gTitleWas = g.title;   // (update 35) for the same-name check
   const desc = h('textarea', { class: 'inp', maxlength: '1000', placeholder: 'Optional: a short description or instructions' }); desc.value = g.description;
   const cat = h('select', { class: 'inp' }, CATEGORIES.map(c => h('option', { value: c }, c))); cat.value = g.category;
   const vis = h('select', { class: 'inp' }, h('option', { value: '1' }, 'Public (listed in Browse)'), h('option', { value: '0' }, 'Unlisted (link only)'), h('option', { value: 'p' }, 'Private (only you)'));
@@ -15030,11 +15561,25 @@ async function viewEditor(id) {
   fsNameDel.addEventListener('click', () => { if (!g.pins[selected]) return; g.pins.splice(selected, 1); selected = -1; markDirty(); drawPins(); drawList(); drawNameBar(); });
 
   let dotCheck = '';   // (update 25) like boxCheck in the card maker, for the dots
+  let simOffPic = false, simOld = null;   // (update 35) a picture added offline; a picture swapped for a similar one (removed once saved)
+  async function simCheckPic() {   // (update 35) the picture was added offline: is a similar one already on PinQuiz?
+    const path = g.image_path;
+    let blob = null; try { blob = await (await fetch(g.image_url)).blob(); } catch (e) { blob = null; }
+    simLater.drop([path]);
+    if (!blob) { toast('That picture couldn\'t be opened just now.', true); drawPicture(); return; }
+    const pick = await offerSimilar(blob, { shapes: g.pins, what: 'dots', w: g.img_w, h: g.img_h, skipPath: path });
+    if (!pick || !pick.url || pick.path === path) { toast('No similar pictures picked, so your picture stays ☆'); drawPicture(); return; }
+    simOld = path; g.image_url = pick.url; g.image_path = pick.path; g.img_w = pick.w; g.img_h = pick.h;
+    if (pick.status && pick.status !== 'same') { g.pins = pick.shapes.map(x => ({ label: x.label, x: x.x, y: x.y })); dotCheck = pick.status; }
+    markDirty(); drawPicture(); toast('Picture swapped ☆ Save the quiz to keep it and free the space.');
+  }
   async function useFile(file) {
     picErr.hidden = true;
     try {
       const r = await prepareImage(file);
-      const pick = await offerSimilar(r.blob, { shapes: g.pins, what: 'dots', w: r.w, h: r.h });   // (update 25)
+      const offNow = napOff();   // (update 35) offline: similar pictures are checked later
+      simOffPic = offNow;
+      const pick = offNow ? null : await offerSimilar(r.blob, { shapes: g.pins, what: 'dots', w: r.w, h: r.h });   // (update 25)
       if (pick && pick.url) {
         if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
         pendingBlob = null; g.image_url = pick.url; g.image_path = pick.path; g.img_w = pick.w; g.img_h = pick.h;
@@ -15091,6 +15636,11 @@ async function viewEditor(id) {
       onGesture: () => { if (dotDrag) dotDrag.cancel(); } });
     const fsOpen = h('button', { class: 'btn light sm', type: 'button', title: 'Give the picture the whole screen', onclick: () => enterFs() }, '⛶ Fullscreen');
     picArea.replaceChildren(zh, h('div', { class: 'zrow' }, fsOpen, zoom.bar),
+      pendingBlob && simOffPic ? h('p', { class: 'small muted simoff', style: { margin: '10px 0 0' } }, SIM_OFF_MSG) : '',   // (update 35)
+      !pendingBlob && g.id && !napOff() && simLater.has(g.image_path) ? h('div', { class: 'note simlater', role: 'note', style: { marginTop: '12px' } },
+        h('b', null, '♻ The picture you added offline might already be on PinQuiz. '), 'Using the one that\'s there saves space.',
+        h('div', { class: 'row', style: { marginTop: '6px' } }, h('button', { class: 'btn accent sm', type: 'button', onclick: simCheckPic }, 'Check it now'),
+          h('button', { class: 'btn light sm', type: 'button', onclick: () => { simLater.drop([g.image_path]); drawPicture(); } }, 'No thanks'))) : '',
       dotCheck ? h('div', { class: 'note sim-check', role: 'status', style: { marginTop: '12px' } }, h('b', null, dotCheck === 'review' ? '⚠ Review the dots: ' : '⚠ Move the dots: '),
         dotCheck === 'review' ? 'they were moved to fit the picture you picked. Check each one, drag any that are off, then press the button.' : 'the picture you picked has a different shape, so drag each dot to its place, then press the button.',
         h('div', null, h('button', { class: 'btn accent sm', type: 'button', onclick: () => { dotCheck = ''; drawPicture(); } }, dotCheck === 'review' ? '✓ Dots look right' : '✓ Done, the dots fit'))) : '',
@@ -15175,10 +15725,16 @@ async function viewEditor(id) {
     if (unnamed.length) problems.push('Give every dot a name (missing: dot ' + unnamed.slice(0, 8).join(', ') + (unnamed.length > 8 ? '…' : '') + ').');
     if (!g.credit_locked && creditUrl.value.trim() && !safeLink(creditUrl.value.trim())) problems.push('The credit link must start with https://');
     if (problems.length) { formErr.replaceChildren(...problems.map(p => h('div', null, p))); formErr.hidden = false; return; }
+    if (!g.id || normName(g.title) !== normName(gTitleWas)) {   // (update 35) the same name as another of my image quizzes?
+      const nm = await nameCheck('game', g.title, { except: g.id });
+      if (nm == null) { titleIn && titleIn.focus(); return; }
+      g.title = nm; if (titleIn) titleIn.value = nm;
+    }
     saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
     try {
       if (pendingBlob) { const up = await api.uploadImage(pendingBlob); g.image_url = up.url; g.image_path = up.path; pendingBlob = null; }
       const saved = await api.saveGame(g);
+      if (simOld) { api.removeUnused([simOld]).catch(() => {}); simOld = null; }   // (update 35) the copy that isn't used any more
       if (originalPath && originalPath !== saved.image_path) api.removeImage(originalPath).catch(() => {});
       dirty = false;
       toast('Saved!');
@@ -15329,11 +15885,41 @@ async function viewBin() {
   }
   draw();
 }
+// ---------- (update 34) My games: "Saved for offline", everything saved on this device (anyone's), in groups, A to Z ----------
+function savedForOfflineBox() {
+  const box = h('div', { class: 'savedbox' });
+  if (DEMO || !api.savedForOffline || !api.offlineMode || !api.offlineMode().on) return box;
+  api.savedForOffline().then(s => {
+    if (!s || !box.isConnected) return;
+    const total = s.decks.length + s.games.length + s.collections.length;
+    if (!total) return;
+    const group = (icon, name, list, link, unit) => {
+      if (!list.length) return null;
+      const ul = h('ul', { class: 'savedlist' });
+      let all = false;
+      const draw = () => fill(ul, (all ? list : list.slice(0, 6)).map(x => h('li', null, h('a', { class: 'savedrow', href: link(x.id) },
+          x.cover ? h('img', { src: x.cover, alt: '', loading: 'lazy', class: 'savedimg' }) : h('span', { class: 'savedimg savedico', 'aria-hidden': 'true' }, icon),
+          h('span', { class: 'savedtxt' }, h('b', null, x.title || 'Untitled'),
+            h('span', { class: 'small muted' }, x.mine ? 'yours' : 'by ' + (x.owner_name || 'someone'), x.count ? ' · ' + plural(x.count, unit) : '', x.why ? ' · ' + x.why : ''))))),
+        list.length > 6 ? h('li', null, h('button', { class: 'linkbtn small', type: 'button', onclick: () => { all = !all; draw(); } }, all ? 'Show fewer' : 'Show all (' + list.length + ')')) : null);
+      draw();
+      return h('div', { class: 'savedgroup' }, h('h3', null, h('span', { 'aria-hidden': 'true' }, icon + ' '), name + ' (' + list.length + ')'), ul);
+    };
+    fill(box, h('details', { class: 'card savedcard', open: !isOnline() },
+      h('summary', null, h('b', null, '📥 Saved for offline (' + total + ')'), h('span', { class: 'small muted' }, isOnline() ? ' · what works on this device without internet' : ' · these work without internet')),
+      h('div', { class: 'savedgroups' },
+        group('🃏', 'Flashcard decks', s.decks, id => '#/deck/' + id, 'card'),
+        group('🎯', 'Image quizzes', s.games, id => '#/play/' + id, 'dot'),
+        group('📚', 'Collections', s.collections, id => '#/collection/' + id, 'game'))));
+  }).catch(() => {});
+  return box;
+}
 async function viewMine() {
   const me = api.me();
   if (!me) { needLogin('/mine'); return; }
   app.append(h('div', { class: 'mine-head' }, h('div', null, h('h1', null, 'My games'), h('p', null, 'Games and flashcard decks you made, copied or imported. Tick the box on one to pick it (Shift-click to pick a whole row).')),
     h('div', { class: 'row' }, h('a', { class: 'btn accent', href: '#/create' }, '+ Make a game'), h('a', { class: 'btn accent kjbtn', href: '#/newdeck' }, '+ Make a deck'), h('a', { class: 'btn ghost', href: '#/import' }, 'Import'), h('a', { class: 'btn ghost', href: '#/bin' }, '🗑 Recycle bin'))));
+  app.append(savedForOfflineBox());   // (update 34)
   const gen = renderGen;
   const [games, decks] = await Promise.all([api.myGames(), api.listDecks({ owner: me.id, sort: 'new', offset: 0, limit: 1000 }).catch(e => { if (e.needSql) return []; throw e; })]);
   if (gen !== renderGen) return;
@@ -15460,8 +16046,9 @@ async function viewMine() {
         go2.disabled = true;
         try {
           if (cid === '__new') {
-            const t = name.value.trim();
+            let t = name.value.trim();
             if (!t) { name.focus(); go2.disabled = false; return; }
+            t = await nameCheck('collection', t); if (t == null) { name.focus(); go2.disabled = false; return; }   // (update 35)
             const c = await api.saveCollection({ title: t, is_public: true }); cid = c.id; ctitle = t;
           }
           let done = 0; const already = [];
@@ -15570,6 +16157,9 @@ async function viewImport(params) {
     saveBtn.addEventListener('click', async () => {
       err.hidden = true;
       if (!title.value.trim()) { err.textContent = 'Please give the game a title.'; err.hidden = false; return; }
+      const nm = await nameCheck('game', title.value);   // (update 35)
+      if (nm == null) { title.focus(); return; }
+      title.value = nm;
       saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
       try {
         const img = await copyImage(pg.imageUrl);
@@ -15633,6 +16223,8 @@ async function viewImport(params) {
       decksIn.length ? h('div', { class: 'okmsg', style: { marginTop: '8px' } }, plural(decksIn.length, 'deck'), ' uploaded (private until you share them): ', decksIn.map((x, i) => [i ? ', ' : '', h('a', { href: '#/deck/' + x.id }, x.title)])) : null,
       ...colsIn.map(r => h('div', { class: 'okmsg', style: { marginTop: '8px' } }, 'Collection ', h('a', { href: '#/collection/' + r.id }, r.title), ' uploaded with ',
         [r.games ? plural(r.games, 'game') : null, r.decks ? plural(r.decks, 'deck') : null].filter(Boolean).join(' and ') || 'nothing in it', '. It and everything in it are private until you share them.',
+        r.renamed && r.renamed.length ? h('div', { class: 'small', style: { marginTop: '4px' } }, (r.renamed.length === 1 ? '1 got “(2)” (or the next number) added, because you already had one' : r.renamed.length + ' got “(2)” (or the next number) added, because you already had ones')
+          + ' with the same name: ' + r.renamed.slice(0, 8).join(', ') + (r.renamed.length > 8 ? ' and ' + (r.renamed.length - 8) + ' more' : '') + '.') : null,   // (update 37)
         r.bad.length ? h('div', { class: 'small', style: { color: 'var(--coral3)' } }, 'Couldn\'t bring in: ' + r.bad.join(', ')) : null)),
       bad.length ? h('div', { class: 'err', style: { marginTop: '8px' } }, 'Could not read: ', bad.join(', ')) : null].filter(Boolean));
   });
@@ -15694,6 +16286,7 @@ function viewSignup(params) {
     h('div', null, h('label', { class: 'f' }, 'Password'), pw),
     err, ok, btn,
     h('p', { class: 'small muted', style: { margin: 0, textAlign: 'center' } }, 'Already have an account? ', h('a', { href: '#/login' + (params.get('next') ? '?next=' + encodeURIComponent(params.get('next')) : '') }, 'Log in')));
+  offlineFormGuard(form, [btn, ...form.querySelectorAll('.gbtn')], form.firstElementChild);   // (update 35, 36)
   form.addEventListener('submit', async e => {
     e.preventDefault(); err.hidden = true;
     const u = user.value.trim();
@@ -15726,6 +16319,7 @@ function viewLogin(params) {
     h('div', null, h('label', { class: 'f' }, 'Password'), pw),
     err, btn,
     h('p', { class: 'small muted', style: { margin: 0, textAlign: 'center' } }, h('a', { href: '#/forgot' }, 'Forgot password?'), ' · New here? ', h('a', { href: '#/signup' + nxt }, 'Sign up')));
+  offlineFormGuard(form, [btn, ...form.querySelectorAll('.gbtn')], form.firstElementChild);   // (update 35, 36)
   form.addEventListener('submit', async e => {
     e.preventDefault(); err.hidden = true; btn.disabled = true; btn.textContent = 'Logging in…';
     const gen = renderGen;
@@ -15744,6 +16338,7 @@ function viewForgot() {
     try { await api.resetPassword(email.value.trim()); msg.replaceChildren(h('div', { class: 'okmsg' }, 'If that email has an account, a reset link is on its way.')); }
     catch (e2) { msg.replaceChildren(h('div', { class: 'err' }, errText(e2))); btn.disabled = false; }
   });
+  offlineFormGuard(form, [btn]);   // (update 35, 36)
   app.append(h('div', { class: 'authbox' }, form));
 }
 function viewAccount(params) {
@@ -15886,7 +16481,7 @@ function keysBtn(sec, onChange) {
   const S = KEY_SECTIONS.find(x => x.id === sec);
   return h('button', { class: 'linkbtn keysbtn', type: 'button', title: 'Change these keys', 'aria-label': 'Change the keyboard shortcuts for ' + S.title.toLowerCase(), onclick: () => {
     const d = pqDialog('⌨ ' + S.title, true);
-    d.body.append(keySectionEl(S, onChange), api.me() ? null : h('p', { class: 'note small' }, 'Log in to change your shortcuts.'),
+    d.body.append(keySectionEl(S, onChange), api.me() ? '' : h('p', { class: 'note small' }, 'Log in to change your shortcuts.'),   // (update 34: '' and not null, which showed as "null")
       h('p', { class: 'small muted', style: { margin: 0 } }, 'Esc and Tab always stay the same. ', h('a', { href: '#/keys' }, 'See all keyboard shortcuts')));
   } }, '⌨');
 }
@@ -15911,6 +16506,7 @@ function viewKeys() {
 }
 
 async function viewProfile(name, params) {
+  if (napOff()) { viewNap('profile'); return; }   // (update 35)
   app.append(h('p', { class: 'muted' }, 'Loading player…'));
   const gen = renderGen;
   const pl = await api.getProfile(name);
@@ -16077,8 +16673,13 @@ function collectionForm(c, onSaved, onCancel) {
     msg, h('div', { class: 'row' }, btn, h('button', { class: 'btn light sm', type: 'button', onclick: onCancel }, 'Cancel')));
   form.addEventListener('submit', async e => {
     e.preventDefault();
-    const t = title.value.trim();
+    let t = title.value.trim();
     if (!t) { msg.replaceChildren(h('div', { class: 'err' }, 'Please give your collection a name.')); title.focus(); return; }
+    if (!c || normName(t) !== normName(c.title)) {   // (update 35) the same name as another of my collections?
+      t = await nameCheck('collection', t, { except: c && c.id });
+      if (t == null) { title.focus(); return; }
+      title.value = t;
+    }
     btn.disabled = true;
     try { const saved = await api.saveCollection({ id: c ? c.id : null, title: t, description: desc.value.trim(), is_public: vis.value === 'public', is_unlisted: vis.value === 'unlisted', had_unlisted: !!(c && c.is_unlisted),
       show_unlisted: showRow ? showCb.checked && vis.value !== 'private' : !!(c && c.show_unlisted), had_show: !!(c && c.show_unlisted) }); onSaved(saved); }
@@ -16090,7 +16691,9 @@ function collectionForm(c, onSaved, onCancel) {
 async function viewCollections() {
   const me = api.me();
   const gen = renderGen;
-  app.append(pageTitle('Collections', 'Group your favorite games and flashcard decks together, yours or anyone\'s! On any game or deck, press "☆ Add to collection"~', 'happy'));
+  const offNow = napOff();   // (update 35) offline: the napping card instead of browsing; my own collections still work below it
+  app.append(offNow ? h('div', { class: 'nappage' }, napCard('collections'))
+    : pageTitle('Collections', 'Group your favorite games and flashcard decks together, yours or anyone\'s! On any game or deck, press "☆ Add to collection"~', 'happy'));
   if (me) {
     const formArea = h('div', { style: { marginBottom: '16px' } });
     const mineGrid = h('div', { class: 'grid' });
@@ -16106,6 +16709,7 @@ async function viewCollections() {
     } catch (e) { mineGrid.replaceWith(h('p', { class: 'err' }, errText(e))); }
     app.append(h('div', { style: { height: '26px' } }));
   }
+  if (offNow) return;
   const search = h('input', { class: 'inp search', type: 'search', placeholder: 'Search collections…', 'aria-label': 'Search collections' });
   const grid = h('div', { class: 'grid' });
   const status = h('div');
@@ -16899,6 +17503,10 @@ function viewPrivacy() {
           h('li', null, h('b', null, 'Your collections: '), 'public ones can be seen by anyone, unlisted ones by anyone with the link, and private ones only by you.'),
           h('li', null, h('b', null, 'Reports you send: '), 'only the site\'s moderators can see them, along with your player name. The game\'s creator can\'t.'),
           h('li', null, h('b', null, 'Messages: '), 'what you write to the moderators and their answers. Only you and the moderators can see them. The site also remembers which messages you\'ve read or deleted, so it\'s the same on every device. Deleting a conversation only removes it from your list; the moderators keep a copy.'))),
+      sec('On your device',
+        h('p', null, 'Anything you do while the internet is away (answers, scores, changes) waits on your device until it\'s sent to your account. If you turn on ', h('b', null, 'offline mode'), ' (it\'s off unless you do), copies of your decks, image quizzes, collections and their pictures are saved on that device too, so PinQuiz works without internet. Turning it off, or logging out, removes them from the device. Only you can see them.')),
+      sec('Installing PinQuiz as an app',
+        h('p', null, 'When you ', h('a', { href: '#/install' }, 'install PinQuiz'), ' from your browser, it\'s this same website in its own window, so it keeps exactly the same things as above and nothing extra.')),
       sec('Moderation',
         h('p', null, 'The site\'s moderators can delete games, ban accounts that break the rules, or delete them along with everything they made. Moderators never see your email or password.')),
       sec('Signing in with Google',
@@ -16912,6 +17520,54 @@ function viewPrivacy() {
       sec('Your choices',
         h('p', null, 'You can change your player name or delete your account and everything you made at any time on your ', h('a', { href: '#/account' }, 'account page'), '. (When someone has copied one of your games or decks, the picture their copy uses stays until their copy is deleted too.) If you\'re under 13, please ask a parent or guardian before making an account. Questions? Ask the person who runs this site.')))));
 }
+// ---------- (update 33) installing PinQuiz as an app, from the browser (no separate download: the owner chose not to make an APK for now) ----------
+const inApp = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || sessionStorage.getItem('pq-app') === '1'; } catch (e) { return false; } };
+let installPrompt = null;   // the browser's own "Install" offer (Chrome and Edge), kept for the button on the install page
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if (currentView === 'install') render(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; toast('PinQuiz is installed ☆ Look for its icon with your other apps.'); });
+function viewInstall() {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua), mac = !ios && /Macintosh/.test(ua), safari = /Safari/.test(ua) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/.test(ua);
+  const firefox = /Firefox|FxiOS/.test(ua);
+  const step = (n, ...body) => h('li', null, h('span', { class: 'appstep-n', 'aria-hidden': 'true' }, n), h('div', null, ...body));
+  const guide = (id, title, steps) => h('div', { class: 'card stack', id }, h('h2', { style: { margin: 0 } }, title), h('ol', { class: 'appsteps' }, steps));
+  const guides = {
+    android: guide('inst-android', '📱 On an Android phone or tablet', [
+      step('1', 'Open PinQuiz in ', h('b', null, 'Chrome'), ' (or Edge or Samsung Internet).'),
+      step('2', 'Tap the menu ', h('b', null, '⋮'), ' at the top right.'),
+      step('3', 'Tap ', h('b', null, 'Install app'), ' (on some phones it says ', h('b', null, 'Add to Home screen'), '), then ', h('b', null, 'Install'), '.')]),
+    ios: guide('inst-ios', '📱 On an iPhone or iPad', [
+      step('1', 'Open PinQuiz in ', h('b', null, 'Safari'), '.'),
+      step('2', 'Tap ', h('b', null, 'Share'), ' (the square with an arrow pointing up).'),
+      step('3', 'Scroll down and tap ', h('b', null, 'Add to Home Screen'), ', then ', h('b', null, 'Add'), '.')]),
+    computer: guide('inst-computer', '💻 On a computer', [
+      step('1', h('b', null, 'Chrome or Edge: '), 'click the install icon at the right end of the address bar, or open the menu and choose ', h('b', null, 'Install PinQuiz'), ' (in Edge: ', h('b', null, 'Apps'), ', then ', h('b', null, 'Install this site as an app'), ').'),
+      step('2', h('b', null, 'Safari on a Mac: '), 'choose ', h('b', null, 'File'), ', then ', h('b', null, 'Add to Dock'), '.'),
+      step('3', h('b', null, 'Firefox '), 'can\'t install websites as apps, but PinQuiz works fully in a normal tab, offline mode included.')]) };
+  const order = ios ? ['ios', 'android', 'computer'] : android ? ['android', 'ios', 'computer'] : ['computer', 'android', 'ios'];
+  const btn = installPrompt && !inApp() ? h('button', { class: 'btn accent big', type: 'button' }, '📲 Install PinQuiz') : null;
+  if (btn) btn.addEventListener('click', async () => {
+    const p = installPrompt; if (!p) return;
+    btn.disabled = true;
+    try { await p.prompt(); const c = await p.userChoice; installPrompt = null; if (c && c.outcome === 'accepted') fill(btn.parentNode, h('div', { class: 'okmsg' }, '✓ Installed! Look for the PinQuiz icon with your other apps ☆')); else btn.disabled = false; }
+    catch (e) { btn.disabled = false; }
+  });
+  app.append(h('div', { style: { maxWidth: '760px', margin: '0 auto' } },
+    pageTitle('Install PinQuiz as an app', 'Put PinQuiz on your home screen or desktop, like any other app~', 'happy'),
+    h('div', { class: 'card stack' },
+      say('happy', 64, ['It\'s the same PinQuiz as this website: the same account, decks, image quizzes and progress. It opens in its own window with its own icon, and gets every update by itself ♡'], { name: false }),
+      inApp() ? h('div', { class: 'okmsg' }, '✓ You\'re already using the installed PinQuiz app.')
+        : btn ? h('div', { class: 'stack', style: { gap: '6px' } }, btn, h('p', { class: 'small muted', style: { margin: 0 } }, 'Your browser asks you to confirm. Nothing is downloaded from anywhere else.'))
+        : firefox && !android ? h('div', { class: 'note small' }, 'Firefox can\'t install websites as apps. PinQuiz works fully here in a tab, or you can install it from Chrome, Edge or Safari.')
+        : h('p', { class: 'small muted', style: { margin: 0 } }, mac && safari ? 'In Safari, choose File, then "Add to Dock". The steps for each device are below.' : 'Here\'s how, for each kind of device:')),
+    order.map(k => guides[k]),
+    h('div', { class: 'card stack' },
+      h('h2', { style: { margin: 0 } }, 'Good to know'),
+      h('ul', { class: 'msglist' },
+        h('li', null, h('span', { class: 'msgpt', 'aria-hidden': 'true' }, '☁'), h('span', null, h('b', null, 'Offline: '), 'it works offline just like the website. PinQuiz asks once whether to turn on offline mode, and you can change it in Settings.')),
+        h('li', null, h('span', { class: 'msgpt', 'aria-hidden': 'true' }, '↻'), h('span', null, h('b', null, 'Updates: '), 'there\'s nothing to update yourself. The app is the website, so new versions arrive by themselves.')),
+        h('li', null, h('span', { class: 'msgpt', 'aria-hidden': 'true' }, '🗑'), h('span', null, h('b', null, 'Removing it: '), 'on a phone, hold the PinQuiz icon and tap Uninstall or Remove. On a computer, open the app\'s menu and choose Uninstall. Go online first, so nothing waiting to sync is lost.'))))));
+}
 function viewReset() {
   const pw = h('input', { class: 'inp', type: 'password', autocomplete: 'new-password', placeholder: 'At least 6 characters' });
   const msg = h('div');
@@ -16924,6 +17580,7 @@ function viewReset() {
     try { await api.updatePassword(pw.value); toast('Password changed!'); go('/'); }
     catch (e2) { msg.replaceChildren(h('div', { class: 'err' }, errText(e2) + ' (Open the reset link from your email again.)')); btn.disabled = false; }
   });
+  offlineFormGuard(form, [btn]);   // (update 35, 36)
   app.append(h('div', { class: 'authbox' }, form));
 }
 
@@ -16937,6 +17594,7 @@ async function boot() {
       h('div', null, h('b', { style: { color: 'var(--pink3)' } }, SITE_NAME),
         h('span', { class: 'footblurb', hidden: true }, ' ♡ free click-the-picture quizzes with Hikari-chan, and flashcards with Kenji-kun.', h('br'), 'Games imported from PurposeGames are credited to their original creators. '),
         h('span', { class: 'footdot' }, ' · '), h('a', { href: '#/privacy' }, 'Privacy'),
+        DEMO || inApp() ? '' : [h('span', { class: 'footdot' }, ' · '), h('a', { href: '#/install', style: { marginLeft: '6px' } }, '📲 Install the app')],   // (update 33)
       h('div', { class: 'small', style: { opacity: .7, marginTop: '4px' } }, 'Version ' + SITE_VERSION + (SITE_UPDATE ? ' (update ' + SITE_UPDATE + ')' : '') + (GOOGLE ? ' · Google sign-in on' : ' · Google sign-in off')))));
   renderFooterArt();
 

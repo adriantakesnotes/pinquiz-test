@@ -1,4 +1,5 @@
-/* Hikari's PinQuiz: the helper that lets the site open and work without internet (update 30; update 31: pictures added offline).
+/* Hikari's PinQuiz: the helper that lets the site open and work without internet (update 30; update 31: pictures added offline;
+   update 33: a download from the site, like the Android app, is never kept as the website).
    Upload this file once, next to index.html. You never need to edit it.
 
    What it does:
@@ -30,7 +31,8 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (/^pinquiz-/.test(k) && !OURS.includes(k)) await caches.delete(k);
+    // (update 33: each site has its own kept pictures, "pinquiz-kept-pics-<site>": those stay, whichever site they're for)
+    for (const k of await caches.keys()) if (/^pinquiz-/.test(k) && !OURS.includes(k) && !k.startsWith(KEPT + '-')) await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -42,7 +44,8 @@ async function siteFile(req, key) {
   const c = await caches.open(SHELL);
   try {
     const r = await Promise.race([fetch(req), timeout(10000)]);
-    if (r && r.ok && r.type === 'basic' && !r.redirected) c.put(key, r.clone()).catch(() => {});
+    const page = !/index\.html$/.test(key) || /text\/html/i.test(r.headers.get('content-type') || '');   // (update 33: only a web page is kept as the website)
+    if (r && r.ok && r.type === 'basic' && !r.redirected && page) c.put(key, r.clone()).catch(() => {});
     return r;
   } catch (err) {
     const k = await c.match(key);
@@ -107,7 +110,8 @@ self.addEventListener('fetch', e => {
       e.respondWith(caches.open(LOCAL).then(c => c.match(here(rest))).then(r => r || new Response('', { status: 404 })));
       return;
     }
-    if (req.mode === 'navigate' || rest === '' || rest === 'index.html') { e.respondWith(siteFile(req, here('index.html'))); return; }
+    // the website itself (a page of the site, which has no file ending; update 33: not a file like the Android app's download)
+    if ((req.mode === 'navigate' && !/\.[a-z0-9]{2,5}$/i.test(rest)) || rest === '' || rest === 'index.html') { e.respondWith(siteFile(req, here('index.html'))); return; }
     if (SHELL_FILES.includes(rest)) { e.respondWith(siteFile(req, here(rest))); return; }
     return;   // config.js and everything else: as usual (the website keeps its own copy of the settings)
   }
