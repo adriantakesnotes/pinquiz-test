@@ -479,6 +479,34 @@ textarea.inp{resize:vertical;min-height:76px}
 .keptitems,.waititems{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
 .keptitems .checkrow{align-items:flex-start}
 .keptname{overflow-wrap:anywhere}
+/* (desktop) who's studying, the new-version notice, and printed flashcards */
+.pq-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pq-person{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px;border:2.4px solid var(--pink2);border-radius:20px;background:#fff;cursor:pointer;font:inherit;color:var(--ink)}
+.pq-person:hover,.pq-person:focus-visible{border-color:var(--pink);background:var(--pink1)}
+.pq-person .avatar.big{width:54px;height:54px;font-size:1.5rem}
+.pq-pname{font-weight:700;font-size:1.05rem;overflow-wrap:anywhere}
+.pininp{width:7.5em;letter-spacing:.4em;font-size:1.2rem;text-align:center}
+.pq-newver{position:sticky;top:0;z-index:60;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 14px;background:#f6f2ff;border-bottom:2px solid #c5b3ff;font-weight:600}
+#pqPrint{display:none}
+@media print{
+  body.pq-printing>*:not(#pqPrint){display:none!important}
+  html:has(body.pq-printing),body.pq-printing{background:#fff!important}
+  body.pq-printing #pqPrint{display:block}
+  @page{margin:10mm}
+  .pq-ptitle{font-size:9pt;color:#777;margin-bottom:3mm}
+  .pq-page{break-after:page;width:190mm}
+  .pq-grid{display:grid;grid-template-columns:95mm 95mm;grid-auto-rows:62mm}
+  .pq-fold{display:grid;grid-template-columns:1fr;grid-auto-rows:52mm}
+  .pq-pair{display:grid;grid-template-columns:95mm 95mm}
+  .pq-pair .pq-pcard+.pq-pcard{border-left:1.5px dashed #bbb}
+  .pq-pcard{border:1px dashed #999;padding:4mm;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+  .pq-pin{max-width:100%;max-height:100%;overflow:hidden;font-size:11pt}
+  .pq-pin{width:100%}
+  .pq-pin .fc-zhost{width:min(100%,52mm);max-height:34mm;margin:0 auto 2mm}
+  .pq-pin img{max-height:34mm;max-width:100%}
+  .pq-pcard.nopics img,.pq-pcard.nopics .fc-picbox{display:none}
+  .pq-pin hr{display:none}
+}
 /* (update 38) each saved thing: the tick box saves or unsaves it, the name opens it (pink on hover, like every link) */
 .keptrow{display:flex;align-items:flex-start;gap:8px;padding:3px 6px;border-radius:10px}
 .keptrow:hover,.keptrow:focus-within{background:var(--pink1)}
@@ -2213,7 +2241,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '38';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '39';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -2221,6 +2249,9 @@ const TEST_SITE = CFG.TEST_SITE === true || /^\s*(true|yes|on|1)\s*$/i.test(Stri
 // (update 24) more picture space: the address of the Cloudflare Worker that keeps pictures in R2 (see the setup guide). Empty = Supabase only.
 const PICTURES_URL = /^https?:\/\/[^/\s]+/.test(String(CFG.PICTURES_URL || '').trim()) && !/PASTE_/.test(String(CFG.PICTURES_URL)) ? String(CFG.PICTURES_URL).trim().replace(/\/+$/, '') : '';
 const DEMO = !CFG.SUPABASE_URL || /PASTE_/.test(CFG.SUPABASE_URL) || !CFG.SUPABASE_KEY || /PASTE_/.test(CFG.SUPABASE_KEY);
+// (desktop) PinQuiz Desktop: this same site in a computer app, with no internet and no account. Its own config sets LOCAL_APP,
+// and window.pqDesktop (from the app's preload.js) keeps each person's things in files in Documents\PinQuiz Desktop.
+const LOCAL = DEMO && !!(CFG.LOCAL_APP && window.pqDesktop);
 const CATEGORIES = ['Geography', 'Science', 'Anatomy', 'History', 'Language', 'Math', 'Art & Music', 'Sports', 'Other'];
 const MAX_PINS = 300;
 // Reasons a player can pick when reporting a game
@@ -2326,7 +2357,7 @@ function icon(name, size = 18) {
   const p = document.createElementNS(svgNS, 'path'); p.setAttribute('d', paths[name] || ''); s.append(p);
   return s;
 }
-function safeImg(u) { return typeof u === 'string' && /^(https?:|data:image\/|blob:)/i.test(u) ? u : ''; }
+function safeImg(u) { return typeof u === 'string' && (/^(https?:|data:image\/|blob:)/i.test(u) || (LOCAL && /^pqpic:\/\/p\//i.test(u))) ? u : ''; }   // (desktop: its picture files too)
 function safeLink(u) { return typeof u === 'string' && /^https?:\/\//i.test(u) ? u : null; }
 function uid() { return (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2)); }
 function fmtTime(ms) { const t = Math.max(0, ms) / 1000; const m = Math.floor(t / 60); const s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
@@ -3341,7 +3372,7 @@ function makeSupabaseBackend() {
 function makeDemoBackend() {
   const KEY = 'pinquiz-demo-v3';
   let db = null;
-  try { db = JSON.parse(store.get(KEY) || 'null'); } catch (e) { db = null; }
+  try { db = JSON.parse((LOCAL ? window.pqDesktop.loadData() : store.get(KEY)) || 'null'); } catch (e) { db = null; }   // (desktop: this person's file)
   if (!db || !Array.isArray(db.games)) db = seedDemo();
   if (!Array.isArray(db.reports)) db.reports = [];
   if (!db.bans || typeof db.bans !== 'object') db.bans = {};
@@ -3396,6 +3427,14 @@ function makeDemoBackend() {
     : k === 'decks' ? (b.kind === 'deck' ? (+b.info.subdecks || 0) + 1 : 0) : (b.kind === 'collection' ? 1 : 0)), 0);
   // ---- (version 26) the recycle bin: what a delete took away is kept, so it can all be put back ----
   if (!Array.isArray(db.bin)) db.bin = [];
+  if (LOCAL) {   // (desktop) this person is signed in for good, with no limits on their own computer
+    const P = window.pqDesktop.profile();
+    let u = db.users.find(x => x.id === P.id);
+    if (!u) { u = { id: P.id, username: P.name, email: '' }; db.users.push(u); }
+    u.username = P.name; db.me = P.id;
+    if (!db.members.includes(P.id)) db.members.push(P.id);
+    Object.assign(db.extras, { default_mb: 1e7, site_mb: 1e8, default_cards: 1e8, default_decks: 1e7, default_collections: 1e7 });
+  }
   const BIN_KEYS = ['games', 'scores', 'reports', 'collections', 'colGames', 'decks', 'notes', 'slog', 'deckReports', 'colDecks', 'starPicks'];
   function binTake(kind, item, info, del) {
     const before = {}; BIN_KEYS.forEach(k => { if (Array.isArray(db[k])) before[k] = db[k].slice(); });
@@ -3511,7 +3550,7 @@ function makeDemoBackend() {
     return { used, files: urls.size };
   }
   let warned = false;
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { if (!warned) { warned = true; toast('Demo storage is full — changes may not be kept after reloading.', true); } } }
+  function save() { try { if (LOCAL) { window.pqDesktop.saveData(JSON.stringify(db)); return; } localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { if (!warned) { warned = true; toast('Demo storage is full — changes may not be kept after reloading.', true); } } }
   const ownerName = id => (db.users.find(u => u.id === id) || { username: 'unknown' }).username;
   const full = g => normGame(Object.assign({}, g, { owner_name: ownerName(g.owner_id) }));
   function need() { if (!db.me) throw new Error('Please log in first.'); }
@@ -3529,7 +3568,7 @@ function makeDemoBackend() {
   return {
     async init(cb) { onChange = cb; },
     // in demo mode everyone who logs in is a moderator, so the Moderation page can be tried out
-    me() { const u = db.users.find(x => x.id === db.me); return u ? { id: u.id, email: u.email, username: u.username, provider: 'email', isMod: !isBanned(u.id), member: true, banned: isBanned(u.id), banReason: isBanned(u.id) ? db.bans[u.id].reason : '' } : null; },
+    me() { const u = db.users.find(x => x.id === db.me); return u ? { id: u.id, email: u.email, username: u.username, provider: 'email', isMod: !LOCAL && !isBanned(u.id), member: true, banned: isBanned(u.id), banReason: isBanned(u.id) ? db.bans[u.id].reason : '' } : null; },
     // demo mode: whoever is logged in counts as a moderator (and so a member)
     siteStatus() { return { private: !!db.site.private, member: !!db.me && isMemberId(db.me) }; },
     async redeemInvite(code) { need(); if ((code || '').trim().toLowerCase() !== db.site.code.toLowerCase()) return false; if (!db.members.includes(db.me)) db.members.push(db.me); save(); return true; },
@@ -3608,7 +3647,8 @@ function makeDemoBackend() {
       });
       save(); return { binned: true, binId };
     },
-    async uploadImage(blob) { need(); const st = await this.myStorage(); if (st && st.limit != null && st.used + blob.size > st.limit) throw new Error(storageFullMsg(st)); return { url: await blobToDataUrl(blob), path: null }; },
+    async uploadImage(blob) { need(); const st = await this.myStorage(); if (st && st.limit != null && st.used + blob.size > st.limit) throw new Error(storageFullMsg(st)); if (LOCAL) return await window.pqDesktop.savePicture(new Uint8Array(await blob.arrayBuffer()), blob.type || 'image/jpeg');   // (desktop: a picture file)
+      return { url: await blobToDataUrl(blob), path: null }; },
     async removeImage() {},
     async addScore(gameId, score, time_ms, mistakes) {
       if (!db.me) return;
@@ -6895,8 +6935,8 @@ function renderHeader(active) {
   if (me) {
     if (msgOK()) refreshMsgBadge(false); else mailBtn.hidden = true;
     ub.replaceChildren(netBadge, msgOK() ? mailBtn : '',
-      h('a', { class: 'who', href: '#/account', title: 'My account' }, h('span', { class: 'avatar' }, me.username.slice(0, 1).toUpperCase()), h('span', { class: 'whoname' }, me.username)),
-      h('button', { class: 'btn sm light', onclick: async () => {
+      h('a', { class: 'who', href: '#/account', title: LOCAL ? 'Settings' : 'My account' }, h('span', { class: 'avatar' }, me.username.slice(0, 1).toUpperCase()), h('span', { class: 'whoname' }, me.username)),
+      LOCAL ? h('button', { class: 'btn sm light', type: 'button', onclick: () => window.pqDesktop.leaveProfile() }, '👥 Switch name') : h('button', { class: 'btn sm light', onclick: async () => {
         const out = async () => { await api.signOut(); toast('Logged out'); renderHeader(currentView); render(); };
         // (update 30) changes still waiting to be sent stay on this device, and go when this player logs in here again
         const i = netInfo();
@@ -6928,7 +6968,7 @@ const netBadge = h('button', { class: 'netbadge', type: 'button', hidden: true, 
 function netInfo() { try { return api && api.offlineInfo ? api.offlineInfo() : null; } catch (e) { return null; } }
 function drawNetBadge() {
   const i = netInfo(), me = api && api.me();
-  if (!i) { netBadge.hidden = true; return; }
+  if (!i || LOCAL) { netBadge.hidden = true; return; }   // (desktop) nothing to sync
   let cls, icon1, text, long = '';
   if (i.demo) { cls = 'demo'; icon1 = '💾'; text = 'Demo'; long = ' · saved in this browser'; }
   else if (i.failed) { cls = 'bad'; icon1 = '!'; text = i.failed + ' couldn\'t sync'; }
@@ -7268,6 +7308,7 @@ async function render() {
     }
     // (update 35) offline and not signed in: every tab shows one page (logging in needs the internet too)
     if (!DEMO && !api.me() && !isOnline() && !['login', 'signup', 'forgot', 'reset', 'privacy', 'install', 'android'].includes(v)) { viewNap('signedout'); return; }
+    if (LOCAL && ['login', 'signup', 'forgot', 'reset', 'messages', 'mod', 'install', 'android', 'privacy'].includes(v)) { location.replace('#/'); return; }   // (desktop: no accounts or website pages)
     switch (v) {
       case '': await viewHome(params); break;
       case 'play': await viewPlay(parts[1]); break;
@@ -7316,7 +7357,7 @@ const WELCOME_KEY = 'welcome-26';
 const WELCOME_TITLE = 'What\'s new in PinQuiz ☆';
 const OFFLINE_MSG_KEY = 'welcome-offline-37', OFFLINE_MSG_TITLE = 'New: PinQuiz works offline ☁';   // (update 37) from Hikari and Kenji
 let msgCache = null;   // { at, who, data }
-const msgOK = () => { const me = api.me(); return !!(me && me.member && !locked()); };
+const msgOK = () => { const me = api.me(); return !!(!LOCAL && me && me.member && !locked()); };
 async function loadMessages(force) {
   const me = api.me();
   if (!msgOK()) return null;
@@ -10235,6 +10276,7 @@ function deckActions(S, d, root, isOwner, me) {
     isOwner && !me.banned ? h('button', { class: 'btn light sm', type: 'button', onclick: () => moveDeckDialog(d.id) }, '⇲ Move into another deck…') : null,
     isOwner && !me.banned && d.parent_id ? h('button', { class: 'btn light sm', type: 'button', onclick: () => makeOwnDialog(d.id) }, '⇱ Make it its own deck again') : null,
     h('button', { class: 'btn light sm', type: 'button', onclick: () => { if (area.firstChild && area.dataset.open === 'dl') { fill(area); area.dataset.open = ''; return; } area.dataset.open = 'dl'; downloadPanel(area, S, d.id); } }, icon('dl', 16), 'Download'),
+    h('button', { class: 'btn light sm', type: 'button', onclick: () => printDeckDialog(S.bundle, d.id) }, '🖨 Print as flashcards'),   // (desktop)
     !isOwner ? copyDeckButton(root) : null,
     root.visibility !== 'private' ? h('button', { class: 'btn light sm', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(link); toast('Link copied! ♪'); } catch (e) { toast('Copy this link: ' + link); } } }, icon('copy', 16), 'Copy link') : null,
     !d.parent_id && !S.bundle.partial ? h('button', { class: 'btn light sm', type: 'button', onclick: () => {
@@ -15386,6 +15428,7 @@ async function viewPlay(id) {
 
 // Copy the picture into your own storage if possible (so it keeps working if the original goes away)
 async function copyImage(url) {
+  if (LOCAL && /^data:/.test(url || '')) { const b = await (await fetch(url)).blob(); return await api.uploadImage(b); }   // (desktop: pictures from a file become picture files)
   if (DEMO) return { url, path: null };
   try {
     if (/^data:/.test(url)) { const b = await dataUrlToBlob(url); return await api.uploadImage(b); }
@@ -16215,11 +16258,16 @@ async function viewImport(params) {
   fileIn.addEventListener('change', async () => {
     const files = [...fileIn.files]; fileIn.value = '';
     if (!api.me()) { go('/login?next=' + encodeURIComponent('/import')); return; }
-    let ok = 0; const bad = [], decksIn = [], colsIn = [];
+    let ok = 0; const bad = [], decksIn = [], colsIn = [], allIn = [];
     fileMsg.replaceChildren(h('p', { class: 'muted' }, 'Importing…'));
     for (const f of files) {
       try {
         const d = JSON.parse(await f.text());
+        if (d && d.pinquiz_all) {   // (desktop) "all my things", from the website or PinQuiz Desktop
+          const r = await importAllThings(d, t => fill(fileMsg, h('p', { class: 'muted' }, f.name + ': ' + t)));
+          if (LOCAL && d.from !== 'desktop') await deskAddOrigins(r.ids);
+          allIn.push(r); continue;
+        }
         if (d && d.pinquiz_collection) {   // (version 26) a whole collection
           const r = await importCollectionFile(d, t => fill(fileMsg, h('p', { class: 'muted' }, f.name + ': ' + t)));
           colsIn.push(r); continue;
@@ -16241,6 +16289,7 @@ async function viewImport(params) {
         r.renamed && r.renamed.length ? h('div', { class: 'small', style: { marginTop: '4px' } }, (r.renamed.length === 1 ? '1 got “(2)” (or the next number) added, because you already had one' : r.renamed.length + ' got “(2)” (or the next number) added, because you already had ones')
           + ' with the same name: ' + r.renamed.slice(0, 8).join(', ') + (r.renamed.length > 8 ? ' and ' + (r.renamed.length - 8) + ' more' : '') + '.') : null,   // (update 37)
         r.bad.length ? h('div', { class: 'small', style: { color: 'var(--coral3)' } }, 'Couldn\'t bring in: ' + r.bad.join(', ')) : null)),
+      ...allIn.map(allThingsResult),
       bad.length ? h('div', { class: 'err', style: { marginTop: '8px' } }, 'Could not read: ', bad.join(', ')) : null].filter(Boolean));
   });
 
@@ -16358,6 +16407,7 @@ function viewForgot() {
 }
 function viewAccount(params) {
   const me = api.me();
+  if (LOCAL) { viewDesktopSettings(params); return; }   // (desktop)
   if (!me) { needLogin('/account'); return; }
   const name = h('input', { class: 'inp', id: 'acctName', value: me.username, maxlength: '24', autocomplete: 'nickname' });
   const msg = h('div');
@@ -16426,7 +16476,7 @@ function viewAccount(params) {
     catch (e) { toast(errText(e), true); delBtn.disabled = false; }
   });
   onCleanup(() => clearTimeout(t));
-  app.append(h('div', { class: 'authbox stack' }, form,
+  app.append(h('div', { class: 'authbox stack' }, form, allThingsCard(),   // (desktop) "📦 Download all my things"
     h('div', { class: 'card stack u5' }, h('h2', { style: { margin: 0 } }, 'Leaving?'),
       h('p', { class: 'muted small', style: { margin: 0 } }, 'Deleting your account also deletes the games and decks you made, your scores and your flashcard progress. Copies other people made of your games and decks stay, with your old player name as credit.'),
       h('div', null, delBtn)),
@@ -17602,15 +17652,562 @@ function viewReset() {
 /* =====================================================================
    Start the app
    ===================================================================== */
+const pluralW = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+/* =====================================================================
+   (desktop) "All my things": one file with a person's decks, image quizzes and collections, pictures inside.
+   The website makes it ("📦 Download all my things") for PinQuiz Desktop to open, and PinQuiz Desktop makes it
+   ("Send my things to the website") for the website's Import page. Study progress for decks goes along too.
+   ===================================================================== */
+async function makeAllThingsFile(opts) {
+  opts = opts || {};
+  const me = api.me(); if (!me) throw new Error('Please log in first.');
+  const skip = opts.skip || { games: new Set(), decks: new Set(), collections: new Set() };   // (desktop: "only things made here" leaves out what came from the website)
+  const step = t => opts.onStep && opts.onStep(t);
+  const games = (await api.myGames()).filter(g => !skip.games.has(g.id));
+  const decks = (await api.listDecks({ owner: me.id, sort: 'new', offset: 0, limit: 1000 })).filter(d => !d.parent_id && !skip.decks.has(d.id));
+  const cols = (await api.userCollections(me.id)).filter(c => (!c.owner_id || c.owner_id === me.id) && !skip.collections.has(c.id));
+  const file = { pinquiz_all: 1, exported_at: new Date().toISOString(), site: SITE_NAME, from: LOCAL ? 'desktop' : 'website', person: me.username,
+    games: [], decks: [], collections: [] };
+  let missing = 0, n = 0; const total = games.length + decks.length + cols.length;
+  const gKey = new Map(), dKey = new Map();
+  for (const g0 of games) {
+    step('Getting ' + (++n) + ' of ' + total + '…');
+    const g = await api.getGame(g0.id).catch(() => null); if (!g) { missing++; continue; }
+    const gf = gameFile(g);
+    try { if (g.image_url && !/^data:/.test(g.image_url)) { const r = await fetch(g.image_url, { referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('picture'); gf.image_url = await blobToDataUrl(await r.blob()); } }
+    catch (e) { missing++; }
+    gKey.set(g.id, 'g' + file.games.length); file.games.push(Object.assign({ key: 'g' + file.games.length }, gf));
+  }
+  for (const d0 of decks) {
+    step('Getting ' + (++n) + ' of ' + total + '…');
+    try {
+      const B = await api.getDeck(d0.id); if (!B) throw new Error('deck');
+      let prog = null;
+      try { const st = await api.studyState(B.root.id, null); if (st && st.progress && st.progress.length) { prog = new Map(); st.progress.forEach(p => prog.set(p.card_key, normProg(p))); } } catch (e) { prog = null; }
+      const r = await makeDeckFile(B, B.root.id, prog);
+      missing += r.missing; dKey.set(B.root.id, 'd' + file.decks.length); file.decks.push(Object.assign({ key: 'd' + file.decks.length }, r.file));
+    } catch (e) { missing++; }
+  }
+  for (const c0 of cols) {
+    step('Getting ' + (++n) + ' of ' + total + '…');
+    const c = await api.getCollection(c0.id).catch(() => null); if (!c) { missing++; continue; }
+    const cd = api.collectionDecks ? await api.collectionDecks(c.id).catch(() => []) : [];
+    file.collections.push({ title: c.title, description: c.description || '',
+      games: (c.games || []).map(g => gKey.get(g.id)).filter(Boolean), decks: (cd || []).map(d => dKey.get(d.id)).filter(Boolean) });
+  }
+  return { file, missing };
+}
+// opens an "all my things" file: everything comes in private; a name I already have gets "(2)" by itself
+async function importAllThings(d, onStep) {
+  const me = api.me(); if (!me) throw new Error('Please log in first.');
+  if (!d || d.pinquiz_all !== 1) throw new Error('That isn\'t a PinQuiz "all my things" file.');
+  const step = t => onStep && onStep(t);
+  const out = { games: 0, decks: 0, collections: 0, bad: [], renamed: [], ids: { games: [], decks: [], collections: [] } };
+  const gMap = new Map(), dMap = new Map();
+  const total = (d.games || []).length + (d.decks || []).length + (d.collections || []).length; let n = 0;
+  for (const gf of (d.games || []).slice(0, 2000)) {
+    step('Bringing in ' + (++n) + ' of ' + total + '…');
+    try {
+      const was = tidyName(gf.title || '');
+      const g = await importGameData(Object.assign({}, gf, { key: undefined }), true);
+      gMap.set(gf.key, g.id); out.games++; out.ids.games.push(g.id); if (was && g.title !== was) out.renamed.push(g.title);
+    } catch (e) { out.bad.push(String(gf.title || 'an image quiz')); }
+  }
+  for (const df of (d.decks || []).slice(0, 2000)) {
+    step('Bringing in ' + (++n) + ' of ' + total + '…');
+    try {
+      const was = tidyName(df.title || '');
+      const r = await importDeckFile(Object.assign({}, df, { key: undefined }), null, true);
+      dMap.set(df.key, r.id); out.decks++; out.ids.decks.push(r.id); if (was && r.title && r.title !== was) out.renamed.push(r.title);
+    } catch (e) { out.bad.push(String(df.title || 'a deck')); }
+  }
+  for (const cf of (d.collections || []).slice(0, 500)) {
+    step('Bringing in ' + (++n) + ' of ' + total + '…');
+    try {
+      const cname = await nameCheck('collection', String(cf.title || 'Collection').slice(0, 80) || 'Collection', { auto: true });
+      const col = await api.saveCollection({ title: cname, description: String(cf.description || '').slice(0, 500), is_public: false });
+      for (const k of cf.games || []) if (gMap.has(k)) await api.addToCollection(col.id, gMap.get(k)).catch(() => {});
+      for (const k of cf.decks || []) if (dMap.has(k)) await api.addDeckToCollection(col.id, dMap.get(k)).catch(() => {});
+      out.collections++; out.ids.collections.push(col.id); if (cname !== tidyName(cf.title || '')) out.renamed.push(cname);
+    } catch (e) { out.bad.push(String(cf.title || 'a collection')); }
+  }
+  return out;
+}
+function allThingsResult(r) {
+  return h('div', { class: 'okmsg', style: { marginTop: '8px' } },
+    'Brought in ' + ([r.decks ? plural(r.decks, 'deck') : null, r.games ? pluralW(r.games, 'image quiz', 'image quizzes') : null, r.collections ? plural(r.collections, 'collection') : null].filter(Boolean).join(', ') || 'nothing') + ' ☆ ',
+    h('a', { href: '#/mine' }, 'See My games'),
+    r.renamed.length ? h('div', { class: 'small', style: { marginTop: '4px' } }, (r.renamed.length === 1 ? '1 got “(2)” (or the next number) added, because you already had one' : r.renamed.length + ' got “(2)” (or the next number) added, because you already had ones')
+      + ' with the same name: ' + r.renamed.slice(0, 8).join(', ') + (r.renamed.length > 8 ? ' and ' + (r.renamed.length - 8) + ' more' : '') + '.') : null,
+    r.bad.length ? h('div', { class: 'small', style: { color: 'var(--coral3)' } }, 'Couldn\'t bring in: ' + r.bad.slice(0, 8).join(', ') + (r.bad.length > 8 ? ' and ' + (r.bad.length - 8) + ' more' : '')) : null);
+}
+// the website's Settings: "📦 Download all my things" (for PinQuiz Desktop, or just to keep)
+function allThingsCard() {
+  const msg = h('div');
+  const b = h('button', { class: 'btn light', type: 'button' }, '📦 Download all my things');
+  b.addEventListener('click', async () => {
+    b.disabled = true;
+    try {
+      const { file, missing } = await makeAllThingsFile({ onStep: t => { b.textContent = t; } });
+      const n = file.games.length + file.decks.length + file.collections.length;
+      if (!n) { toast('You don\'t have any decks, image quizzes or collections yet ♡'); return; }
+      downloadBlob(fileName((api.me() || {}).username || 'my') + ' - all my things.pinquiz-all.json', new Blob([JSON.stringify(file)], { type: 'application/json' }));
+      fill(msg, h('div', { class: missing ? 'note small' : 'okmsg' }, 'Downloaded ' + [plural(file.decks.length, 'deck'), pluralW(file.games.length, 'image quiz', 'image quizzes'), plural(file.collections.length, 'collection')].join(', ') + '.',
+        missing ? ' ' + plural(missing, 'picture or item') + ' couldn\'t be fetched.' : ''));
+    } catch (e) { toast(errText(e), true); }
+    b.disabled = false; b.textContent = '📦 Download all my things';
+  });
+  return h('div', { class: 'card stack u4' }, h('h2', { style: { margin: 0 } }, '📦 All my things in one file'),
+    h('p', { class: 'small muted', style: { margin: 0 } }, 'Your decks (with your study progress), image quizzes and collections, pictures included. Open it in PinQuiz Desktop, or upload it on the Import page to bring everything back.'),
+    h('div', null, b), msg);
+}
+
+/* =====================================================================
+   (desktop) Print a deck as cut-out flashcards
+   ===================================================================== */
+function printBack(sc) {   // the answer side: for basic and two-way cards just the answer (the front is on the other side)
+  const parts = cardFace(sc, 'back', { revealAll: false });
+  const hr = parts.findIndex(x => x && x.tagName === 'HR');
+  return sc.kind === 'cloze' || hr < 0 ? parts : parts.slice(hr + 1);
+}
+function printDeckDialog(B, focusId) {
+  const d = B.decks.find(x => x.id === focusId) || B.root;
+  const cards = bundleCards(B, d.id);
+  if (!cards.length) { toast('This deck has no cards to print yet.'); return; }
+  const P = pqDialog('🖨 Print as flashcards');
+  const radio = (v, label, help, on) => { const r = h('input', { type: 'radio', name: 'pq-printhow', value: v }); r.checked = !!on;
+    return h('label', { class: 'check', style: { alignItems: 'flex-start' } }, r, h('span', null, label, h('span', { class: 'small muted', style: { display: 'block', fontFamily: 'var(--body)', fontWeight: 400 } }, help))); };
+  const how = h('div', { class: 'stack', style: { gap: '6px' } },
+    radio('fold', 'Fold in half (Recommended)', 'Each card prints with its question and answer side by side. Cut along the dashed lines, then fold in the middle.', true),
+    radio('duplex', 'Two-sided printing', 'Questions on one page and answers on the back of it. Print on both sides, flipping on the long edge, then cut.'));
+  const pics = h('input', { type: 'checkbox' }); pics.checked = true;
+  const go2 = h('button', { class: 'btn accent', type: 'button' }, '🖨 Print ' + plural(cards.length, 'card'));
+  go2.addEventListener('click', () => { const mode = how.querySelector('input:checked').value; P.close(); printCards(d.title, cards, mode, pics.checked); });
+  fill(P.body, h('p', { style: { margin: 0 } }, h('b', null, d.title), ': ' + plural(cards.length, 'card') + '.'), how,
+    h('label', { class: 'check' }, pics, 'Include the pictures'),
+    h('div', { class: 'row' }, go2, h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')));
+}
+function printCards(title, cards, mode, withPics) {
+  const old = document.getElementById('pqPrint'); if (old) old.remove();
+  const face = (sc, side) => {
+    const parts = side === 'front' ? cardFace(sc, 'front', {}) : printBack(sc);
+    const el = h('div', { class: 'pq-pcard' + (withPics ? '' : ' nopics') }, h('div', { class: 'pq-pin' }, ...parts));
+    return el;
+  };
+  const pages = [];
+  if (mode === 'duplex') {
+    for (let i = 0; i < cards.length; i += 8) {
+      const set = cards.slice(i, i + 8);
+      pages.push(h('div', { class: 'pq-page pq-grid' }, set.map(sc => face(sc, 'front'))));
+      const backs = []; for (let r = 0; r < set.length; r += 2) { const a = set[r], b = set[r + 1]; backs.push(b ? face(b, 'back') : h('div', { class: 'pq-pcard pq-blank' }), face(a, 'back')); }
+      pages.push(h('div', { class: 'pq-page pq-grid' }, backs));
+    }
+  } else {
+    for (let i = 0; i < cards.length; i += 5) pages.push(h('div', { class: 'pq-page pq-fold' }, cards.slice(i, i + 5).map(sc => h('div', { class: 'pq-pair' }, face(sc, 'front'), face(sc, 'back')))));
+  }
+  const area = h('div', { id: 'pqPrint', 'aria-hidden': 'true' }, h('div', { class: 'pq-ptitle' }, title + ' · ' + plural(cards.length, 'card')), ...pages);
+  document.body.append(area);
+  document.body.classList.add('pq-printing');
+  const done = () => { document.body.classList.remove('pq-printing'); area.remove(); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  // wait for the pictures (up to 5 seconds), so none print as empty boxes
+  const loaded = Promise.all([...area.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); })));
+  Promise.race([loaded, new Promise(r => setTimeout(r, 5000))]).then(() => setTimeout(() => { try { if (LOCAL && window.pqDesktop.print) window.pqDesktop.print().then(done, done); else window.print(); } catch (e) { done(); } }, 300));
+}
+
+/* =====================================================================
+   (desktop) PinQuiz Desktop: who's studying (names, optional PINs and recovery questions), its Settings,
+   backups, copies for other names, and the new-version check. Only used when LOCAL.
+   ===================================================================== */
+const PIN_QUESTIONS = [
+  'What were you really scared of when you were little?',
+  'Where was your favourite hiding spot when you were little?',
+  'What\'s a place you\'ve always secretly wanted to visit?',
+  'What was the first thing you ever cooked or baked by yourself?',
+  'What food did you refuse to eat as a kid?',
+  'What\'s the first thing you remember buying with your own money?',
+  'What was the name of a character or imaginary friend you made up as a kid?',
+  'What\'s a word or phrase that only you and one other person use?',
+  'What\'s the first word you remember learning in another language?',
+  'What\'s a song you secretly love but would never admit to?'];
+const ANSWER_TIP = 'Keep it short, like one or two words, so you can type it the same way later.';
+// 3 to 5 recovery questions: each one picked from the list or written by the person, with its answer (nothing is chosen for them)
+function questionsEditor() {
+  const list = h('ol', { class: 'stack pinqs', style: { gap: '12px', paddingLeft: '20px', margin: 0 } });
+  const rows = [];
+  const addRow = () => {
+    if (rows.length >= 5) return;
+    const i = rows.length + 1;
+    const sel = h('select', { class: 'inp', 'aria-label': 'Question ' + i },
+      h('option', { value: '' }, 'Choose a question…'), PIN_QUESTIONS.map((q, k) => h('option', { value: String(k) }, q)), h('option', { value: 'own' }, '✏ Write my own question'));
+    const own = h('input', { class: 'inp', maxlength: '120', placeholder: 'Your own question', 'aria-label': 'Your own question ' + i, hidden: true });
+    const ans = h('input', { class: 'inp', maxlength: '80', autocomplete: 'off', 'aria-label': 'Answer ' + i, placeholder: 'Answer' });
+    sel.addEventListener('change', () => { own.hidden = sel.value !== 'own'; if (!own.hidden) own.focus(); syncUsed(); });
+    const r = { sel, own, ans, el: h('li', { class: 'stack', style: { gap: '4px' } }, sel, own, ans, h('div', { class: 'small muted' }, ANSWER_TIP)) };
+    rows.push(r); list.append(r.el); syncUsed(); btns();
+  };
+  const removeRow = () => { if (rows.length <= 3) return; const r = rows.pop(); r.el.remove(); syncUsed(); btns(); };
+  function syncUsed() {   // the same written question can't be used twice
+    const used = new Set(rows.map(r => r.sel.value).filter(v => v && v !== 'own'));
+    rows.forEach(r => [...r.sel.options].forEach(o => { if (o.value && o.value !== 'own') o.disabled = used.has(o.value) && r.sel.value !== o.value; }));
+  }
+  const more = h('button', { class: 'btn light sm', type: 'button', onclick: addRow }, '+ Add a question');
+  const fewer = h('button', { class: 'btn light sm', type: 'button', onclick: removeRow }, '− One fewer');
+  function btns() { more.hidden = rows.length >= 5; fewer.hidden = rows.length <= 3; }
+  for (let k = 0; k < 3; k++) addRow();
+  return {
+    el: h('div', { class: 'stack', style: { gap: '8px' } }, h('div', { class: 'f', style: { margin: 0 } }, 'Recovery questions (3 to 5)'),
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'If you forget your PIN, answering all of these lets you set a new one. Pick from the list or write your own.'),
+      list, h('div', { class: 'row' }, more, fewer)),
+    value() {
+      const out = [], seen = new Set();
+      for (const [i, r] of rows.entries()) {
+        const q = r.sel.value === 'own' ? tidyName(r.own.value) : r.sel.value !== '' ? PIN_QUESTIONS[+r.sel.value] : '';
+        if (!q) throw new Error('Question ' + (i + 1) + ' needs a question.');
+        if (seen.has(normName(q))) throw new Error('Question ' + (i + 1) + ' is the same as another one.');
+        seen.add(normName(q));
+        if (!tidyName(r.ans.value)) throw new Error('Question ' + (i + 1) + ' needs an answer.');
+        out.push({ q, a: r.ans.value });
+      }
+      return out;
+    }
+  };
+}
+const pinInput = (label, id) => h('input', { class: 'inp pininp', id, type: 'password', inputmode: 'numeric', pattern: '[0-9]*', maxlength: '4', autocomplete: 'off', 'aria-label': label, placeholder: '••••' });
+function pinFields() {   // "Add a PIN (optional)": the PIN twice, then the recovery questions
+  const on = h('input', { type: 'checkbox' });
+  const p1 = pinInput('PIN (4 digits)'), p2 = pinInput('The same PIN again');
+  const qs = questionsEditor();
+  const box = h('div', { class: 'stack', hidden: true, style: { gap: '10px' } },
+    h('div', { class: 'row' }, h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'PIN (4 digits)'), p1), h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'The same PIN again'), p2)),
+    qs.el);
+  on.addEventListener('change', () => { box.hidden = !on.checked; if (on.checked) p1.focus(); });
+  return {
+    el: h('div', { class: 'stack', style: { gap: '8px' } }, h('label', { class: 'check' }, on, h('span', null, '🔒 Add a PIN (optional)', h('span', { class: 'small muted', style: { display: 'block', fontWeight: 400 } }, 'So others on this computer can\'t open your name.'))), box),
+    value() {
+      if (!on.checked) return null;
+      if (!/^\d{4}$/.test(p1.value)) throw new Error('A PIN is 4 numbers.');
+      if (p1.value !== p2.value) throw new Error('The two PINs don\'t match.');
+      return { pin: p1.value, questions: qs.value() };
+    }
+  };
+}
+// the first screen: "Who's studying?"
+function viewWhoIsStudying() {
+  document.title = 'PinQuiz Desktop';
+  const nav = document.getElementById('nav'); if (nav) nav.replaceChildren();
+  const ub = document.getElementById('userbox'); if (ub) ub.replaceChildren();
+  const people = window.pqDesktop.profiles();
+  const err = h('div', { class: 'err', role: 'alert', hidden: true });
+  const list = h('div', { class: 'pq-people' }, people.map(p => h('button', { class: 'pq-person', type: 'button', onclick: () => openPerson(p) },
+    h('span', { class: 'avatar big' }, (p.name || '?').slice(0, 1).toUpperCase()), h('span', { class: 'pq-pname' }, p.name), p.hasPin ? h('span', { class: 'small muted' }, '🔒 PIN') : null)));
+  const addBtn = h('button', { class: 'btn accent', type: 'button', onclick: () => addPersonForm() }, '+ Add a name');
+  app.replaceChildren(h('div', { class: 'card stack pq-who', style: { maxWidth: '720px', margin: '0 auto' } },
+    say('happy', 76, [h('b', null, people.length ? 'Who\'s studying today? ♡' : 'Welcome to PinQuiz Desktop! ♡'),
+      h('div', null, people.length ? 'Pick your name to open your decks and image quizzes.' : 'Everything stays on this computer, no internet needed. Start by adding your name~')], { name: false }),
+    people.length ? list : null, err, h('div', { class: 'row' }, addBtn)));
+  if (!people.length) addPersonForm();
+}
+function addPersonForm() {
+  const P = pqDialog('Add a name');
+  const name = h('input', { class: 'inp', maxlength: '24', 'aria-label': 'Name', placeholder: 'e.g. Mia' });
+  const pins = pinFields();
+  const err = h('div', { class: 'err', role: 'alert', hidden: true });
+  const save = h('button', { class: 'btn accent', type: 'button' }, 'Add me');
+  save.addEventListener('click', async () => {
+    err.hidden = true;
+    try {
+      const n = tidyName(name.value);
+      if (!n) throw new Error('Type a name first~');
+      if (window.pqDesktop.profiles().some(p => normName(p.name) === normName(n))) throw new Error('That name is already here. Try another one.');
+      const pin = pins.value();
+      save.disabled = true;
+      const r = await window.pqDesktop.addProfile({ name: n, pin: pin ? pin.pin : null, questions: pin ? pin.questions : null });
+      P.close(); await window.pqDesktop.openProfile(r.id, pin ? pin.pin : null);
+    } catch (e) { err.textContent = e.message || String(e); err.hidden = false; save.disabled = false; }
+  });
+  fill(P.body, h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'f', style: { margin: 0 } }, 'Your name'), name), pins.el, err,
+    h('div', { class: 'row' }, save, h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')));
+  setTimeout(() => name.focus(), 0);
+}
+async function openPerson(p) {
+  if (!p.hasPin) { await window.pqDesktop.openProfile(p.id, null); return; }
+  const P = pqDialog('🔒 ' + p.name);
+  const pin = pinInput('PIN for ' + p.name);
+  const msg = h('div', { role: 'alert' });
+  const go2 = h('button', { class: 'btn accent', type: 'button' }, 'Open');
+  const tryPin = async () => {
+    if (!/^\d{4}$/.test(pin.value)) { fill(msg, h('div', { class: 'err' }, 'A PIN is 4 numbers.')); return; }
+    go2.disabled = true;
+    const r = await window.pqDesktop.openProfile(p.id, pin.value);
+    go2.disabled = false;
+    if (r && r.ok) return;
+    pin.value = ''; pin.focus();
+    fill(msg, h('div', { class: 'err' }, r && r.wait ? 'Too many wrong tries. Please wait ' + r.wait + ' seconds, then try again ♡'
+      : 'That PIN isn\'t right.' + (r && r.left != null && r.left <= 3 ? ' ' + pluralW(r.left, 'try', 'tries') + ' left before a one-minute pause.' : '')));
+  };
+  go2.addEventListener('click', tryPin);
+  pin.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tryPin(); } });
+  fill(P.body, h('label', { class: 'stack', style: { gap: '4px' } }, h('span', null, 'Type your 4-number PIN'), pin), msg,
+    h('div', { class: 'row' }, go2, h('button', { class: 'btn light', type: 'button', onclick: () => { P.close(); forgotPin(p); } }, 'Forgot PIN?')));
+  setTimeout(() => pin.focus(), 0);
+}
+function forgotPin(p) {
+  const qs = window.pqDesktop.recoveryQuestions(p.id) || [];
+  const P = pqDialog('Forgot your PIN?');
+  const ins = qs.map((q, i) => h('input', { class: 'inp', maxlength: '80', autocomplete: 'off', 'aria-label': 'Answer ' + (i + 1) }));
+  const p1 = pinInput('New PIN'), p2 = pinInput('The new PIN again');
+  const msg = h('div', { role: 'alert' });
+  const go2 = h('button', { class: 'btn accent', type: 'button' }, 'Set my new PIN');
+  go2.addEventListener('click', async () => {
+    if (ins.some(x => !tidyName(x.value))) { fill(msg, h('div', { class: 'err' }, 'Answer every question first.')); return; }
+    if (!/^\d{4}$/.test(p1.value) || p1.value !== p2.value) { fill(msg, h('div', { class: 'err' }, 'Type the same 4-number PIN in both boxes.')); return; }
+    go2.disabled = true;
+    const r = await window.pqDesktop.recoverPin(p.id, ins.map(x => x.value), p1.value);
+    go2.disabled = false;
+    if (r && r.ok) { P.close(); toast('Your new PIN is set ☆'); await window.pqDesktop.openProfile(p.id, p1.value); return; }
+    fill(msg, h('div', { class: 'err' }, r && r.wait ? 'Too many wrong tries. Please wait ' + r.wait + ' seconds, then try again ♡' : 'At least one answer isn\'t right. Capital letters, spaces and punctuation don\'t matter.'));
+  });
+  if (!qs.length) { fill(P.body, h('p', null, 'This name has no recovery questions.')); return; }
+  fill(P.body, h('p', { class: 'small muted', style: { margin: 0 } }, 'Answer all your recovery questions to set a new PIN. Capital letters, spaces and punctuation don\'t matter.'),
+    h('ol', { class: 'stack', style: { gap: '10px', paddingLeft: '20px', margin: 0 } }, qs.map((q, i) => h('li', { class: 'stack', style: { gap: '4px' } }, h('span', null, q), ins[i]))),
+    h('div', { class: 'row' }, h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'New PIN'), p1), h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'New PIN again'), p2)),
+    msg, h('div', { class: 'row' }, go2, h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')));
+  setTimeout(() => ins[0] && ins[0].focus(), 0);
+}
+// what came from the website (so "only things made here" can leave it out)
+function deskOrigins() { const s = window.pqDesktop.getSettings() || {}; return s.fromWeb || { games: [], decks: [], collections: [] }; }
+async function deskAddOrigins(ids) {
+  const o = deskOrigins();
+  ['games', 'decks', 'collections'].forEach(k => { o[k] = [...new Set((o[k] || []).concat(ids[k] || []))]; });
+  await window.pqDesktop.setSettings({ fromWeb: o });
+}
+// Settings in PinQuiz Desktop
+function viewDesktopSettings() {
+  const me = api.me(); const S = window.pqDesktop.getSettings() || {}; const P = window.pqDesktop.profile();
+  const sec = (title, ...kids) => h('div', { class: 'card stack' }, h('h2', { style: { margin: 0 } }, title), ...kids);
+  // name
+  const nameIn = h('input', { class: 'inp', maxlength: '24', value: me.username, 'aria-label': 'Your name' });
+  const nameMsg = h('div');
+  const nameBtn = h('button', { class: 'btn accent sm', type: 'button', onclick: async () => {
+    const n = tidyName(nameIn.value);
+    if (!n) { fill(nameMsg, h('div', { class: 'err' }, 'Type a name first~')); return; }
+    if (window.pqDesktop.profiles().some(p => p.id !== P.id && normName(p.name) === normName(n))) { fill(nameMsg, h('div', { class: 'err' }, 'Someone else here already uses that name.')); return; }
+    await window.pqDesktop.updateProfile({ name: n }); await api.rename(n).catch(() => {}); renderHeader(currentView); fill(nameMsg, h('div', { class: 'okmsg' }, 'Saved! You\'re now ' + n + ' ☆'));
+  } }, 'Save my name');
+  // PIN
+  const pinArea = h('div', { class: 'stack', style: { gap: '8px' } });
+  const drawPin = () => {
+    const has = window.pqDesktop.profile().hasPin;
+    fill(pinArea, h('p', { style: { margin: 0 } }, has ? '🔒 Your name has a PIN.' : 'Your name has no PIN, so anyone using this computer can open it.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn light sm', type: 'button', onclick: () => pinChange(has, drawPin) }, has ? 'Change my PIN or questions' : '🔒 Add a PIN'),
+        has ? h('button', { class: 'btn light sm', type: 'button', onclick: () => pinRemove(drawPin) }, 'Remove my PIN') : null));
+  };
+  drawPin();
+  // backups
+  const auto = h('input', { type: 'checkbox' }); auto.checked = !!S.autoBackup;
+  const bMsg = h('div');
+  auto.addEventListener('change', async () => { await window.pqDesktop.setSettings({ autoBackup: auto.checked, backupAsked: true }); toast(auto.checked ? 'Automatic backups are on ☆ One a week, and the last 5 are kept.' : 'Automatic backups are off.'); if (auto.checked) deskAutoBackup(); });
+  const last = S.lastBackup ? new Date(S.lastBackup).toLocaleString() : 'none yet';
+  const backupNow = h('button', { class: 'btn accent sm', type: 'button', onclick: async e => {
+    const b = e.currentTarget; b.disabled = true;
+    try { const r = await window.pqDesktop.saveBackupAs(); if (r && r.file) fill(bMsg, h('div', { class: 'okmsg' }, 'Backed up to ', h('b', null, r.file))); }
+    catch (er) { toast(errText(er), true); }
+    b.disabled = false;
+  } }, '💾 Back up everything');
+  const openBackup = h('button', { class: 'btn light sm', type: 'button', onclick: () => deskOpenBackup() }, '📂 Open a backup…');
+  // bring things in / send to the website
+  const inFile = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+  const inMsg = h('div');
+  inFile.addEventListener('change', async () => {
+    const f = inFile.files[0]; inFile.value = ''; if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (!d || d.pinquiz_all !== 1) throw new Error('That isn\'t an "all my things" file. Deck, quiz and collection files go on the Import page.');
+      const r = await importAllThings(d, t => fill(inMsg, h('p', { class: 'muted' }, t)));
+      if (d.from !== 'desktop') await deskAddOrigins(r.ids);
+      fill(inMsg, allThingsResult(r));
+    } catch (e) { fill(inMsg, h('div', { class: 'err' }, /JSON/.test(String(e && e.message)) ? 'That file isn\'t a PinQuiz file.' : errText(e))); }
+  });
+  const onlyMine = h('input', { type: 'checkbox' }); onlyMine.checked = true;
+  const outMsg = h('div');
+  const sendBtn = h('button', { class: 'btn accent sm', type: 'button', onclick: async e => {
+    const b = e.currentTarget; b.disabled = true;
+    try {
+      const o = deskOrigins();
+      const skip = onlyMine.checked ? { games: new Set(o.games), decks: new Set(o.decks), collections: new Set(o.collections) } : null;
+      const { file, missing } = await makeAllThingsFile({ skip, onStep: t => { b.textContent = t; } });
+      const n = file.games.length + file.decks.length + file.collections.length;
+      if (!n) { fill(outMsg, h('div', { class: 'note small' }, onlyMine.checked ? 'Nothing here was made in PinQuiz Desktop yet, so there\'s nothing new to send ♡' : 'You don\'t have anything to send yet ♡')); }
+      else {
+        downloadBlob(fileName(me.username) + ' - from PinQuiz Desktop.pinquiz-all.json', new Blob([JSON.stringify(file)], { type: 'application/json' }));
+        fill(outMsg, h('div', { class: 'okmsg' }, 'Saved a file with ' + [plural(file.decks.length, 'deck'), pluralW(file.games.length, 'image quiz', 'image quizzes'), plural(file.collections.length, 'collection')].join(', ') + '. Upload it on the website\'s Import page.' + (missing ? ' (' + plural(missing, 'picture') + ' couldn\'t be added.)' : '')));
+      }
+    } catch (er) { toast(errText(er), true); }
+    b.disabled = false; b.textContent = '📤 Make the file';
+  } }, '📤 Make the file');
+  // copy to another name
+  const others = window.pqDesktop.profiles().filter(p => p.id !== P.id);
+  const copyArea = h('div', { class: 'stack', style: { gap: '8px' } });
+  if (!others.length) fill(copyArea, h('p', { class: 'small muted', style: { margin: 0 } }, 'Nobody else uses PinQuiz Desktop on this computer yet.'));
+  else Promise.all([api.myGames().catch(() => []), api.listDecks({ owner: me.id, sort: 'new', offset: 0, limit: 1000 }).catch(() => [])]).then(([gs, ds]) => {
+    const what = h('select', { class: 'inp', 'aria-label': 'What to copy' }, h('option', { value: '' }, 'Choose a deck or image quiz…'),
+      ds.filter(d => !d.parent_id).sort((a, b) => a.title.localeCompare(b.title)).map(d => h('option', { value: 'd:' + d.id }, '🃏 ' + d.title)),
+      gs.slice().sort((a, b) => a.title.localeCompare(b.title)).map(g => h('option', { value: 'g:' + g.id }, '🎯 ' + g.title)));
+    const who = h('select', { class: 'inp', 'aria-label': 'Who gets the copy' }, others.map(p => h('option', { value: p.id }, p.name)));
+    const cMsg = h('div');
+    const give = h('button', { class: 'btn accent sm', type: 'button', onclick: async () => {
+      if (!what.value) { fill(cMsg, h('div', { class: 'err' }, 'Choose what to copy first.')); return; }
+      give.disabled = true;
+      try {
+        const [k, id] = [what.value.slice(0, 1), what.value.slice(2)];
+        let file;
+        if (k === 'd') { const B = await api.getDeck(id); file = (await makeDeckFile(B, B.root.id, null)).file; }
+        else { const g = await api.getGame(id); file = gameFile(g); if (g.image_url && !/^data:/.test(g.image_url)) file.image_url = await blobToDataUrl(await (await fetch(g.image_url)).blob()); }
+        await window.pqDesktop.giveCopy(who.value, { from: me.username, kind: k === 'd' ? 'deck' : 'game', title: file.title, file });
+        fill(cMsg, h('div', { class: 'okmsg' }, 'Copied! ' + who.options[who.selectedIndex].text + ' gets “' + file.title + '” next time they open their name ☆'));
+      } catch (e) { fill(cMsg, h('div', { class: 'err' }, errText(e))); }
+      give.disabled = false;
+    } }, '🎁 Give a copy');
+    fill(copyArea, h('div', { class: 'row' }, what, h('span', null, 'to'), who), h('div', null, give), cMsg);
+  });
+  // version
+  const verMsg = h('div');
+  const verBtn = h('button', { class: 'btn light sm', type: 'button', onclick: async e => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = 'Checking…';
+    try {
+      const r = await window.pqDesktop.checkVersion();
+      if (r && r.newer) { fill(verMsg, h('div', { class: 'note' }, h('b', null, 'A new version is out: '), r.latest + '. ', h('button', { class: 'btn accent sm', type: 'button', onclick: () => window.pqDesktop.openExternal(r.url) }, 'Download it'))); deskVersionNotice(); }
+      else if (r && r.ok) fill(verMsg, h('div', { class: 'okmsg' }, 'You have the latest version ☆ (' + r.current + ')'));
+      else fill(verMsg, h('div', { class: 'err' }, 'Couldn\'t check just now. Is the internet on? (Checking is the only thing PinQuiz Desktop ever uses it for.)'));
+    } catch (er) { fill(verMsg, h('div', { class: 'err' }, 'Couldn\'t check just now.')); }
+    b.disabled = false; b.textContent = '🔎 Check for a new version';
+  } }, '🔎 Check for a new version');
+  // deleting this name
+  const delBtn = h('button', { class: 'btn danger sm', type: 'button', onclick: () => deskDeleteName() }, icon('trash', 16), 'Delete my name and everything in it');
+  app.append(h('div', { class: 'stack', style: { maxWidth: '760px', margin: '0 auto', gap: '18px' } },
+    h('h1', { style: { margin: '0 0 4px' } }, 'Settings'),
+    sec('👤 Your name', h('div', { class: 'row' }, nameIn, nameBtn), nameMsg, pinArea),
+    sec('💾 Backups',
+      h('label', { class: 'check' }, auto, h('span', null, 'Automatic backups', h('span', { class: 'small muted', style: { display: 'block', fontWeight: 400 } }, 'Once a week, the last 5 are kept, in Documents\\PinQuiz Desktop\\Backups. Last backup: ' + last + '.'))),
+      h('div', { class: 'row' }, backupNow, openBackup), bMsg),
+    sec('🌐 The website',
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'On the website, Settings → "📦 Download all my things" makes one file. Open it here to bring everything in.'),
+      h('div', null, h('button', { class: 'btn light sm', type: 'button', onclick: () => inFile.click() }, '📥 Open an "all my things" file'), inFile), inMsg,
+      h('hr'),
+      h('p', { class: 'small', style: { margin: 0 } }, h('b', null, 'Send my things to the website: '), 'makes one file to upload on the website\'s Import page.'),
+      h('label', { class: 'check' }, onlyMine, h('span', null, 'Only things made here', h('span', { class: 'small muted', style: { display: 'block', fontWeight: 400 } }, 'Leaves out what came from the website, so nothing is doubled there.'))),
+      h('div', null, sendBtn), outMsg),
+    sec('🎁 Give a copy to another name', copyArea),
+    sec('📁 Where your things are', h('p', { class: 'small', style: { margin: 0 } }, 'In your Documents folder, in ', h('b', null, 'PinQuiz Desktop'), '.'),
+      h('div', null, h('button', { class: 'btn light sm', type: 'button', onclick: () => window.pqDesktop.openFolder() }, '📂 Open the folder'))),
+    sec('✨ PinQuiz Desktop ' + window.pqDesktop.version(), h('p', { class: 'small muted', style: { margin: 0 } }, 'Made from the website\'s version ' + SITE_VERSION + ' (update ' + SITE_UPDATE + '). It never goes online, except for one quick check when you press this button.'),
+      h('div', null, verBtn), verMsg),
+    h('div', { class: 'card stack u5' }, h('h2', { style: { margin: 0 } }, 'Leaving?'), h('p', { class: 'muted small', style: { margin: 0 } }, 'This removes your name and all your decks, image quizzes, collections and progress from this computer. Backups you saved stay.'), h('div', null, delBtn))));
+}
+function pinChange(has, after) {
+  const P = pqDialog(has ? 'Change my PIN' : '🔒 Add a PIN');
+  const cur = has ? pinInput('Your PIN now') : null;
+  const p1 = pinInput('New PIN (4 digits)'), p2 = pinInput('The new PIN again');
+  const qs = questionsEditor();
+  const err = h('div', { class: 'err', role: 'alert', hidden: true });
+  const save = h('button', { class: 'btn accent', type: 'button' }, 'Save');
+  save.addEventListener('click', async () => {
+    err.hidden = true;
+    try {
+      if (has && !(await window.pqDesktop.verifyPin(cur.value))) throw new Error('Your PIN now isn\'t right.');
+      if (!/^\d{4}$/.test(p1.value)) throw new Error('A PIN is 4 numbers.');
+      if (p1.value !== p2.value) throw new Error('The two new PINs don\'t match.');
+      const questions = qs.value();
+      await window.pqDesktop.updateProfile({ pin: p1.value, questions });
+      P.close(); toast('Your PIN is saved ☆'); after();
+    } catch (e) { err.textContent = e.message || String(e); err.hidden = false; }
+  });
+  fill(P.body, cur ? h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'Your PIN now'), cur) : null,
+    h('div', { class: 'row' }, h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'New PIN (4 digits)'), p1), h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'The new PIN again'), p2)),
+    qs.el, err, h('div', { class: 'row' }, save, h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')));
+}
+function pinRemove(after) {
+  const P = pqDialog('Remove my PIN');
+  const cur = pinInput('Your PIN');
+  const err = h('div', { class: 'err', role: 'alert', hidden: true });
+  const go2 = h('button', { class: 'btn danger', type: 'button', onclick: async () => {
+    if (!(await window.pqDesktop.verifyPin(cur.value))) { err.textContent = 'That PIN isn\'t right.'; err.hidden = false; return; }
+    await window.pqDesktop.updateProfile({ pin: null }); P.close(); toast('Your PIN is removed.'); after();
+  } }, 'Remove it');
+  fill(P.body, h('p', { style: { margin: 0 } }, 'Without a PIN, anyone using this computer can open your name.'), h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'Type your PIN to remove it'), cur), err,
+    h('div', { class: 'row' }, go2, h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Keep it')));
+}
+function deskDeleteName() {
+  const p = window.pqDesktop.profile();
+  const P = pqDialog('Delete ' + p.name + '?');
+  const cur = p.hasPin ? pinInput('Your PIN') : null;
+  const typed = h('input', { class: 'inp', 'aria-label': 'Type your name to confirm', placeholder: p.name });
+  const err = h('div', { class: 'err', role: 'alert', hidden: true });
+  const go2 = h('button', { class: 'btn danger', type: 'button', onclick: async () => {
+    if (normName(typed.value) !== normName(p.name)) { err.textContent = 'Type your name exactly to confirm.'; err.hidden = false; return; }
+    const r = await window.pqDesktop.deleteProfile(p.id, cur ? cur.value : null);
+    if (!r || !r.ok) { err.textContent = r && r.wait ? 'Too many wrong tries. Please wait ' + r.wait + ' seconds.' : 'That PIN isn\'t right.'; err.hidden = false; }
+  } }, 'Delete forever');
+  fill(P.body, warnBox(h('b', null, 'This deletes everything in ' + p.name + ': '), 'all decks, image quizzes, collections and study progress on this computer. It can\'t be undone (backups you saved stay).'),
+    cur ? h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'Your PIN'), cur) : null,
+    h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'Type ' + p.name + ' to confirm'), typed), err,
+    h('div', { class: 'row' }, go2, h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')));
+}
+async function deskOpenBackup() {
+  const r = await window.pqDesktop.pickBackup();
+  if (!r || !r.ok) { if (r && r.error) toast(r.error, true); return; }
+  const P = pqDialog('Open this backup?');
+  fill(P.body, h('p', { style: { margin: 0 } }, 'A backup of ', h('b', null, r.name), ' from ', h('b', null, new Date(r.made).toLocaleString()), '.'),
+    h('div', { class: 'stack', style: { gap: '8px' } },
+      h('button', { class: 'btn accent', type: 'button', onclick: async () => { P.close(); await window.pqDesktop.restoreBackup('replace'); } }, 'Put it back in my name (replaces what\'s here now)'),
+      h('button', { class: 'btn light', type: 'button', onclick: async () => { P.close(); const x = await window.pqDesktop.restoreBackup('new'); if (x && x.name) toast('Added as a new name: ' + x.name + ' ☆'); } }, 'Add it as a new name'),
+      h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')));
+}
+async function deskAutoBackup() {
+  const S = window.pqDesktop.getSettings() || {};
+  if (!S.autoBackup) return;
+  if (S.lastBackup && Date.now() - S.lastBackup < 7 * 86400000) return;
+  try { await window.pqDesktop.autoBackup(); } catch (e) {}
+}
+function deskVersionNotice() {
+  const v = window.pqDesktop.newVersion && window.pqDesktop.newVersion();
+  let bar = document.getElementById('pqNewVer');
+  if (!v) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = h('div', { id: 'pqNewVer', class: 'pq-newver', role: 'status' }); document.body.prepend(bar); }
+  fill(bar, h('span', null, '✨ A new version of PinQuiz Desktop is out (' + v.latest + ').'), h('button', { class: 'btn accent sm', type: 'button', onclick: () => window.pqDesktop.openExternal(v.url) }, 'Download it'));
+}
+async function desktopAfterBoot() {
+  deskVersionNotice();
+  // copies other names gave this person
+  try {
+    const gifts = await window.pqDesktop.takeGifts();
+    for (const g of gifts || []) {
+      try {
+        if (g.kind === 'deck') await importDeckFile(g.file, null, true); else await importGameData(g.file, true);
+        toast('🎁 ' + g.from + ' gave you a copy of “' + g.title + '” ☆');
+      } catch (e) { toast('A copy from ' + g.from + ' couldn\'t be opened.', true); }
+    }
+  } catch (e) {}
+  // the first time this name opens: automatic backups?
+  const S = window.pqDesktop.getSettings() || {};
+  if (!S.backupAsked) setTimeout(() => {
+    const P = pqDialog('Keep automatic backups?');
+    const done = async on => { await window.pqDesktop.setSettings({ autoBackup: on, backupAsked: true }); P.close(); if (on) { toast('Automatic backups are on ☆'); deskAutoBackup(); } };
+    fill(P.body, say('happy', 64, [h('b', null, 'Want PinQuiz to keep backups for you? ♡'), h('div', null, 'Once a week it saves a copy of your things in Documents\\PinQuiz Desktop\\Backups, and keeps the last 5. You can change this any time in Settings.')], { name: false }),
+      h('div', { class: 'row' }, h('button', { class: 'btn accent', type: 'button', onclick: () => done(true) }, 'Turn on automatic backups'), h('button', { class: 'btn light', type: 'button', onclick: () => done(false) }, 'Not now')));
+  }, 800);
+  deskAutoBackup(); setInterval(deskAutoBackup, 6 * 3600000);
+}
 async function boot() {
   setupNavTrack();
   document.getElementById('footer').replaceChildren(
     h('div', { class: 'foot' }, h('span', { class: 'footart', id: 'footArt' }),
       h('div', null, h('b', { style: { color: 'var(--pink3)' } }, SITE_NAME),
         h('span', { class: 'footblurb', hidden: true }, ' ♡ free click-the-picture quizzes with Hikari-chan, and flashcards with Kenji-kun.', h('br'), 'Games imported from PurposeGames are credited to their original creators. '),
-        h('span', { class: 'footdot' }, ' · '), h('a', { href: '#/privacy' }, 'Privacy'),
+        LOCAL ? '' : [h('span', { class: 'footdot' }, ' · '), h('a', { href: '#/privacy' }, 'Privacy')],
         DEMO || inApp() ? '' : [h('span', { class: 'footdot' }, ' · '), h('a', { href: '#/install', style: { marginLeft: '6px' } }, '📲 Install the app')],   // (update 33)
-      h('div', { class: 'small', style: { opacity: .7, marginTop: '4px' } }, 'Version ' + SITE_VERSION + (SITE_UPDATE ? ' (update ' + SITE_UPDATE + ')' : '') + (GOOGLE ? ' · Google sign-in on' : ' · Google sign-in off')))));
+      h('div', { class: 'small', style: { opacity: .7, marginTop: '4px' } }, LOCAL ? 'PinQuiz Desktop ' + window.pqDesktop.version() + ' · made from website version ' + SITE_VERSION + ' (update ' + SITE_UPDATE + ') · everything stays on this computer' : 'Version ' + SITE_VERSION + (SITE_UPDATE ? ' (update ' + SITE_UPDATE + ')' : '') + (GOOGLE ? ' · Google sign-in on' : ' · Google sign-in off')))));
   renderFooterArt();
 
   const deco = document.getElementById('deco');
@@ -17627,7 +18224,8 @@ async function boot() {
       h('div', { class: 'note' }, 'Open config.js on GitHub and compare it with the example in the setup guide. Common slips: a missing comma at the end of a line, a missing quote mark, or a line typed after the final }; line.')));
     return;
   }
-  if (DEMO) document.getElementById('demoBanner').hidden = false;
+  if (DEMO && !LOCAL) document.getElementById('demoBanner').hidden = false;
+  if (LOCAL && !window.pqDesktop.profile()) { viewWhoIsStudying(); return; }   // (desktop) choose who's studying first
   const authHash = /access_token=|error_description=|type=recovery/.test(location.hash);
   const authErr = (() => { try { const q = new URLSearchParams(location.hash.replace(/^#/, '')); const q2 = new URLSearchParams(location.search); return q.get('error_description') || q2.get('error_description') || null; } catch (e) { return null; } })();
   const recovering = /type=recovery/.test(location.hash);
@@ -17656,7 +18254,8 @@ async function boot() {
   window.addEventListener('hashchange', render);
   render();
   // (update 30) the helper file (sw.js) that lets PinQuiz open without internet, and a check for a newer version now and then
-  if ('serviceWorker' in navigator && window.isSecureContext && window.top === window) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if (!LOCAL && 'serviceWorker' in navigator && window.isSecureContext && window.top === window) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if (LOCAL) desktopAfterBoot();
   if (!DEMO) { setTimeout(() => checkNewVersion(true), 20000); setInterval(() => checkNewVersion(), 30 * 60000); }
 }
 function renderHeaderSafe() { try { document.getElementById('sitename').textContent = SITE_NAME; } catch (e) {} }
