@@ -479,6 +479,13 @@ textarea.inp{resize:vertical;min-height:76px}
 .keptitems,.waititems{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
 .keptitems .checkrow{align-items:flex-start}
 .keptname{overflow-wrap:anywhere}
+/* (update 38) each saved thing: the tick box saves or unsaves it, the name opens it (pink on hover, like every link) */
+.keptrow{display:flex;align-items:flex-start;gap:8px;padding:3px 6px;border-radius:10px}
+.keptrow:hover,.keptrow:focus-within{background:var(--pink1)}
+.keptrow .keptcheck{flex:none;padding-top:2px}
+.keptlink{font-weight:600;color:var(--ink);text-decoration:none}
+.keptlink:hover,.keptlink:focus-visible{color:var(--pink3)}
+.keptlink .keptnew{font-weight:400;color:var(--pink3)}
 .msgwait{color:var(--lav3);font-weight:600}
 /* (update 34) My games: "Saved for offline" */
 .savedcard{margin-bottom:16px}
@@ -2206,7 +2213,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '37';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '38';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -7156,6 +7163,7 @@ function offlineModeBox(opts) {
     // and that part goes once this pop-up or page is closed.
     const items = k.items.filter(x => x.on || notSaved.has(x.kind + ':' + x.id));
     const ICO = { deck: '🃏', game: '🎯', collection: '📚' }, holder = h('div', { class: 'stack', style: { gap: '6px' } });
+    const KEPT_HREF = { deck: id => '#/deck/' + id, game: id => '#/play/' + id, collection: id => '#/collection/' + id };   // (update 38)
     const row = x => {
       const key = x.kind + ':' + x.id;
       const cb = h('input', { type: 'checkbox', 'aria-label': 'Save "' + (x.title || 'this') + '" for offline' }); cb.checked = x.on;
@@ -7171,8 +7179,15 @@ function offlineModeBox(opts) {
         } catch (e) { toast(errText(e), true); cb.checked = x.on; cb.disabled = false; }
       };
       cb.addEventListener('change', () => set(cb.checked));
-      return h('li', null, h('label', { class: 'checkrow' }, cb, h('span', { class: 'keptname' }, h('span', { 'aria-hidden': 'true' }, ICO[x.kind] + ' '), x.title || 'Untitled',
-        h('span', { class: 'muted small' }, ' · ', x.on ? 'about ' + fmtBytes(x.bytes) : 'not saved', x.mine ? '' : x.why && x.why !== 'kept' ? ' · ' + x.why : ' · someone else\'s'))));
+      // (update 38) the name opens it: in a new tab in a browser (so this list, and "Not saved", stay open); in the installed app, right here
+      const tab = !inApp();
+      const link = h('a', Object.assign({ class: 'keptlink', href: KEPT_HREF[x.kind](x.id) }, tab ? { target: '_blank', rel: 'noopener' } : {
+          onclick: e => { const d = e.currentTarget.closest('dialog'); if (d && d.open) d.close(); } }),
+        h('span', { 'aria-hidden': 'true' }, ICO[x.kind] + ' '), x.title || 'Untitled',
+        tab ? h('span', { 'aria-hidden': 'true', class: 'keptnew' }, ' ↗') : null, tab ? h('span', { class: 'sr-only' }, ' (opens in a new tab)') : null);
+      return h('li', { class: 'keptrow' }, h('label', { class: 'checkrow keptcheck' }, cb),
+        h('span', { class: 'keptname' }, link,
+          h('span', { class: 'muted small' }, ' · ', x.on ? 'about ' + fmtBytes(x.bytes) : 'not saved', x.mine ? '' : x.why && x.why !== 'kept' ? ' · ' + x.why : ' · someone else\'s')));
     };
     function drawItems() {
       const on = items.filter(x => x.on), off = items.filter(x => !x.on), used = on.reduce((a, x) => a + x.bytes, 0);
