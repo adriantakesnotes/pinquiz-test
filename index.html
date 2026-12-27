@@ -118,6 +118,8 @@ body.hasbar #toasts{bottom:120px}
 .ptab{font-family:var(--head);font-weight:600;font-size:1.05rem;color:var(--ink);background:#fff;border:0;border-radius:999px;padding:8px 18px;cursor:pointer;box-shadow:inset 0 0 0 2px var(--pink2)}
 .ptab:hover{box-shadow:inset 0 0 0 2px var(--pink3)}
 .ptab[aria-selected=true]{background:var(--pink3);color:#fff;box-shadow:0 3px 0 #8f2a57}
+.lbtabs{margin:0 0 10px;padding-bottom:10px}
+.lbtabs .ptab{font-size:.92rem;padding:6px 14px}
 .ptab .n{display:inline-block;min-width:22px;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--pink1);color:var(--pink3);font-size:.85rem;line-height:22px;text-align:center}
 .ptab[aria-selected=true] .n{background:#fff}
 .playerlist{max-height:min(560px,62vh);overflow:auto;padding:0 10px;margin:0 -10px;border-radius:12px}
@@ -3434,6 +3436,15 @@ function makeDemoBackend() {
     u.username = P.name; db.me = P.id;
     if (!db.members.includes(P.id)) db.members.push(P.id);
     Object.assign(db.extras, { default_mb: 1e7, site_mb: 1e8, default_cards: 1e8, default_decks: 1e7, default_collections: 1e7 });
+    // no made-up players: the sample scores, plays and report are the website demo's, not this person's (once)
+    if (!db.localClean) {
+      const fake = id => /^demo-(ava|leo|mia)$/.test(String(id));
+      db.scores = (db.scores || []).filter(x => !fake(x.user_id));
+      db.reports = db.reports.filter(x => !fake(x.reporter_id));
+      db.users = db.users.filter(x => !fake(x.id));
+      db.games.forEach(x => { if (/^demo-/.test(x.id)) x.plays = 0; });
+      db.localClean = 1;
+    }
   }
   const BIN_KEYS = ['games', 'scores', 'reports', 'collections', 'colGames', 'decks', 'notes', 'slog', 'deckReports', 'colDecks', 'starPicks'];
   function binTake(kind, item, info, del) {
@@ -3564,6 +3575,14 @@ function makeDemoBackend() {
     for (const r of rows) { if (seen.has(r.user_id)) continue; seen.add(r.user_id); best.push(r); }
     return best.map((r, i) => ({ rank: i + 1, user_id: r.user_id, name: ownerName(r.user_id), score: r.score, time_ms: r.time_ms, mistakes: r.mistakes || 0, me: r.user_id === db.me }));
   }
+  // (desktop) this name's own runs on a quiz: best score first, then fastest (every run, not one per player)
+  function myRuns(gameId) {
+    const g = db.games.find(x => x.id === gameId); if (!g || !db.me) return [];
+    const mode = chanceInfo(g.chances).v;
+    return db.scores.filter(s => s.game_id === gameId && (s.chances || 'all') === mode && s.user_id === db.me)
+      .sort((a, b) => b.score - a.score || a.time_ms - b.time_ms || (a.at || 0) - (b.at || 0))
+      .map((r, i) => ({ rank: i + 1, user_id: r.user_id, name: ownerName(r.user_id), score: r.score, time_ms: r.time_ms, mistakes: r.mistakes || 0, at: r.at || 0, me: true }));
+  }
   let onChange = () => {};
   return {
     async init(cb) { onChange = cb; },
@@ -3656,7 +3675,7 @@ function makeDemoBackend() {
       const g = db.games.find(x => x.id === gameId); if (!g) throw new Error('Game not found');
       db.scores.push({ game_id: gameId, user_id: db.me, score, time_ms: Math.round(time_ms), mistakes: mistakes || 0, chances: chanceInfo(g.chances).v, at: Date.now() }); save();
     },
-    async leaderboard(gameId) { return demoBoard(gameId).slice(0, 10); },
+    async leaderboard(gameId) { return (LOCAL ? myRuns(gameId) : demoBoard(gameId)).slice(0, 10); },
     async finishedCount(userId) { return db.scores.filter(x => x.user_id === userId).length; },
     async myLatestScore(gameId) {
       if (!db.me) return null;
@@ -3764,6 +3783,11 @@ function makeDemoBackend() {
     async deleteNews(id) { if (db.msg) { db.msg.news = db.msg.news.filter(x => x.id !== id); save(); } },
     async myRank(gameId) {
       if (!db.me) return null;
+      if (LOCAL) {   // (desktop) the best run, and where the latest run landed among this name's runs
+        const runs = myRuns(gameId); if (!runs.length) return null;
+        const last = runs.reduce((a, b) => (b.at || 0) >= (a.at || 0) ? b : a);
+        return { rank: runs[0].rank, score: runs[0].score, time_ms: runs[0].time_ms, mistakes: runs[0].mistakes, players: runs.length, latest: last.rank };
+      }
       const all = demoBoard(gameId), mine = all.find(r => r.user_id === db.me);
       return mine ? { rank: mine.rank, score: mine.score, time_ms: mine.time_ms, mistakes: mine.mistakes, players: all.length } : null;
     },
@@ -15106,6 +15130,10 @@ async function viewPlay(id) {
           if (before && (score > before.score || (score === before.score && Math.round(elapsed) < before.time_ms)))
             extraArt.append(h('div', { class: 'sh-best' }, artEl(starGift(84)), h('div', null, h('b', null, 'New personal best! '), 'Mochi wrapped up a star for you~')));
           if (!mine) { place.textContent = 'Score saved.'; return; }
+          if (LOCAL) {   // (desktop) where this run landed among this name's own runs
+            place.textContent = mine.players === 1 ? 'Your first run is saved ☆' : mine.latest === 1 ? 'That\'s your best run yet! ☆' : mine.latest <= 10 ? 'That\'s your #' + mine.latest + ' best run.' : 'Run saved: #' + mine.latest + ' of your ' + mine.players + ' runs.';
+            place.classList.add('good'); return;
+          }
           place.textContent = mine.rank <= 10 ? 'You\'re #' + mine.rank + ' on the leaderboard!' : 'Your best run is #' + mine.rank + ' of ' + mine.players + ' players.';
           place.classList.add('good');
         })
@@ -15181,7 +15209,40 @@ async function viewPlay(id) {
   });
   onCleanup(() => { st.running = false; cancelAnimationFrame(st.raf); });
 
+  // (desktop) "My best runs", and "Everyone here" (each name's best run) once there are two names or more
+  let lbWho = 'mine';
+  const lbMany = LOCAL && window.pqDesktop.profiles().length > 1;
+  const lbDesc = h('p', { class: 'small muted', style: { margin: '0 0 12px' } });
+  const lbTabs = lbMany ? h('div', { class: 'ptabs lbtabs', role: 'tablist', 'aria-label': 'Whose runs' },
+    [['mine', 'My best runs'], ['all', 'Everyone here']].map(([k, t]) => h('button', { class: 'ptab', type: 'button', role: 'tab', 'data-tab': k, 'aria-selected': String(k === lbWho),
+      onclick: () => { lbWho = k; [...lbTabs.children].forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === k))); loadBoard(); } }, t))) : null;
+  const runDay = at => at > 1e11 ? new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: new Date(at).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) : '';
+  async function everyoneHere() {
+    const mine = (await api.leaderboard(g.id))[0];
+    const others = await window.pqDesktop.everyoneBest({ image: g.image_url, labels: (g.pins || []).map(p => p.label), mode: chanceInfo(g.chances).v });
+    const rows = (mine ? [{ name: mine.name, score: mine.score, time_ms: mine.time_ms, at: mine.at, me: true }] : []).concat((others || []).map(o => Object.assign(o, { me: false })));
+    return rows.sort((a, b) => b.score - a.score || a.time_ms - b.time_ms || (a.at || 0) - (b.at || 0)).slice(0, 10).map((r, i) => Object.assign(r, { rank: i + 1 }));
+  }
+  async function loadLocalBoard() {
+    const all = lbWho === 'all';
+    lbDesc.textContent = all ? 'Everyone on this computer: each name\'s best run. Most accurate first, then fastest.' : 'Your 10 best runs: most accurate first, then fastest.';
+    try {
+      const rows = all ? await everyoneHere() : await api.leaderboard(g.id);
+      const list = rows.length
+        ? h('ol', { class: 'lb' },
+            h('li', { class: 'lbhead' }, h('span', null, '#'), h('span', null, all ? 'Player' : 'When'), h('span', null, 'Accuracy'), h('span', null, 'Time')),
+            rows.map(r => h('li', { class: all && r.me ? 'me' : null },
+              h('span', { class: 'rk r' + r.rank }, r.rank === 1 ? [artEl(hoshiCrownSVG(26), 'sh-crown'), h('span', { class: 'sr-only' }, '1')] : r.rank),
+              all ? h('span', { class: 'nm', title: r.name }, r.name, r.me ? h('span', { class: 'you' }, ' you') : null)
+                  : h('span', { class: 'nm', title: r.at > 1e11 ? new Date(r.at).toLocaleString() : null }, runDay(r.at)),
+              h('span', { class: 'acc' }, r.score + '%'),
+              h('span', { class: 'tm' }, fmtTime(r.time_ms)))))
+        : h('p', { class: 'muted' }, all ? 'No one has played this one yet. Be the first! ☆' : 'No runs yet. Play to set your first time! ☆');
+      board.replaceChildren(list);
+    } catch (e) { board.replaceChildren(h('p', { class: 'muted' }, 'Could not load the runs.')); }
+  }
   async function loadBoard() {
+    if (LOCAL) return loadLocalBoard();
     try {
       const [rows, mine] = await Promise.all([api.leaderboard(g.id), api.me() ? api.myRank(g.id) : null]);
       const list = rows.length
@@ -15418,8 +15479,9 @@ async function viewPlay(id) {
         reportArea,
         g.description ? h('p', null, g.description) : null),
       h('aside', { class: 'card u2' },
-        h('div', { class: 'lbtitle' }, artEl(buddySVG('hoshi', 42, 'happy')), h('h2', null, 'Leaderboard')),
-        h('p', { class: 'small muted', style: { margin: '0 0 12px' } }, 'Top 10 players: most accurate first, then fastest. Each player\'s best run counts.'),
+        h('div', { class: 'lbtitle' }, artEl(buddySVG('hoshi', 42, 'happy')), h('h2', null, LOCAL ? (lbMany ? 'Best runs' : 'My best runs') : 'Leaderboard')),
+        lbTabs,
+        LOCAL ? lbDesc : h('p', { class: 'small muted', style: { margin: '0 0 12px' } }, 'Top 10 players: most accurate first, then fastest. Each player\'s best run counts.'),
         board)));
   updateStats();
   startOverlay();
@@ -16164,14 +16226,46 @@ async function viewMine() {
    ===================================================================== */
 function bookmarkletHref() {
   const site = siteBase();
-  const code = `(function(){try{var S=${JSON.stringify(site)};var s=document.getElementById('quizsurface');var ds=s?s.querySelectorAll('.dot'):[];if(!s||!ds.length){alert('Open a PurposeGames IMAGE QUIZ page first (the page with the big Play button), then click this bookmark again.');return;}var r=s.getBoundingClientRect();var st=document.getElementById('start');var m=st&&st.getAttribute('data-meta');m=m?m.split('|'):[];var W=parseFloat(m[6])||r.width||700,H=parseFloat(m[7])||r.height||550;var bg=(s.style.backgroundImage||getComputedStyle(s).backgroundImage||'').replace(/^url\\(["']?/,'').replace(/["']?\\)$/,'');var pins=[];for(var i=0;i<ds.length;i++){var d=ds[i],b=d.getBoundingClientRect(),x,y;if(b.width&&r.width){x=(b.left+b.width/2-r.left)/r.width;y=(b.top+b.height/2-r.top)/r.height;}else{x=(parseFloat(d.getAttribute('data-x'))+5)/W;y=(parseFloat(d.getAttribute('data-y'))+5)/H;}pins.push({label:d.getAttribute('data-text')||'',x:Math.round(x*10000)/10000,y:Math.round(y*10000)/10000});}var t=document.querySelector('h1');var og=document.querySelector('meta[property="og:description"]');var who=(og&&(og.content.match(/created by member (.+?) and has/)||[])[1])||'';var prof='';var as=document.querySelectorAll('a[href*="/user/"]');for(var j=0;j<as.length;j++){if(as[j].textContent.trim()===who){prof=as[j].href;break;}}var c=document.querySelector('link[rel=canonical]');var grp=m.length>4&&(m[4]==='1'||m[4]==='0')?m[4]==='1':null;var data={v:1,title:t?t.textContent.trim():document.title,creator:who,creatorUrl:prof,sourceUrl:c?c.href:location.href,imageUrl:bg,w:W,h:H,pins:pins,group:grp};var w=window.open(S+'#/import?pg='+encodeURIComponent(JSON.stringify(data)),'_blank');if(!w){location.href=S+'#/import?pg='+encodeURIComponent(JSON.stringify(data));}}catch(e){alert('Sorry, this page could not be read: '+e.message);}})();`;
+  const code = `(function(){try{var S=${JSON.stringify(site)};var s=document.getElementById('quizsurface');var ds=s?s.querySelectorAll('.dot'):[];if(!s||!ds.length){alert('Open a PurposeGames IMAGE QUIZ page first (the page with the big Play button), then click this bookmark again.');return;}var r=s.getBoundingClientRect();var st=document.getElementById('start');var m=st&&st.getAttribute('data-meta');m=m?m.split('|'):[];var W=parseFloat(m[6])||r.width||700,H=parseFloat(m[7])||r.height||550;var bg=(s.style.backgroundImage||getComputedStyle(s).backgroundImage||'').replace(/^url\\(["']?/,'').replace(/["']?\\)$/,'');var pins=[];for(var i=0;i<ds.length;i++){var d=ds[i],b=d.getBoundingClientRect(),x,y;if(b.width&&r.width){x=(b.left+b.width/2-r.left)/r.width;y=(b.top+b.height/2-r.top)/r.height;}else{x=(parseFloat(d.getAttribute('data-x'))+5)/W;y=(parseFloat(d.getAttribute('data-y'))+5)/H;}pins.push({label:d.getAttribute('data-text')||'',x:Math.round(x*10000)/10000,y:Math.round(y*10000)/10000});}var t=document.querySelector('h1');var og=document.querySelector('meta[property="og:description"]');var who=(og&&(og.content.match(/created by member (.+?) and has/)||[])[1])||'';var prof='';var as=document.querySelectorAll('a[href*="/user/"]');for(var j=0;j<as.length;j++){if(as[j].textContent.trim()===who){prof=as[j].href;break;}}if(!who){var au=document.querySelector('.g__author a[href*="/user/"]');if(au){who=au.textContent.trim();prof=au.href;}}var c=document.querySelector('link[rel=canonical]');var grp=m.length>4&&(m[4]==='1'||m[4]==='0')?m[4]==='1':null;var data={v:1,title:t?t.textContent.trim():document.title,creator:who,creatorUrl:prof,sourceUrl:c?c.href:location.href,imageUrl:bg,w:W,h:H,pins:pins,group:grp};var w=window.open(S+'#/import?pg='+encodeURIComponent(JSON.stringify(data)),'_blank');if(!w){location.href=S+'#/import?pg='+encodeURIComponent(JSON.stringify(data));}}catch(e){alert('Sorry, this page could not be read: '+e.message);}})();`;
   return 'javascript:' + encodeURIComponent(code);
+}
+// (desktop) The bookmark's own reading code, run by PinQuiz Desktop in its PurposeGames window: the same reading,
+// but it hands back what it found (or {error:'notquiz'}) instead of opening the site.
+function pgReader() {
+  const code = decodeURIComponent(bookmarkletHref().slice('javascript:'.length));
+  const out = code.replace(/if\(!s\|\|!ds\.length\)\{alert\('[^']*'\);return;\}/, "if(!s||!ds.length){return {error:'notquiz'};}")
+    .replace(/var w=window\.open\(.*$/, "return data;}catch(e){return {error:String(e&&e.message||e)};}})();");
+  return out.includes("return {error:'notquiz'}") && out.endsWith('return data;}catch(e){return {error:String(e&&e.message||e)};}})();') ? out : '';
+}
+let deskPgRaw = null;   // (desktop) a quiz from the PurposeGames window, kept here (its picture is inside it, too big for session storage)
+function deskPgCard() {
+  const link = h('input', { class: 'inp', placeholder: 'https://www.purposegames.com/game/…', 'aria-label': 'PurposeGames link', autocomplete: 'off', spellcheck: 'false' });
+  const msg = h('div');
+  const open = async withLink => {
+    msg.replaceChildren();
+    const url = withLink ? link.value.trim() : '';
+    if (withLink && !url) { fill(msg, h('div', { class: 'err' }, 'Paste a PurposeGames link first.')); link.focus(); return; }
+    try { await window.pqDesktop.openPurposeGames({ url: url || null, reader: pgReader() }); }
+    catch (e) { fill(msg, h('div', { class: 'err' }, /PurposeGames link/.test(String(e && e.message)) ? 'That isn\'t a PurposeGames link.' : errText(e))); }
+  };
+  link.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); open(true); } });
+  return h('div', { class: 'card stack u1' },
+    h('h2', null, 'From PurposeGames'),
+    h('ol', { class: 'steps' },
+      h('li', null, 'Press ', h('b', null, '🌐 Browse PurposeGames'), ': PurposeGames opens in a window of its own.',
+        h('div', { style: { margin: '10px 0 4px' } }, h('button', { class: 'btn accent', type: 'button', onclick: () => open(false) }, '🌐 Browse PurposeGames'))),
+      h('li', null, 'Open any ', h('b', null, 'image quiz'), ' there (the page with the Play button).'),
+      h('li', null, 'Press ', h('b', null, '★ Bring this quiz in'), ' at the top. It comes here, ready to save.')),
+    h('div', null, h('label', { class: 'f' }, 'Already found one? Paste its link:'),
+      h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, link, h('button', { class: 'btn light', type: 'button', style: { whiteSpace: 'nowrap', flex: 'none' }, onclick: () => open(true) }, 'Open it'))),
+    msg,
+    h('div', { class: 'note' }, 'Every imported game shows the original creator\'s name and a link back to the original game. This needs the internet. The PurposeGames window is kept apart from your PinQuiz things.'));
 }
 function parsePgPayload(raw) {
   let d; try { d = JSON.parse(raw); } catch (e) { return null; }
   if (!d || !Array.isArray(d.pins) || !d.pins.length) return null;
   const pins = d.pins.slice(0, MAX_PINS).map(p => ({ label: String(p.label || '').trim().slice(0, 200), x: round4(clamp01(+p.x)), y: round4(clamp01(+p.y)) })).filter(p => p.label && isFinite(p.x) && isFinite(p.y));
-  const imageUrl = safeLink(d.imageUrl);
+  const imageUrl = LOCAL && /^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,/i.test(String(d.imageUrl)) ? d.imageUrl : safeLink(d.imageUrl);   // (desktop: its picture comes inside it)
   const sourceUrl = safeLink(d.sourceUrl);
   if (!pins.length || !imageUrl) return null;
   return {
@@ -16185,9 +16279,9 @@ async function viewImport(params) {
   const PKEY = IMPORT_KEY;
   let raw = params.get('pg');
   if (raw) { store.set(PKEY, raw, true); history.replaceState(null, '', siteBase() + '#/import'); }
-  else raw = store.get(PKEY, true);
+  else raw = (LOCAL && deskPgRaw) || store.get(PKEY, true);
   const pg = raw ? parsePgPayload(raw) : null;
-  if (raw && !pg) store.del(PKEY, true);
+  if (raw && !pg) (store.del(PKEY, true), deskPgRaw = null);
   const me = api.me();
   if (me && me.banned) { bannedPage(); return; }
 
@@ -16210,7 +16304,7 @@ async function viewImport(params) {
     const err = h('div', { class: 'err', hidden: true });
     const dup = h('div', { class: 'note', hidden: true });
     const saveBtn = h('button', { class: 'btn accent', type: 'button' }, 'Save to my games');
-    const cancelBtn = h('button', { class: 'btn light', type: 'button', onclick: () => { store.del(PKEY, true); render(); } }, 'Discard');
+    const cancelBtn = h('button', { class: 'btn light', type: 'button', onclick: () => { (store.del(PKEY, true), deskPgRaw = null); render(); } }, 'Discard');
     const credit = { credit_name: pg.creator || 'a PurposeGames member', credit_url: pg.creatorUrl || pg.sourceUrl, source_url: pg.sourceUrl, source_site: 'PurposeGames' };
     saveBtn.addEventListener('click', async () => {
       err.hidden = true;
@@ -16222,7 +16316,7 @@ async function viewImport(params) {
       try {
         const img = await copyImage(pg.imageUrl);
         const saved = await api.saveGame(Object.assign({ id: null, title: title.value, description: '', category: cat.value, image_url: img.url, image_path: img.path, img_w: pg.w, img_h: pg.h, pins: pg.pins, is_public: vis.value === '1', is_private: vis.value === 'p', chances: chances.value, group_same: groupBox.checked, credit_locked: true }, credit));
-        store.del(PKEY, true);
+        (store.del(PKEY, true), deskPgRaw = null);
         toast('Imported! The original creator is credited on the game page.');
         go('/play/' + saved.id);
       } catch (e) { err.textContent = errText(e); err.hidden = false; saveBtn.disabled = false; saveBtn.textContent = 'Save to my games'; }
@@ -16244,7 +16338,7 @@ async function viewImport(params) {
            : h('div', { class: 'card stack' }, h('b', null, 'Log in to save this game'), h('p', { class: 'muted small', style: { margin: 0 } }, 'Don\'t worry — this import will still be here after you log in.'),
                h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/login?next=' + encodeURIComponent('/import') }, 'Log in'), h('a', { class: 'btn accent', href: '#/signup?next=' + encodeURIComponent('/import') }, 'Sign up'), cancelBtn)))));
   } else if (raw) {
-    app.append(h('div', { class: 'err', style: { marginBottom: '20px' } }, 'That import didn\'t contain a readable image quiz. Make sure you click the bookmark on a PurposeGames image quiz page.'));
+    app.append(h('div', { class: 'err', style: { marginBottom: '20px' } }, LOCAL ? 'That quiz couldn\'t be read. Open an image quiz in the PurposeGames window and press “Bring this quiz in” again.' : 'That import didn\'t contain a readable image quiz. Make sure you click the bookmark on a PurposeGames image quiz page.'));
   }
 
   // ----- B: how to import from PurposeGames -----
@@ -16294,7 +16388,7 @@ async function viewImport(params) {
   });
 
   app.append(h('div', { class: 'twocol' },
-    h('div', { class: 'card stack u1' },
+    LOCAL ? deskPgCard() : h('div', { class: 'card stack u1' },
       h('h2', null, 'From PurposeGames'),
       h('ol', { class: 'steps' },
         h('li', null, h('b', null, 'One-time setup: '), 'drag this pink button up onto your browser\'s bookmarks bar.', h('div', { style: { margin: '10px 0 4px' } }, bm), h('div', { class: 'muted small' }, 'Can\'t see a bookmarks bar? Press Ctrl+Shift+B (Windows) or ⌘+Shift+B (Mac).')),
@@ -18083,6 +18177,9 @@ function viewDesktopSettings() {
     } catch (er) { fill(verMsg, h('div', { class: 'err' }, 'Couldn\'t check just now.')); }
     b.disabled = false; b.textContent = '🔎 Check for a new version';
   } }, '🔎 Check for a new version');
+  // spelling (for everyone on this computer)
+  const spell = h('input', { type: 'checkbox' }); spell.checked = window.pqDesktop.spelling ? window.pqDesktop.spelling() : false;
+  spell.addEventListener('change', async () => { spell.disabled = true; await window.pqDesktop.setSpelling(spell.checked); });   // (the window reopens here, on Settings)
   // deleting this name
   const delBtn = h('button', { class: 'btn danger sm', type: 'button', onclick: () => deskDeleteName() }, icon('trash', 16), 'Delete my name and everything in it');
   app.append(h('div', { class: 'stack', style: { maxWidth: '760px', margin: '0 auto', gap: '18px' } },
@@ -18099,9 +18196,12 @@ function viewDesktopSettings() {
       h('label', { class: 'check' }, onlyMine, h('span', null, 'Only things made here', h('span', { class: 'small muted', style: { display: 'block', fontWeight: 400 } }, 'Leaves out what came from the website, so nothing is doubled there.'))),
       h('div', null, sendBtn), outMsg),
     sec('🎁 Give a copy to another name', copyArea),
+    sec('✏️ Spelling',
+      h('label', { class: 'check' }, spell, h('span', null, 'Check my spelling', h('span', { class: 'small muted', style: { display: 'block', fontWeight: 400 } }, 'Wrong spellings get a red line. Right-click one for ideas, or "Add to dictionary". Words in other languages get red lines too, so turn this off if that bothers you. It\'s the same for every name on this computer. Changing it reopens the window for a moment.'))),
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'The first time, PinQuiz Desktop downloads its dictionary (in your computer\'s language) once, from Google. Nothing of yours is sent.')),
     sec('📁 Where your things are', h('p', { class: 'small', style: { margin: 0 } }, 'In your Documents folder, in ', h('b', null, 'PinQuiz Desktop'), '.'),
       h('div', null, h('button', { class: 'btn light sm', type: 'button', onclick: () => window.pqDesktop.openFolder() }, '📂 Open the folder'))),
-    sec('✨ PinQuiz Desktop ' + window.pqDesktop.version(), h('p', { class: 'small muted', style: { margin: 0 } }, 'Made from the website\'s version ' + SITE_VERSION + ' (update ' + SITE_UPDATE + '). It never goes online, except for one quick check when you press this button.'),
+    sec('✨ PinQuiz Desktop ' + window.pqDesktop.version(), h('p', { class: 'small muted', style: { margin: 0 } }, 'Made from the website\'s version ' + SITE_VERSION + ' (update ' + SITE_UPDATE + '). It doesn\'t go online, except for one quick check when you press this button (and the spelling dictionary, once).'),
       h('div', null, verBtn), verMsg),
     h('div', { class: 'card stack u5' }, h('h2', { style: { margin: 0 } }, 'Leaving?'), h('p', { class: 'muted small', style: { margin: 0 } }, 'This removes your name and all your decks, image quizzes, collections and progress from this computer. Backups you saved stay.'), h('div', null, delBtn))));
 }
@@ -18181,6 +18281,16 @@ async function desktopAfterBoot() {
   deskVersionNotice();
   // copies other names gave this person
   try {
+    // a quiz from the PurposeGames window (now, or while no name was open)
+    const pgIn = async () => {
+      try {
+        const raw = await window.pqDesktop.takePendingPg(); if (!raw) return;
+        deskPgRaw = raw; store.del(IMPORT_KEY, true);
+        if (/^#\/import/.test(location.hash)) render(); else go('/import');
+        toast('★ A PurposeGames quiz is here, ready to save');
+      } catch (e) {}
+    };
+    if (window.pqDesktop.onPurposeGames) { window.pqDesktop.onPurposeGames(pgIn); pgIn(); }
     const gifts = await window.pqDesktop.takeGifts();
     for (const g of gifts || []) {
       try {
