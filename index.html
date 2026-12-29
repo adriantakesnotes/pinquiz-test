@@ -488,6 +488,10 @@ textarea.inp{resize:vertical;min-height:76px}
 .pq-person .avatar.big{width:54px;height:54px;font-size:1.5rem}
 .pq-pname{font-weight:700;font-size:1.05rem;overflow-wrap:anywhere}
 .pininp{width:7.5em;letter-spacing:.4em;font-size:1.2rem;text-align:center}
+/* (desktop 1.0.1) a PIN box sits under its words, never on top of them */
+.pinlab{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.pinlab>*{margin:0}
+.pinlab>.pininp{width:7.5em;max-width:100%;flex:0 0 auto}
 .pq-newver{position:sticky;top:0;z-index:60;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 14px;background:#f6f2ff;border-bottom:2px solid #c5b3ff;font-weight:600}
 #pqPrint{display:none}
 @media print{
@@ -495,10 +499,11 @@ textarea.inp{resize:vertical;min-height:76px}
   html:has(body.pq-printing),body.pq-printing{background:#fff!important}
   body.pq-printing #pqPrint{display:block}
   @page{margin:10mm}
-  .pq-ptitle{font-size:9pt;color:#777;margin-bottom:3mm}
+  .pq-ptitle{font-size:9pt;color:#777;height:6mm;margin-bottom:2mm;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .pq-page{break-after:page;width:190mm}
-  .pq-grid{display:grid;grid-template-columns:95mm 95mm;grid-auto-rows:62mm}
-  .pq-fold{display:grid;grid-template-columns:1fr;grid-auto-rows:52mm}
+  .pq-page:last-child{break-after:auto}
+  .pq-grid .pq-cards{display:grid;grid-template-columns:95mm 95mm;grid-auto-rows:60mm}
+  .pq-fold .pq-cards{display:grid;grid-template-columns:1fr;grid-auto-rows:49mm}
   .pq-pair{display:grid;grid-template-columns:95mm 95mm}
   .pq-pair .pq-pcard+.pq-pcard{border-left:1.5px dashed #bbb}
   .pq-pcard{border:1px dashed #999;padding:4mm;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
@@ -2243,7 +2248,7 @@ function setMascot(who) {
   document.body.classList.toggle('cafe', MASCOT === 'kenji');
 }
 const SITE_VERSION = '26';   // shown in the footer, so you can tell which index.html is online
-const SITE_UPDATE = '39';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
+const SITE_UPDATE = '40';    // (version 26) the update number, shown after the version: "Version 26 (update 5)". Leave it '' to show just "Version 26"
 // accept true, "true", 'yes', etc. (quote marks are an easy mistake)
 const GOOGLE = CFG.GOOGLE_SIGN_IN === true || /^\s*(true|yes|on|1)\s*$/i.test(String(CFG.GOOGLE_SIGN_IN == null ? '' : CFG.GOOGLE_SIGN_IN));
 // (version 26) a test copy of the site: TEST_SITE: true in its config.js shows Adrian-chan's "test website" banner
@@ -2482,7 +2487,9 @@ function normGame(r) {
 // (version 26) a game's or collection's visibility as one word
 const gameVis = g => g.is_private ? 'private' : g.is_public !== false ? 'public' : 'unlisted';
 const colVis = c => c.is_public !== false ? 'public' : c.is_unlisted ? 'unlisted' : 'private';
-const VIS_TAG = { unlisted: 'Unlisted', private: 'Private' };
+const VIS_TAG = LOCAL ? {} : { unlisted: 'Unlisted', private: 'Private' };   // (desktop: no Public/Unlisted/Private)
+// (desktop) instead of "Who can see it?": everything here is only for you; a copy is how to share
+const localShareNote = () => h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, 'Only you can see it here. To share, use 🎁 Give a copy in ', h('a', { href: '#/account' }, 'Settings'), '.');
 function gameFields(g, includeLock) {
   const o = {
     title: g.title.trim().slice(0, 120), description: (g.description || '').trim().slice(0, 1000),
@@ -4409,7 +4416,7 @@ function makeDemoBackend() {
       if (!db.me) return null;
       const lim = db.slimits.hasOwnProperty(db.me) ? (db.slimits[db.me] == null ? null : db.slimits[db.me] * 1048576) : db.extras.default_mb * 1048576;
       const u = demoUsage(db.me);
-      return { used: u.used, files: u.files, limit: !db.slimits.hasOwnProperty(db.me) && this.me().isMod ? null : lim };
+      return { used: u.used, files: u.files, limit: LOCAL || (!db.slimits.hasOwnProperty(db.me) && this.me().isMod) ? null : lim };   // (desktop 1.0.1: no space limit)
     },
     async modStorage() {
       need();
@@ -7337,7 +7344,7 @@ async function render() {
       case '': await viewHome(params); break;
       case 'play': await viewPlay(parts[1]); break;
       case 'create': await viewEditor(null); break;
-      case 'edit': await viewEditor(parts[1]); break;
+      case 'edit': await viewEditor(parts[1], params); break;
       case 'mine': await viewMine(); break;
       case 'bin': await viewBin(); break;
       case 'keys': viewKeys(); break;
@@ -8059,7 +8066,7 @@ async function combineDialog(ids, skippedGames) {
   });
   fill(P.body,
     h('div', null, h('label', { class: 'f', for: 'cmbName' }, 'Name of the main deck'), name),
-    h('div', null, h('div', { class: 'f' }, 'Who can see it'), visRadios('cmbVis', vis, v => { vis = v; draw(); })),
+    LOCAL ? null : h('div', null, h('div', { class: 'f' }, 'Who can see it'), visRadios('cmbVis', vis, v => { vis = v; draw(); })),
     h('label', { class: 'checkrow', for: 'cmbCopy' }, copyCb, h('span', null, 'Make a new deck from copies ', h('span', { class: 'muted small' }, '(your decks stay exactly as they are)'))),
     pv.offline ? h('div', { class: 'note small' }, '☁ You\'re offline. It happens on this device now, and in your account when you\'re back online. If other players use these decks, they get a message then.') : null, live, err, h('div', { class: 'row' }, cancel, goBtn));
   draw();
@@ -8153,11 +8160,11 @@ async function makeOwnDialog(did) {
     } catch (e) { goBtn.disabled = false; fill(err, h('span', { class: 'err' }, errText(e))); }
   });
   fill(P.body,
-    h('p', { style: { margin: 0 } }, h('b', null, q2(pv.title)), pv.height > 1 ? ' and its subdecks' : '', ' will be taken out and become a main deck of its own. Its cards and everyone\'s progress on them come along.'),
-    h('div', null, h('div', { class: 'f' }, 'Who can see "' + pv.title + '" now?'), visRadios('ownVis', vis, v => { vis = v; draw(); }, pv.was_vis)),
+    h('p', { style: { margin: 0 } }, h('b', null, q2(pv.title)), pv.height > 1 ? ' and its subdecks' : '', ' will be taken out and become a main deck of its own. Its cards and ' + (LOCAL ? 'your' : 'everyone\'s') + ' progress on them come along.'),
+    LOCAL ? null : h('div', null, h('div', { class: 'f' }, 'Who can see "' + pv.title + '" now?'), visRadios('ownVis', vis, v => { vis = v; draw(); }, pv.was_vis)),
     pv.offline ? h('div', { class: 'note small' }, '☁ You\'re offline. It happens on this device now, and in your account when you\'re back online. If other players use these decks, they get a message then.') : null, live, err, h('div', { class: 'row' }, h('button', { class: 'btn light', type: 'button', onclick: P.close }, 'Cancel'), goBtn));
   draw();
-  P.body.querySelector('input[name=ownVis]:checked, input[name=ownVis]').focus();
+  (P.body.querySelector('input[name=ownVis]:checked, input[name=ownVis]') || goBtn).focus();
 }
 
 // ↑ ↓ for a subdeck among its neighbours (owners only)
@@ -8761,7 +8768,10 @@ function dueDialog(S, isOwner) {
     catch (e) { toast(errText(e), true); }
   };
   const has = d && !d.off;
+  const gift = LOCAL && S.rawSettings && S.rawSettings.giftDue && DUE_RE.test(S.rawSettings.giftDue.date) ? S.rawSettings.giftDue : null;   // (desktop) from a gift
   fill(body, 
+    gift ? h('div', { class: 'note small' }, '🎁 Suggested by ', h('b', null, gift.from), ': ', h('b', null, fmtDue(gift.date)), '.',
+      dueNum(gift.date) <= today ? ' That date has passed.' : dateIn.value !== gift.date ? [' ', h('button', { class: 'btn light sm', type: 'button', onclick: () => { dateIn.value = gift.date; } }, 'Use it')] : '') : null,
     d && d.suggested ? h('div', { class: 'note small' }, isOwner ? 'You suggest ' : 'The deck\'s owner suggests ', h('b', null, fmtDue(d.suggested)), isOwner ? ' for this deck (in its settings).' : '.',
       !sugOk ? ' That date has passed.' : dateIn.value !== d.suggested ? [' ', h('button', { class: 'btn light sm', type: 'button', onclick: () => { dateIn.value = d.suggested; } }, 'Use it')] : '') : null,
     h('div', null, h('label', { class: 'f' }, 'Learn every question by'), dateIn),
@@ -9345,7 +9355,7 @@ function deckCard(d, extra, i) {
       h('div', { class: 'gthumb' }, deckThumb(d), h('span', { class: 'gbadge' }, plural(d.note_count || d.card_count, 'card')), h('span', { class: 'fc-badge2' }, '🃏 Flashcards'), d.visibility === 'public' && (+d.studiers || 0) >= HOUSE_SPECIAL ? h('span', { class: 'kj-special', title: 'One of the café\'s favourite decks' }, '★ House special') : null),
       h('div', { class: 'gbody' },
         h('div', { class: 'gtitle' }, d.title),
-        h('div', { class: 'gmeta' }, 'by ', nameLink(d.owner_name, true), ' · ', plural(d.studiers, 'studier'), d.subdeck_count ? ' · ' + plural(d.subdeck_count, 'subdeck') : ''),
+        h('div', { class: 'gmeta' }, 'by ', nameLink(d.owner_name, true), LOCAL ? '' : ' · ' + plural(d.studiers, 'studier'), d.subdeck_count ? ' · ' + plural(d.subdeck_count, 'subdeck') : ''),
         d.credit_name ? h('div', { class: 'gmeta' }, '★ original by ', d.credit_name) : null)),
     d.part_of_id ? h('div', { class: 'gmeta partof' }, '↳ Now part of ', h('a', { href: '#/deck/' + encodeURIComponent(d.part_of_id) }, d.part_of_title || 'another deck')) : null,
     extra || null);
@@ -10266,9 +10276,9 @@ async function viewDeck(id, params) {
             d.parent_id ? h('div', { class: 'small' }, deckPath(B, d.id).slice(0, -1).map((x, i) => [i ? ' › ' : '', h('a', { href: '#/deck/' + x.id }, x.title)]), ' ›') : null,
             h('h1', { style: { margin: 0 } }, d.title),
             h('div', { class: 'row muted small', style: { gap: '8px' } },
-              h('span', { class: 'tag' }, root.category), root.visibility !== 'public' ? h('span', { class: 'fc-vis' }, visLabel(root.visibility)) : null,
+              h('span', { class: 'tag' }, root.category), !LOCAL && root.visibility !== 'public' ? h('span', { class: 'fc-vis' }, visLabel(root.visibility)) : null,
               h('span', null, 'by ', nameLink(root.owner_name)), h('span', null, '· ' + plural(madeCards, 'card') + (allCards !== madeCards ? ' · ' + plural(allCards, 'question') : '')), subs ? h('span', null, '· ' + plural(subs, 'subdeck')) : null,
-              h('span', null, '· ' + plural(B.studiers, 'studier')),
+              LOCAL ? null : h('span', null, '· ' + plural(B.studiers, 'studier')),
               root.front_lang || root.back_lang ? h('span', { title: 'Languages for reading aloud' }, '· 🔊 ', [root.front_lang, root.back_lang].filter(Boolean).map(langName).join(' / ')) : null)),
           actions),
         (d.parent_id ? null : root.description) ? h('p', { style: { margin: 0, whiteSpace: 'pre-wrap' } }, root.description) : null,
@@ -10276,7 +10286,7 @@ async function viewDeck(id, params) {
         isOwner && !B.partial ? h('div', { class: 'fc-maindeckmeter' }, usageMeter(d.parent_id ? 'Cards in the main deck “' + root.title + '”' : 'Cards in this main deck', B.notes.length, MAIN_DECK_MAX,
           fmtN(B.notes.length) + ' of 10,000 cards' + (d.parent_id ? ', counting all its subdecks' : (B.decks.length > 1 ? ', counting its subdecks' : '')),
           'Almost full ♡ A main deck holds up to 10,000 cards, counting its subdecks. Start another main deck for more.')) : null,
-        isOwner && root.visibility === 'private' ? h('div', { class: 'note' }, 'This deck is private, so only you can see it. Change it to public or unlisted in "Edit deck" to share it.') : null,
+        isOwner && !LOCAL && root.visibility === 'private' ? h('div', { class: 'note' }, 'This deck is private, so only you can see it. Change it to public or unlisted in "Edit deck" to share it.') : null,
         isOwner && me.banned ? h('div', { class: 'note' }, 'Your account is banned, so your decks are only visible to you.') : null);
     },
     actions: () => deckActions(S, d, root, isOwner, me)
@@ -10302,14 +10312,14 @@ function deckActions(S, d, root, isOwner, me) {
     h('button', { class: 'btn light sm', type: 'button', onclick: () => { if (area.firstChild && area.dataset.open === 'dl') { fill(area); area.dataset.open = ''; return; } area.dataset.open = 'dl'; downloadPanel(area, S, d.id); } }, icon('dl', 16), 'Download'),
     h('button', { class: 'btn light sm', type: 'button', onclick: () => printDeckDialog(S.bundle, d.id) }, '🖨 Print as flashcards'),   // (desktop)
     !isOwner ? copyDeckButton(root) : null,
-    root.visibility !== 'private' ? h('button', { class: 'btn light sm', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(link); toast('Link copied! ♪'); } catch (e) { toast('Copy this link: ' + link); } } }, icon('copy', 16), 'Copy link') : null,
+    !LOCAL && root.visibility !== 'private' ? h('button', { class: 'btn light sm', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(link); toast('Link copied! ♪'); } catch (e) { toast('Copy this link: ' + link); } } }, icon('copy', 16), 'Copy link') : null,
     !d.parent_id && !S.bundle.partial ? h('button', { class: 'btn light sm', type: 'button', onclick: () => {
       if (!api.me()) { go('/login?next=' + encodeURIComponent('/deck/' + d.id)); return; }
       if (area.firstChild && area.dataset.open === 'col') { fill(area); area.dataset.open = ''; return; }
       area.dataset.open = 'col'; deckCollectionPanel(area, root);
     } }, '☆ Add to collection') : null,
     me && !S.bundle.partial ? keepOfflineButton('deck', root.id, isOwner) : null,   // (update 30)
-    !isOwner && !(me && me.banned) && !d.parent_id ? h('button', { class: 'btn light sm', type: 'button', onclick: () => {
+    !LOCAL && !isOwner && !(me && me.banned) && !d.parent_id ? h('button', { class: 'btn light sm', type: 'button', onclick: () => {
       if (!api.me()) { go('/login?next=' + encodeURIComponent('/deck/' + d.id)); return; }
       if (area.firstChild && area.dataset.open === 'report') { fill(area); area.dataset.open = ''; return; }
       area.dataset.open = 'report'; reportPanel(area, 'deck "' + root.title + '"', (reason, details) => api.reportDeck(root.id, reason, details));
@@ -11731,9 +11741,10 @@ async function viewNewDeck(params) {
   const msg = h('div'), btn = h('button', { class: 'btn accent', type: 'submit' }, parent ? 'Create subdeck' : 'Create deck');
   const form = h('form', { class: 'card stack', style: parent ? { maxWidth: '640px' } : {} },
     h('div', null, h('label', { class: 'f' }, 'Name'), title),
-    parent ? h('p', { class: 'small muted', style: { margin: 0 } }, 'Inside ', h('b', null, deckPath(B, parent.id).map(x => x.title).join(' › ')), '. Subdecks share their main deck\'s settings (who can see it, languages).') : [
+    parent ? h('p', { class: 'small muted', style: { margin: 0 } }, 'Inside ', h('b', null, deckPath(B, parent.id).map(x => x.title).join(' › ')), '. Subdecks share their main deck\'s settings (' + (LOCAL ? 'like the languages' : 'who can see it, languages') + ').') : [
       h('div', null, h('label', { class: 'f' }, 'Description'), desc),
-      h('div', { class: 'nd-pair' }, h('div', null, tlabel('Category', 'deck_category'), cat), h('div', null, tlabel('Who can see it?', 'deck_vis'), vis)),
+      h('div', { class: 'nd-pair' }, h('div', null, tlabel('Category', 'deck_category'), cat), LOCAL ? null : h('div', null, tlabel('Who can see it?', 'deck_vis'), vis)),
+      LOCAL ? localShareNote() : null,
       h('div', { class: 'nd-pair' }, h('div', null, tlabel('Front language (for reading aloud)', 'deck_langs'), fl), h('div', null, h('label', { class: 'f' }, 'Back language'), bl))],
     msg, h('div', { class: 'row' }, btn, h('a', { class: 'btn light', href: parent ? '#/editdeck/' + parent.id : '#/mine' }, 'Cancel')));
   form.addEventListener('submit', async e => {
@@ -11754,16 +11765,18 @@ async function viewNewDeck(params) {
   const upMsg = h('div');
   upIn.addEventListener('change', async () => {
     const f = upIn.files[0]; upIn.value = ''; if (!f) return;
+    if (!(await bigFileOk(f))) return;
+    if (bigNote(f)) fill(upMsg, h('p', { class: 'muted small', role: 'status' }, '⏳ Reading the file…' + bigNote(f)));
     try { const d = JSON.parse(await f.text());
       if (d && d.pinquiz_deck === 1) { const how = await deckFileChoice(d); if (how !== 'new') { fill(upMsg); return; } }   // (update 19) from one of my decks: update it instead?
-      const r = await importDeckFile(d, t => fill(upMsg, h('p', { class: 'muted small' }, t))); toast('Deck uploaded ☆ It\'s private until you share it'); go('/deck/' + r.id); }
+      const r = await importDeckFile(d, t => fill(upMsg, h('p', { class: 'muted small' }, t))); toast(LOCAL ? 'Deck uploaded ☆' : 'Deck uploaded ☆ It\'s private until you share it'); go('/deck/' + r.id); }
     catch (e) { fill(upMsg, e.nameCancel ? null : h('div', { class: 'err' }, /JSON/.test(String(e && e.message)) ? 'That file isn\'t a PinQuiz deck file.' : errText(e))); }
   });
   // (version 26) on a computer: the form on the left; making many cards and uploading a deck file on the right
   const bulkLink = parent ? null : h('a', { class: 'bulk-entry', href: '#/bulk' }, h('span', { class: 'em', 'aria-hidden': 'true' }, '🤖'),
     h('span', null, h('b', null, 'Make many cards at once'), h('span', { class: 'small' }, 'With an AI, a spreadsheet, or a typed list. Pictures and subdecks too.')));
   const fileBox = parent ? null : h('div', { class: 'card stack nd-file' }, h('b', null, tipText('Have a PinQuiz deck file?', 'download')),
-    h('p', { class: 'small muted', style: { margin: 0 } }, 'Upload a deck you downloaded before (from this site or another PinQuiz site). It becomes a new private deck of yours.'),
+    h('p', { class: 'small muted', style: { margin: 0 } }, LOCAL ? 'Upload a deck you downloaded before, from the website, or from PinQuiz Desktop. It becomes a new deck of yours.' : 'Upload a deck you downloaded before (from this site or another PinQuiz site). It becomes a new private deck of yours.'),
     h('div', null, h('button', { class: 'btn light sm', type: 'button', onclick: () => upIn.click() }, icon('up', 15), 'Upload a deck file')), upMsg, upIn);
   app.append(...[parent ? null : makeTypeBar('deck'),
     h('div', { class: 'nd-head' }, pageTitle(parent ? 'New subdeck' : 'Make a flashcard deck', parent ? null : 'Flashcards help you remember things for a long time ♪ Kenji shows each card again just before you\'d forget it~', parent ? null : 'happy'),
@@ -11815,14 +11828,14 @@ async function viewDeckEditor(id) {
     isRoot ? [
       h('div', null, h('label', { class: 'f' }, 'Description'), desc),
       h('div', null, tlabel('Category', 'deck_category'), cat),
-      h('div', null, tlabel('Who can see it?', 'deck_vis'), vis, h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, 'Subdecks always follow this setting.', B.studiers > 1 ? ' If you change it, the players who study this deck (or keep it in a collection) get a message about it.' : ''), permNote),
+      LOCAL ? localShareNote() : h('div', null, tlabel('Who can see it?', 'deck_vis'), vis, h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, 'Subdecks always follow this setting.', B.studiers > 1 ? ' If you change it, the players who study this deck (or keep it in a collection) get a message about it.' : ''), permNote),
       h('div', null, tlabel('Front language (for reading aloud)', 'deck_langs'), fl),
       h('div', null, h('label', { class: 'f' }, 'Back language'), bl),
       h('div', null, tlabel('Suggested due date (optional)', 'deck_due'), h('div', { class: 'row', style: { gap: '8px' } }, dueIn, dueClear),
-        h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, 'Like a test date: players who study this deck get it as their date to learn everything by. Each player can change it or turn it off for themselves.')),
+        h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, LOCAL ? 'Like a test date: your date to learn everything by. When you give someone a copy, you can suggest it to them too.' : 'Like a test date: players who study this deck get it as their date to learn everything by. Each player can change it or turn it off for themselves.')),
       root.credit_locked ? h('div', { class: 'stack' }, tlabel('Credit', 'deck_credit'), creditBox(root), h('p', { class: 'muted small', style: { margin: '6px 0 0' } }, 'This deck was copied, so the original creator\'s credit stays on it.'))
         : h('details', null, h('summary', { style: { cursor: 'pointer', fontWeight: 800 } }, 'Based on someone else\'s work? Add credit'), h('div', { class: 'stack', style: { marginTop: '10px' } }, h('div', { class: 'small' }, tipText('What\'s this for?', 'deck_credit')), creditName, creditUrl))]
-      : h('p', { class: 'small muted', style: { margin: 0 } }, 'Part of ', h('a', { href: '#/editdeck/' + root.id }, root.title), '. Who can see it and the languages come from the main deck.'),
+      : h('p', { class: 'small muted', style: { margin: 0 } }, 'Part of ', h('a', { href: '#/editdeck/' + root.id }, root.title), LOCAL ? '. The languages come from the main deck.' : '. Who can see it and the languages come from the main deck.'),
     setMsg, h('div', { class: 'row' }, setBtn, h('a', { class: 'btn light sm', href: '#/deck/' + d.id }, 'See the deck page')));
   setForm.addEventListener('submit', async e => {
     e.preventDefault();
@@ -12006,7 +12019,7 @@ async function viewDeckEditor(id) {
       h('div', { class: 'row' }, tutorialButton('create'), h('a', { class: 'btn light', href: '#/deck/' + d.id }, '← Deck page'), h('a', { class: 'btn ghost', href: '#/deck/' + d.id + '/study' }, 'Study it'))),
     tutorialOffer('create'),
     h('div', { class: 'fc-edgrid' },
-      h('div', { class: 'stack' }, setForm, subCard, h('div', { class: 'card stack u5' }, h('h2', { style: { margin: 0 } }, 'Delete'), h('p', { class: 'small muted', style: { margin: 0 } }, 'Moves it, with its subdecks and cards, to your recycle bin. You can restore it (and everyone\'s progress) for 30 days.'), h('div', null, delBtn))),
+      h('div', { class: 'stack' }, setForm, subCard, h('div', { class: 'card stack u5' }, h('h2', { style: { margin: 0 } }, 'Delete'), h('p', { class: 'small muted', style: { margin: 0 } }, 'Moves it, with its subdecks and cards, to your recycle bin. You can restore it (and ' + (LOCAL ? 'your study progress' : 'everyone\'s progress') + ') for 30 days.'), h('div', null, delBtn))),
       h('div', { class: 'stack' },
         h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: 0 } }, 'Cards'), h('span', { class: 'row', style: { gap: '8px' } }, h('a', { class: 'btn light', href: '#/bulk/' + d.id }, '🤖 Add many cards at once'))),
         formArea,
@@ -12205,9 +12218,10 @@ function tryOcclusion() {
 }
 function tutSection(id, title, ...kids) { return h('section', { class: 'card stack fc-tutsec', id: 'tut-' + id }, h('h2', { style: { margin: 0 } }, title), ...kids.flat(Infinity).filter(Boolean)); }
 const P = (...k) => h('p', { style: { margin: 0 } }, ...k);
-const UL = (...items) => h('ul', { class: 'fc-tutlist' }, items.map(x => h('li', null, x)));
+const UL = (...items) => h('ul', { class: 'fc-tutlist' }, items.filter(x => x != null).map(x => h('li', null, x)));
 // (version 26) every limit a player has, in one table
 function tutLimits() {
+  if (LOCAL) return tutLimitsLocal();
   const space = h('span', null, 'set by the moderators (usually 50 MB). Yours is on your ', h('a', { href: '#/account' }, 'account page'), '.');
   const cardsLim = h('span', null, 'usually 20,000 (the moderators can change it)'), decksLim = h('span', null, 'usually 300, subdecks count too (the moderators can change it)');
   const collsLim = h('span', null, 'usually 100 (the moderators can change it)');
@@ -12242,6 +12256,32 @@ function tutLimits() {
         row('A zip file you upload (cards with pictures)', '200 MB'),
         row('Make many cards at once, for every upload or paste', '500 cards and 500 pictures')))),
     P('Your own numbers, with bars, are on your ', h('a', { href: '#/account' }, 'account page'), '. Every picture is shrunk to about 100–300 KB before it\'s saved, and copies of games and decks share the original\'s pictures, so they use none of your space. A card that makes more than one question (like a reversed card) still counts as one card.')];
+}
+// (desktop 1.0.1) PinQuiz Desktop has no space limits: only the size rules that keep decks and quizzes working well
+function tutLimitsLocal() {
+  const row = (what, lim) => h('tr', null, h('th', { scope: 'row' }, what), h('td', null, lim));
+  const counts = { cards: h('span', null, 'No limit'), decks: h('span', null, 'No limit'), colls: h('span', null, 'No limit') };
+  if (api.me() && api.myLimits) api.myLimits().then(li => {
+    if (!li) return;
+    fill(counts.cards, 'No limit (you have ', fmtN(li.cards.used), ')');
+    fill(counts.decks, 'No limit (you have ', fmtN(li.decks.used), '; subdecks count too)');
+    fill(counts.colls, 'No limit (you have ', fmtN(li.collections.used), ')');
+  }).catch(() => {});
+  return [
+    say('happy', 58, 'Everything is saved on your computer, so there\'s no space limit here. Only your computer\'s own space ♡', { name: false }),
+    h('div', { class: 'fc-limitwrap' }, h('table', { class: 'fc-limits' },
+      h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'What'), h('th', { scope: 'col' }, 'Size'))),
+      h('tbody', null,
+        row('Decks you can have', counts.decks),
+        row('Cards in one deck', '2,000 (make a subdeck for more)'),
+        row('Cards in one main deck, counting its subdecks', '10,000'),
+        row('Cards in all your decks together', counts.cards),
+        row('Levels of subdecks', '5 (a main deck and 4 levels inside it)'),
+        row('Dots in one image quiz', String(MAX_PINS)),
+        row('Collections you can have', counts.colls),
+        row('In one collection', '500 games and 500 decks'),
+        row('Make many cards at once, for every upload or paste', '500 cards and 500 pictures')))),
+    P('Every picture is shrunk to about 100–300 KB before it\'s saved, so your computer\'s space goes a long way. A card that makes more than one question (like a reversed card) still counts as one card.')];
 }
 async function viewTutorial(which, params) {
   which = which === 'create' ? 'create' : 'study';
@@ -12287,7 +12327,7 @@ async function viewTutorial(which, params) {
       ['zoom', 'Zoom and fullscreen for pictures', [
         P('Cards with a picture (and image quizzes) can zoom in, which helps with small labels on maps and diagrams.'),
         UL([h('b', null, '+ and −'), ' under the picture zoom in and out. The ', h('b', null, '%'), ' button goes back to normal size.'],
-          [h('b', null, 'Phones and tablets'), ': pinch with two fingers to zoom, and drag with one finger to look around.'],
+          [h('b', null, LOCAL ? 'On a touch screen' : 'Phones and tablets'), ': pinch with two fingers to zoom, and drag with one finger to look around.'],
           [h('b', null, 'Computers'), ': hold Ctrl and use the scroll wheel (or pinch on a trackpad), and drag with the mouse to look around.'],
           [h('b', null, '⛶ Fullscreen'), ': the question and its buttons fill the screen, so the picture can be as big as possible. Press Esc or "Exit fullscreen" to leave.'],
           ['Dragging never counts as a tap, so looking around can\'t answer a card or click a dot by mistake. Each new question starts at normal size, but the question and its answer keep the same zoom.'])]],
@@ -12311,8 +12351,8 @@ async function viewTutorial(which, params) {
           ['No review is put off past the day you need to be ready. On that day, every question comes back once, so it\'s all fresh.'],
           ['The deck page shows the days left, how many questions you\'ve learned, and today\'s pace. If you skip days and fall behind, it says so and shows the new pace.'],
           [h('b', null, '🔥 Study harder'), ': extra practice with the questions you\'re least likely to remember on the date first. It doesn\'t change your schedule.'],
-          ['A deck\'s owner can suggest a date for everyone who studies the deck: tick ', h('b', null, 'Also suggest this date to everyone'), ' in the due date pop-up, or use the deck\'s settings. Players get a message, and it\'s used for them unless they pick their own date or turn it off.'],
-          ['After the date, studying goes back to normal. Due dates are just for you, and only for players with an account.'])]],
+          LOCAL ? ['Giving someone a copy? ', h('b', null, '🎁 Give a copy'), ' (in Settings) asks whether to suggest your due date to them. They choose whether to use it.'] : ['A deck\'s owner can suggest a date for everyone who studies the deck: tick ', h('b', null, 'Also suggest this date to everyone'), ' in the due date pop-up, or use the deck\'s settings. Players get a message, and it\'s used for them unless they pick their own date or turn it off.'],
+          [LOCAL ? 'After the date, studying goes back to normal. Due dates are just for you.' : 'After the date, studying goes back to normal. Due dates are just for you, and only for players with an account.'])]],
       ['settings', 'My study settings', [
         P('Open a deck and find "My study settings". They\'re just for you, for that deck and its subdecks.'),
         UL([h('b', null, 'New questions per day'), ' (usually 20): how many brand-new questions you start each day. Each new question means a few reviews later, so start small.'],
@@ -12328,14 +12368,14 @@ async function viewTutorial(which, params) {
           [kbdOf('study', 'bury'), ' skip until tomorrow · ', kbdOf('study', 'suspend'), ' suspend · ', kbdOf('study', 'flag1'), ' ', kbdOf('study', 'flag2'), ' ', kbdOf('study', 'flag3'), ' ', kbdOf('study', 'flag4'), ' flags'],
           [kbdOf('study', 'fs'), ' fullscreen · ', kbdOf('zoom', 'in'), ' ', kbdOf('zoom', 'out'), ' zoom · ', kbdOf('zoom', 'reset'), ' normal size · ', h('kbd', null, 'Esc'), ' leave fullscreen'],
           ['You can change these keys on the ', h('a', { href: '#/keys' }, '⌨ Keyboard shortcuts'), ' page.'])]],
-      ['limits', 'Limits: how much room you have', tutLimits()]
+      ['limits', LOCAL ? 'How big things can be' : 'Limits: how much room you have', tutLimits()]
     ];
   } else {
     sections = [
       ['deck', 'Making a deck', [
         say('happy', 58, 'A deck is a box of flashcards about one topic. Press "+ Make a deck" (on Browse, My games or Create → Flashcard deck) and fill in a few things~', { name: false }),
         UL([h('b', null, 'Name'), ' and ', h('b', null, 'Description'), ': what the deck is about.'], [h('b', null, 'Category'), ': helps people find it in Browse.'],
-          [h('b', null, 'Who can see it'), ': ', h('b', null, 'Public'), ' (listed in Browse), ', h('b', null, 'Unlisted'), ' (only people you send the link to) or ', h('b', null, 'Private'), ' (only you). You can change it any time.'],
+          LOCAL ? ['Everything you make here is only for you. To share a deck, use ', h('b', null, '🎁 Give a copy'), ' in Settings, or download it as a file.'] : [h('b', null, 'Who can see it'), ': ', h('b', null, 'Public'), ' (listed in Browse), ', h('b', null, 'Unlisted'), ' (only people you send the link to) or ', h('b', null, 'Private'), ' (only you). You can change it any time.'],
           [h('b', null, 'Front and back language'), ': which voice reads the cards aloud. For a Japanese → English deck, pick Japanese for the front and English for the back.'],
           [h('b', null, 'Credit'), ': if the cards come from someone else\'s work, name them. Copied decks keep their creator\'s credit automatically.'])]],
       ['subdecks', 'Subdecks', [
@@ -12348,10 +12388,10 @@ async function viewTutorial(which, params) {
           ['Untick it to ', h('b', null, 'move'), ' your own decks instead: they become subdecks of the new main deck. Other people\'s decks are always copied, never moved.'],
           [h('b', null, 'Too many cards?'), ' A main deck holds up to 10,000 cards. If your decks have more, Combine can put the ones that don\'t fit into "part 2".'],
           [h('b', null, '⇲ Move into another deck…'), ' (on your deck\'s page): put one deck inside another of your decks.'],
-          [h('b', null, '⇱ Make it its own deck again'), ' (on a subdeck\'s page): take it back out. You choose who can see it; what it was before it was moved is picked for you.'],
+          [h('b', null, '⇱ Make it its own deck again'), ' (on a subdeck\'s page): take it back out.' + (LOCAL ? '' : ' You choose who can see it; what it was before it was moved is picked for you.')],
           [h('b', null, '↑ ↓'), ' next to subdecks on a deck\'s page change their order. A new main deck starts in A to Z order.'],
-          ['If other players study a deck you move, or keep it in a collection, they get a message on their Messages page and keep their progress. Inside a public main deck, the message links to it. Inside an unlisted one, they keep just their deck and don\'t see the rest unless someone sends them the main deck\'s link. Inside a private one, they can\'t study it until it\'s shared again.'],
-          ['They also get a message when you change who can see a main deck they use: to unlisted, to private, or back to public.'])]],
+          LOCAL ? null : ['If other players study a deck you move, or keep it in a collection, they get a message on their Messages page and keep their progress. Inside a public main deck, the message links to it. Inside an unlisted one, they keep just their deck and don\'t see the rest unless someone sends them the main deck\'s link. Inside a private one, they can\'t study it until it\'s shared again.'],
+          LOCAL ? null : ['They also get a message when you change who can see a main deck they use: to unlisted, to private, or back to public.'])]],
       ['form', 'Adding cards', [
         P('Open your deck\'s editor ("Edit deck & cards"): the ', h('b', null, 'New card'), ' form is ready at the top of the cards. Choose the kind of card at the top, fill it in, and watch the ', h('b', null, 'preview'), ' (tap "Show the back" to see the answer side).'),
         P('After "Save card", the form is ready for the next one, with the same kind and tags. To change a card, tap it in the list: the form shows it, with "Save changes" and "Cancel". If your deck has subdecks, ', h('b', null, 'In deck'), ' chooses where the card goes; you can move it later from the card list.')]],
@@ -12386,7 +12426,7 @@ async function viewTutorial(which, params) {
         UL([h('b', null, 'Hint'), ': a little clue players can tap before showing the answer.'],
           [h('b', null, 'Tags'), ': short labels separated by commas, like "chapter1, verbs". Players can study only the cards with certain tags.'],
           [h('b', null, 'Pictures'), ': Basic cards can have a picture with the question and/or one with the answer; fill-in-the-blank cards can have one too. Every picture is shrunk automatically (a 5 MB photo usually becomes 150–300 KB; maps and diagrams stay extra sharp for zooming).'],
-          [h('b', null, 'Picture space'), ': each player has a limit (shown on your Account page). Deleting cards frees their pictures, unless a copy someone made still uses them.'])]],
+          LOCAL ? null : [h('b', null, 'Picture space'), ': each player has a limit (shown on your Account page). Deleting cards frees their pictures, unless a copy someone made still uses them.'])]],
       ['bulk', 'Making many cards at once (AI, spreadsheet or list)', [
         P('In Create → Flashcard deck, press ', h('b', null, '🤖 Make many cards at once'), ' (or ', h('b', null, '🤖 Add many cards at once'), ' in a deck\'s editor). It has two steps:'),
         UL([h('b', null, '① Get your cards'), ': ', h('b', null, 'With an AI'), ': fill in the topic, how many cards (or tick "As many as needed"), who they\'re for and where pictures come from, then press "Copy the AI instructions" and paste them into ChatGPT, Claude, Gemini or any AI. The instructions teach it every kind of card and when to use each, and to sort the cards into subdecks of at most 100.'],
@@ -12398,8 +12438,9 @@ async function viewTutorial(which, params) {
       ['later', 'Changing things later', [
         UL(['In the deck editor: ', h('b', null, 'Edit'), ' a card, ', h('b', null, 'move'), ' it to another subdeck, or ', h('b', null, 'delete'), ' it (press the bin twice).'],
           ['While studying your own deck, press ', h('b', null, '✎ Edit'), ' (or E) to fix a typo.'],
-          ['Changing a card keeps everyone\'s progress on it. Changing its kind, or removing a blank or box, removes progress for the cards that disappear.'],
-          ['Like someone\'s deck? Press ', h('b', null, 'Copy to my decks'), '. Your copy starts private, credits the creator, and shares their pictures (so it uses none of your space).'],
+          [(LOCAL ? 'Changing a card keeps your progress on it.' : 'Changing a card keeps everyone\'s progress on it.') + ' Changing its kind, or removing a blank or box, removes progress for the cards that disappear.'],
+          LOCAL ? ['Want someone else on this computer to have your deck? Use ', h('b', null, '🎁 Give a copy'), ' in Settings: they get their own copy, with its pictures, the next time they open their name.']
+            : ['Like someone\'s deck? Press ', h('b', null, 'Copy to my decks'), '. Your copy starts private, credits the creator, and shares their pictures (so it uses none of your space).'],
           ['Like an image quiz? Press ', h('b', null, 'Make my own copy'), ', then ', h('b', null, 'A flashcard deck'), '. Every dot becomes a picture card you can study and change, and dots with the same name become one card. ',
             'On your own image quiz, press ', h('b', null, 'Make a flashcard deck from it'), ' instead.'])]],
       ['files', 'Downloading and uploading decks', [
@@ -12407,8 +12448,8 @@ async function viewTutorial(which, params) {
         UL([h('b', null, 'PinQuiz deck file'), ': everything (subdecks, every kind of card, boxes and pictures). Upload it again on the ', h('a', { href: '#/import' }, 'Import page'), ' to make a new copy, on this site or another PinQuiz site.'],
           [h('b', null, 'Spreadsheet (CSV)'), ': opens in Excel or Google Sheets, for printing or moving to Quizlet. Text only: pictures and boxes can\'t go in a spreadsheet.'],
           [h('b', null, 'Include my progress'), ': adds your own study progress, so it comes back when you upload the file.']),
-        P('Anyone who can open a deck can download it. Private decks can only be downloaded by their owner. A downloaded copy of someone else\'s deck keeps their name as credit.')]],
-      ['limits', 'Limits: how much room you have', tutLimits()]
+        P(LOCAL ? '' : 'Anyone who can open a deck can download it. Private decks can only be downloaded by their owner. ', 'A downloaded copy of someone else\'s deck keeps their name as credit.')]],
+      ['limits', LOCAL ? 'How big things can be' : 'Limits: how much room you have', tutLimits()]
     ];
   }
   const jump = h('div', { class: 'fc-tagpick', style: { marginBottom: '16px' } }, h('span', { class: 'small muted', style: { alignSelf: 'center' } }, 'Jump to:'),
@@ -12671,6 +12712,29 @@ async function importDeckFile(d, onStep, auto) {
    PinQuiz works out the format by itself. Nothing is saved until "Make my deck".
    ===================================================================== */
 const BULK_MAX_CARDS = 500, BULK_MAX_ZIP = 200 * 1024 * 1024, BULK_MAX_PICS = 500;
+// (desktop 1.0.1) PinQuiz Desktop takes files up to 1 GB. A bigger one asks first, once for each file: it could make the app stop responding
+const LOCAL_BIG = 1024 * 1024 * 1024;
+const bigOkFiles = new WeakSet();
+async function bigFileOk(files) {
+  if (!LOCAL) return true;
+  const big = [].concat(files).filter(f => f && f.size > LOCAL_BIG && !bigOkFiles.has(f));
+  if (!big.length) return true;
+  const size = (big.reduce((a, f) => a + f.size, 0) / LOCAL_BIG).toFixed(1).replace(/\.0$/, '') + ' GB';
+  return await new Promise(res => {
+    const D = pqDialog(big.length > 1 ? 'These files are very big' : 'This file is very big');
+    let ans = false;
+    const cancel = h('button', { class: 'btn accent', type: 'button', onclick: () => D.close() }, 'Cancel (Recommended)');
+    const go = h('button', { class: 'btn ghost', type: 'button', onclick: () => { ans = true; big.forEach(f => bigOkFiles.add(f)); D.close(); } }, 'Bring it in anyway');
+    D.body.append(
+      say('think', 56, [h('b', null, (big.length > 1 ? 'These files are very big (' : 'This file is very big (') + size + ').'),
+        h('div', null, 'Bringing it in could make PinQuiz Desktop stop responding for a while, or even close. Things you\'ve already saved are safe, but this import could be lost.')], { name: false }),
+      h('p', { class: 'small muted', style: { margin: 0 } }, '💡 Tip: split a big zip into smaller ones (under 1 GB each) and bring them in one at a time.'),
+      h('div', { class: 'row' }, cancel, go));
+    D.onClose(() => res(ans));
+    cancel.focus();
+  });
+}
+const bigNote = f => LOCAL && f && f.size > 200 * 1024 * 1024 ? ' This is a big file (' + fmtBytes(f.size) + '), so it can take a few minutes. Please keep PinQuiz Desktop open ♡' : '';
 // the pictures a card needs (only ones that were found); the same picture used twice counts once
 const bulkPicKeys = c => [!c.missingFront && c.frontPic, !c.missingBack && c.backPic].filter(Boolean).map(picKeyOf);
 // keeps cards in order while their pictures fit in the 500 a time; returns the ones that don't
@@ -12688,7 +12752,7 @@ const SHEET_COLUMNS = ['Subdeck', 'Type', 'Front', 'Back', 'Hint', 'Tags', 'Fron
 
 // ---------- reading zip files (no extra library: the browser unpacks them) ----------
 async function readZip(file) {
-  if (file.size > BULK_MAX_ZIP) throw new Error('That zip file is ' + fmtBytes(file.size) + '. The most is ' + fmtBytes(BULK_MAX_ZIP) + ': try splitting it in two.');
+  if (!LOCAL && file.size > BULK_MAX_ZIP) throw new Error('That zip file is ' + fmtBytes(file.size) + '. The most is ' + fmtBytes(BULK_MAX_ZIP) + ': try splitting it in two.');
   const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer);
   let eocd = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65600); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
@@ -12714,7 +12778,7 @@ async function readZip(file) {
 // ---------- reading Excel files (.xlsx): they're zip files of XML, so the zip reader above opens them ----------
 // The first sheet with anything in it becomes tab-separated text, read like rows copied from a spreadsheet.
 async function xlsxText(file) {
-  if (file.size > 5 * 1024 * 1024) throw new Error('That spreadsheet is ' + fmtBytes(file.size) + '. The most is 5 MB: try splitting it in two.');
+  if (!LOCAL && file.size > 5 * 1024 * 1024) throw new Error('That spreadsheet is ' + fmtBytes(file.size) + '. The most is 5 MB: try splitting it in two.');
   let entries;
   try { entries = await readZip(file); } catch (e) { throw new Error('That Excel file couldn\'t be opened (it may be damaged). Try saving it again, or save it as CSV.'); }
   const get = async n => { const e = entries.find(x => x.name.toLowerCase() === n.toLowerCase()); return e ? await (await e.blob()).text() : null; };
@@ -12816,7 +12880,8 @@ function cardsFromJson(o) {
   const planned = o && !Array.isArray(o) ? +(o.planned_cards || o.total_planned || o.planned || 0) || null : null;
   const part = o && !Array.isArray(o) && o.part ? String(o.part).slice(0, 20) : null;   // "2 of 5" when the AI sends it in parts
   const update_of = o && !Array.isArray(o) && isCardId(String(o.update_of || '')) ? String(o.update_of).toLowerCase() : null;
-  return { from: 'ai', part, update_of, deck: { title: String(deck.title || deck.name || '').slice(0, 120), description: String(deck.description || '').slice(0, 1000), category: CATEGORIES.includes(deck.category) ? deck.category : '',
+  const left_out = o && !Array.isArray(o) && o.left_out && typeof o.left_out === 'object' && +o.left_out.picture_labels > 0 ? { picture_labels: Math.round(+o.left_out.picture_labels) } : null;   // (1.0.1)
+  return { from: 'ai', part, update_of, left_out, deck: { title: String(deck.title || deck.name || '').slice(0, 120), description: String(deck.description || '').slice(0, 1000), category: CATEGORIES.includes(deck.category) ? deck.category : '',
     front_lang: LANGS.some(l => l[0] === deck.front_language) ? deck.front_language : '', back_lang: LANGS.some(l => l[0] === deck.back_language) ? deck.back_language : '' }, planned, cards };
 }
 // a spreadsheet: a heading row (Subdeck, Type, Front, Back, Hint, Tags, Front picture, Back picture, Boxes, Notes)
@@ -13060,7 +13125,7 @@ function aiInstructions(o) {
     picText,
     '',
     '=== HOW BIG EACH FILE CAN BE (PinQuiz\'s upload limit) ===',
-    '- One upload holds at most ' + BULK_MAX_CARDS + ' cards and at most ' + BULK_MAX_PICS + ' different pictures. A zip file must be under 200 MB, and a cards.json under 5 MB.',
+    '- One upload holds at most ' + BULK_MAX_CARDS + ' cards and at most ' + BULK_MAX_PICS + ' different pictures. ' + (LOCAL ? 'A zip file or cards.json must be under 1 GB.' : 'A zip file must be under 200 MB, and a cards.json under 5 MB.'),
     '- If the deck needs more than that, split it into several files: part 1, part 2 and so on. Each part stays within ' + BULK_MAX_CARDS + ' cards AND ' + BULK_MAX_PICS + ' pictures.',
     '- Every part is complete on its own: its own cards.json with the SAME "deck" title and the same subdeck names, "part": "1 of 3" (and so on), and, in a zip, every picture its cards use (put a picture in each part that needs it).',
     '- Decide how many parts there will be BEFORE you write part 1, so every part says the right "1 of 3", "2 of 3"… and "planned_cards" is the total for the whole deck in every part.',
@@ -13312,20 +13377,49 @@ function updQA(n, ord) {
 const canonJson = v => Array.isArray(v) ? '[' + v.map(canonJson).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => v[k] !== undefined && v[k] !== '').sort().map(k => JSON.stringify(k) + ':' + canonJson(v[k])).join(',') + '}' : typeof v === 'number' ? String(Math.round(v * 1e4) / 1e4) : JSON.stringify(v == null ? null : v);
 const sameJson = (a, b) => canonJson(a || {}) === canonJson(b || {});
 const picRefKey = p => !p ? '' : p.url || ('file:' + (p.name || (p.file && p.file.name) || '?'));
+// (desktop 1.0.1) a picture in the desktop app is named after what's in it (pqpic://p/<name>/<24 letters>.png), so a file's
+// picture (from the website, with a different link) is the same picture when its bytes give the same 24 letters
+const pqpicStem = u => /^pqpic:\/\//.test(u || '') ? String(u).split('/').pop().split('.')[0] : '';
+const picSameAs = (ref, url) => !!ref && !!url && (ref.url === url || (!!ref.hash && pqpicStem(url) === ref.hash));
+const picMatchKey = url => pqpicStem(url) ? 'h:' + pqpicStem(url) : (url || '');
+const refMatchKey = ref => ref && ref.hash ? 'h:' + ref.hash : picRefKey(ref);
+// the 24 letters for each picture a file brings (only in the desktop app, where they're the pictures' names)
+async function hashPicRefs(cards) {
+  if (!LOCAL || !crypto.subtle) return;
+  const refs = [...new Set(cards.flatMap(c => [c.fp, c.bp]).filter(p => p && !p.hash && (p.data || p.file || p.entry || /^data:/.test(p.url || ''))))];
+  for (const p of refs) {
+    try {
+      const blob = p.data || /^data:/.test(p.url || '') ? await dataUrlToBlob(p.data || p.url) : p.file || await p.entry.blob();
+      if (!blob || blob.size > 30 * 1024 * 1024) continue;
+      const d = new Uint8Array(await crypto.subtle.digest('SHA-1', await blob.arrayBuffer()));
+      p.hash = [...d].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+    } catch (e) { /* (then it's matched by its link, as before) */ }
+  }
+}
+const occlLabelKey = shapes => (shapes || []).map(x => updNorm(x.label || '')).sort().join('¦');
 const notePathTitles = (B, deckId) => deckPath(B, deckId).slice(1).map(d => d.title.trim().toLowerCase());
 // cards: the file's cards (as the Import page reads them). Returns what would change.
-function deckUpdatePlan(B, cards, baseId) {
+function deckUpdatePlan(B, cards, baseId, o) {
+  o = o || {};
   const notes = B.notes.slice(), byId = new Map(notes.map(n => [n.id, n])), taken = new Set();
   const pairs = [], adds = [];
   const baseDepth = baseId && baseId !== B.root.id ? deckPath(B, baseId).length - 1 : 0;
   const keyOf = (kind, front, pic) => kind + '|' + updNorm(front) + '|' + (pic || '');
-  const loose = new Map();
-  notes.forEach(n => { const k = keyOf(n.kind, n.front, n.kind === 'occlusion' ? n.image_url : ''); if (!loose.has(k)) loose.set(k, []); loose.get(k).push(n); });
+  const loose = new Map(), byLabels = new Map();
+  const put = (m, k, n) => { if (!m.has(k)) m.set(k, []); m.get(k).push(n); };
+  notes.forEach(n => {
+    put(loose, keyOf(n.kind, n.front, n.kind === 'occlusion' ? picMatchKey(n.image_url) : ''), n);
+    if (n.kind === 'occlusion') put(byLabels, updNorm(n.front) + '|' + occlLabelKey(occlShapes(n)), n);   // (desktop 1.0.1) the same boxes, by their labels
+  });
   const lonely = [];
   cards.forEach(c => {
     let n = c.id && byId.get(c.id);
     if (n && taken.has(n.id)) n = null;
-    if (!n) { const l = (loose.get(keyOf(c.type, c.front, c.type === 'occlusion' ? picRefKey(c.fp) : '')) || []).find(x => !taken.has(x.id)); n = l || null; }
+    if (!n) { const l = (loose.get(keyOf(c.type, c.front, c.type === 'occlusion' ? refMatchKey(c.fp) : '')) || []).find(x => !taken.has(x.id)); n = l || null; }
+    if (!n && c.type === 'occlusion') {
+      const lk = occlLabelKey(shapesFromBoxes(c));
+      if (lk) n = (byLabels.get(updNorm(c.front) + '|' + lk) || []).find(x => !taken.has(x.id)) || null;
+    }
     if (n) { taken.add(n.id); pairs.push({ n, c }); } else lonely.push(c);
   });
   if (lonely.length * notes.length <= 400000) {   // nearly the same question (a typo), same kind of card
@@ -13333,7 +13427,10 @@ function deckUpdatePlan(B, cards, baseId) {
     const digits = t => String(t || '').replace(/\D/g, '');
     lonely.forEach(c => { const n = updNorm(c.front).length >= 10 && notes.find(x => !taken.has(x.id) && x.kind === c.type && x.front && digits(x.front) === digits(c.front) && typoSame(x.front, c.front)); if (n) { taken.add(n.id); pairs.push({ n, c }); } else adds.push(c); });
   } else adds.push(...lonely);
-  const missing = notes.filter(n => !taken.has(n.id));
+  let missing = notes.filter(n => !taken.has(n.id));
+  // (desktop 1.0.1) picture-label cards that weren't sent to the AI: kept as they are, and not listed as "not in the file"
+  const keptOut = o.leftOutOccl ? missing.filter(n => n.kind === 'occlusion') : [];
+  if (keptOut.length) missing = missing.filter(n => n.kind !== 'occlusion');
   let unchanged = 0, gone = 0;
   pairs.forEach(P => {
     const { n, c } = P;
@@ -13341,8 +13438,8 @@ function deckUpdatePlan(B, cards, baseId) {
     const want = (c.subdeck || []).map(x => String(x).trim().toLowerCase()), have = notePathTitles(B, n.deck_id);
     P.path = want.join('>') === have.slice(have.length - want.length).join('>') && (want.length || have.length === baseDepth) ? null : (c.subdeck || []);
     const next = { kind: c.type, front: c.front || '', back: c.back || '', hint: c.hint || '', tags: [...new Set((c.tags || []).map(t => String(t).toLowerCase()))],
-      image_url: c.fp ? (c.fp.url === n.image_url ? n.image_url : picRefKey(c.fp)) : null,
-      back_image_url: c.bp ? (c.bp.url === n.back_image_url ? n.back_image_url : picRefKey(c.bp)) : null, occl: {} };
+      image_url: c.fp ? (picSameAs(c.fp, n.image_url) ? n.image_url : picRefKey(c.fp)) : null,
+      back_image_url: c.bp ? (picSameAs(c.bp, n.back_image_url) ? n.back_image_url : picRefKey(c.bp)) : null, occl: {} };
     if (c.type === 'occlusion') next.occl = { mode: c.mode || (n.occl && n.occl.mode) || 'hide_all', shapes: matchShapes(occlShapes(n), shapesFromBoxes(c)) };
     P.next = next;
     P.newPic = !!(c.fp && next.image_url !== n.image_url); P.newBackPic = !!(c.bp && next.back_image_url !== n.back_image_url);
@@ -13371,7 +13468,7 @@ function deckUpdatePlan(B, cards, baseId) {
     gone += P.gone.length;
     if (!P.changed) unchanged++;
   });
-  return { pairs, adds, missing, unchanged, gone };
+  return { pairs, adds, missing, unchanged, gone, keptOut };
 }
 const updLabel = (note, ord) => { try { return qLabel({ kind: note.kind, note, ord }); } catch (e) { return note.front || 'Card'; } };
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
@@ -13420,6 +13517,7 @@ function deckUpdateDialog(B, plan, o) {
   const adds = plan.adds.map(c => ({ c, add: true }));
   const missing = plan.missing.map(n => ({ n, remove: false }));
   const changedNotes = plan.pairs.filter(x => x.changed).length;
+  const keptOut = (plan.keptOut || []).length;
   const body = h('div', { class: 'stack' });
   const rowsOf = (list, on) => h('ul', { class: 'upd-list' }, list.slice(0, 400).map(x => {
     const cb = h('input', { type: 'checkbox', checked: x.fresh ? true : null, 'aria-label': 'Start fresh: ' + cut(updLabel(x.Pr.next, x.cd.ord), 80) });
@@ -13512,7 +13610,7 @@ function deckUpdateDialog(B, plan, o) {
     fill(P.body, h('div', { class: 'stack' },
       h('div', { class: 'note' }, h('b', null, '☆ "' + B.root.title + '" is updated. '), [plural(r.changed, 'card') + ' changed', plural(r.added, 'card') + ' added', r.removed ? plural(r.removed, 'card') + ' removed' : '', r.reset ? plural(r.reset, 'card') + ' started fresh' : ''].filter(Boolean).join(' · ') + '.',
         r.noPic ? h('div', { class: 'small' }, '⚠ ' + plural(r.noPic, 'picture') + ' couldn\'t be fetched, so those cards kept their old picture or weren\'t added.') : null),
-      h('p', { class: 'small muted', style: { margin: 0 } }, 'Changed your mind? You can undo this update for 7 days (from the deck\'s page too), as long as it\'s the latest one.'),
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'Changed your mind? You can undo this update for 7 days (from the deck\'s page too), as long as it\'s the latest one.' + (LOCAL ? ' A safety backup from just before is in the Backups folder too.' : '')),
       h('div', { class: 'row' }, h('a', { class: 'btn accent', href: '#/deck/' + B.root.id, onclick: () => P.close() }, 'Go to the deck'), undoB)));
     toast('Deck updated ☆', false, { undo: async () => { try { await api.deckUpdateUndo(r.id); toast('The update was undone ☆'); if (o.onDone) o.onDone(null); } catch (e) { toast(errText(e), true); } } });
     if (o.onDone) o.onDone(r);
@@ -13531,6 +13629,9 @@ function deckUpdateDialog(B, plan, o) {
       h('details', null, h('summary', { class: 'small', style: { cursor: 'pointer' } }, 'Show which ' + (newCards === 1 ? 'one' : 'ones')),
         h('ul', { class: 'upd-list upd-newlist' }, groups.new.slice(0, 400).map(updNewInRow)))) : null,
     plan.gone ? h('p', { class: 'small muted', style: { margin: 0 } }, plural(plan.gone, 'question') + ' (a blank or a box) are gone from changed cards. Their progress is kept in case you undo.') : null,
+    keptOut ? h('div', { class: 'note small' }, '🖼 ' + (keptOut === 1 ? '1 picture-label card wasn\'t' : keptOut + ' picture-label cards weren\'t') + ' sent to the AI, so ' + (keptOut === 1 ? 'it stays' : 'they stay') + ' exactly as ' + (keptOut === 1 ? 'it is.' : 'they are.')) : null,
+    o.fromAi && !o.part && missing.length ? warnBox(h('b', null, 'The AI\'s file left out ' + plural(missing.length, 'card') + ' that ' + (missing.length === 1 ? 'is' : 'are') + ' in your deck. '),
+      'AIs often skip cards, mostly in long decks, so this usually doesn\'t mean they should be deleted. They\'re kept as they are, unless you pick some to remove under "Not in the file" below.') : null,
     o.part && missing.length ? h('div', { class: 'note small' }, '🧩 This file is part ' + o.part + '. Cards in the other parts show as "not in the file": they\'re kept, so just bring in the next part afterwards.') : null,
     addBox, missBox, foot);
   drawMissing(); drawFoot();
@@ -13540,6 +13641,7 @@ function deckUpdateDialog(B, plan, o) {
 // uploads new pictures, makes new subdecks, then updates the deck in one go
 async function applyDeckUpdate(B, plan, pick, step, baseId) {
   const root = B.root;
+  if (LOCAL && window.pqDesktop.safetyBackup) { step && step('Saving a safety backup first…'); try { await window.pqDesktop.safetyBackup('before updating ' + root.title); } catch (e) {} }   // (1.0.1)
   const upload = bulkUploader(step), deckFor = subdeckMaker(B, baseId || root.id, step);
   let noPic = 0;
   const pic = async (ref, keep) => { if (!ref) return null; const r = await upload(ref); if (!r || r.failed) { noPic++; return keep || false; } return r; };
@@ -13586,7 +13688,8 @@ function bulkUploader(step) {
     try {
       let blob, small = p.ready || null;
       if (!small) {
-        if (p.url) { const res = await fetch(p.url, { mode: 'cors', referrerPolicy: 'no-referrer' }); if (!res.ok) throw new Error('fetch'); blob = await res.blob(); }
+        if (p.data) blob = await dataUrlToBlob(p.data);   // (desktop 1.0.1) the picture is inside the file: no need to fetch it
+        else if (p.url) { const res = await fetch(p.url, { mode: 'cors', referrerPolicy: 'no-referrer' }); if (!res.ok) throw new Error('fetch'); blob = await res.blob(); }
         else blob = p.file || await p.entry.blob();
         const type = blob.type && /^image\//.test(blob.type) ? blob.type : ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' }[String(p.name || '').split('.').pop().toLowerCase()] || 'image/png');
         small = await prepareCardImage(new File([blob], p.name || 'picture', { type }));
@@ -13640,7 +13743,9 @@ async function deckToUpdate(cards, namedId) {
 function cardsFromDeckFile(d) {
   const byKey = new Map((d.decks || []).map(x => [x.key, x]));
   const pathOf = k => { const out = []; let x = byKey.get(k); while (x && x.parent) { out.unshift(x.title); x = byKey.get(x.parent); } return out; };
-  const ref = (key, url) => url ? { url, name: 'picture' } : key && d.pictures && d.pictures[key] ? { url: d.pictures[key], name: key } : null;
+  const inFile = key => key && d.pictures && typeof d.pictures[key] === 'string' && /^data:image\//.test(d.pictures[key]) ? d.pictures[key] : null;
+  // (desktop 1.0.1) the picture inside the file comes along too: it's used instead of fetching the link, and to tell whether it's the same picture
+  const ref = (key, url) => url ? { url, name: 'picture', data: inFile(key) } : inFile(key) ? { url: inFile(key), name: key, data: inFile(key) } : key && d.pictures && d.pictures[key] ? { url: d.pictures[key], name: key } : null;
   return (d.notes || []).map((n, i) => ({ n: i + 1, id: isCardId(n.id) ? n.id : null, type: ['basic', 'reversed', 'cloze', 'occlusion'].includes(n.kind) ? n.kind : 'basic',
     subdeck: pathOf(n.deck), front: String(n.front || ''), back: String(n.back || ''), hint: String(n.hint || ''), tags: Array.isArray(n.tags) ? n.tags.map(String) : [],
     fp: ref(n.picture, n.picture_url), bp: ref(n.back_picture, n.back_picture_url),
@@ -13660,18 +13765,23 @@ async function deckFileChoice(d) {
       h('p', { class: 'small muted', style: { margin: 0 } }, 'Updating changes the cards in place, so you and everyone studying it keep their progress. You\'ll see what changes first.'));
     P.onClose(() => {
       if (chosen !== 'update') { res(chosen); return; }
-      deckUpdateDialog(t.B, deckUpdatePlan(t.B, cards, t.baseId), { baseId: t.baseId });
+      hashPicRefs(cards).then(() => deckUpdateDialog(t.B, deckUpdatePlan(t.B, cards, t.baseId), { baseId: t.baseId }));
       res('update');
     });
   });
 }
 
 // "🤖 Update with AI": instructions for an AI with the whole deck in them (every card with its hidden ID), so its file can update this deck
-function deckForAi(B, baseId) {
+function deckForAi(B, baseId, opts) {
+  opts = opts || {};
   const top = B.decks.find(d => d.id === baseId) || B.root, base = deckPath(B, top.id).length;
+  let leftOut = 0;
   const typeName = { basic: 'basic', reversed: 'reversed', cloze: 'blank', occlusion: 'picture_labels' };
   const r3 = v => Math.round((+v || 0) * 1000) / 1000;
-  const cards = deckOrder(B, top.id).flatMap(d => B.notes.filter(n => n.deck_id === d.id).sort((a, b) => a.position - b.position).map(n => {
+  const cards = deckOrder(B, top.id).flatMap(d => B.notes.filter(n => n.deck_id === d.id).sort((a, b) => a.position - b.position).filter(n => {
+    if (n.kind === 'occlusion' && opts.occl === false) { leftOut++; return false; }   // (1.0.1) picture-label cards stay out unless ticked
+    return true;
+  }).map(n => {
     const c = { id: n.id }, sub = deckPath(B, d.id).slice(base).map(x => x.title).join(' > ');
     if (sub) c.subdeck = sub;
     c.type = typeName[n.kind] || 'basic';
@@ -13683,10 +13793,12 @@ function deckForAi(B, baseId) {
     if (n.hint) c.hint = n.hint; if (n.tags && n.tags.length) c.tags = n.tags;
     return c;
   }));
-  return { pinquiz_cards: 1, update_of: top.id, deck: { title: top.title }, planned_cards: cards.length, cards };
+  const out = { pinquiz_cards: 1, update_of: top.id, deck: { title: top.title }, planned_cards: cards.length, cards };
+  if (leftOut) out.left_out = { picture_labels: leftOut };
+  return out;
 }
-function updateInstructions(B, baseId, wish) {
-  const file = deckForAi(B, baseId);
+function updateInstructions(B, baseId, wish, opts) {
+  const file = deckForAi(B, baseId, opts);
   return [
     'You are helping someone update a flashcard deck they made on the website PinQuiz. The whole deck is at the end, as a cards.json file.',
     'Change it the way they ask, then send back the COMPLETE updated cards.json, in the same format.',
@@ -13697,8 +13809,9 @@ function updateInstructions(B, baseId, wish) {
     '=== RULES (very important) ===',
     '- Keep every card\'s "id" EXACTLY as it is, also when you change the card. PinQuiz uses it to keep everyone\'s study progress.',
     '- A new card has no "id". Never make up an id, and never give two cards the same id.',
-    '- To delete a card, leave it out. (PinQuiz shows the person the missing cards and asks before removing any.)',
+    '- Only leave a card out to delete it, when they ask you to. (PinQuiz shows the person the missing cards and asks before removing any.)',
     '- Keep "update_of" at the top exactly as it is.',
+    ...(file.left_out ? ['- Some picture cards were left out on purpose (see "left_out" at the top). Don\'t add them back or make new ones like them, and keep "left_out" exactly as it is. PinQuiz keeps them as they are.'] : []),
     '- Keep picture links ("front_picture", "back_picture", "picture") exactly as they are, unless you\'re asked to change a picture.',
     '- In "picture_labels" cards, keep each box\'s "id" and its "x", "y", "w", "h", unless a box has to move. A new box has no "id". Boxes with the same "question" are one question.',
     '- Keep each card\'s "type" and "subdeck" unless you\'re asked to change them.',
@@ -13714,19 +13827,33 @@ function updateInstructions(B, baseId, wish) {
     JSON.stringify(file, null, 1)
   ].join('\n');
 }
+// (1.0.1) were the picture-label cards of this deck left out of the AI instructions (in the last 60 days)?
+function aiLeftOut(id) { try { const x = id && JSON.parse(store.get('pq-aileft-' + id) || 'null'); return !!(x && Date.now() - x.at < 60 * 86400000); } catch (e) { return false; } }
 function updateWithAiDialog(B, focusId) {
   const top = B.decks.find(d => d.id === focusId) || B.root;
   const P = pqDialog('🤖 Update "' + top.title + '" with AI', 'x');
-  const n = deckOrder(B, top.id).reduce((a, d) => a + B.notes.filter(x => x.deck_id === d.id).length, 0);
+  const inScope = deckOrder(B, top.id).flatMap(d => B.notes.filter(x => x.deck_id === d.id));
+  const occlN = inScope.filter(x => x.kind === 'occlusion').length;
+  // (1.0.1) picture-label cards: most AIs can't see where the boxes are, so they're left out unless this is ticked
+  const occlCb = h('input', { type: 'checkbox', id: 'aiOccl' });
+  const nSent = () => inScope.length - (occlCb.checked ? 0 : occlN);
+  const opts = () => ({ occl: occlCb.checked });
+  const remember = () => { try { if (occlN && !occlCb.checked) store.set('pq-aileft-' + top.id, JSON.stringify({ at: Date.now() })); else store.del('pq-aileft-' + top.id); } catch (e) {} };
+  const howMany = h('span');
+  const drawN = () => fill(howMany, 'They include ' + (occlN && !occlCb.checked ? plural(nSent(), 'card') + ' of "' + top.title + '" (not the picture-label ones).' : 'all ' + plural(inScope.length, 'card') + ' of "' + top.title + '".'));
+  occlCb.addEventListener('change', drawN); drawN();
+  const n = inScope.length;
   const wish = h('textarea', { class: 'inp', rows: '3', maxlength: '2000', placeholder: 'e.g. Fix any mistakes, make the answers shorter, and add 10 cards about the hand bones', 'aria-label': 'What should change' });
   const copyB = h('button', { class: 'btn accent', type: 'button' }, '📋 Copy the instructions');
-  copyB.addEventListener('click', async () => { const t = updateInstructions(B, top.id, wish.value); try { await navigator.clipboard.writeText(t); toast('Copied ☆ Paste it into your AI'); } catch (e) { downloadBlob(fileName(top.title) + '-update-instructions.txt', new Blob([t], { type: 'text/plain;charset=utf-8' })); toast('Downloaded the instructions (copying didn\'t work here)'); } });
-  const dlB = h('button', { class: 'btn light', type: 'button', onclick: () => { downloadBlob(fileName(top.title) + '-update-instructions.txt', new Blob([updateInstructions(B, top.id, wish.value)], { type: 'text/plain;charset=utf-8' })); toast('Downloaded ☆ Attach it in your AI chat'); } }, '⬇ Download them as a file');
+  copyB.addEventListener('click', async () => { remember(); const t = updateInstructions(B, top.id, wish.value, opts()); try { await navigator.clipboard.writeText(t); toast('Copied ☆ Paste it into your AI'); } catch (e) { downloadBlob(fileName(top.title) + '-update-instructions.txt', new Blob([t], { type: 'text/plain;charset=utf-8' })); toast('Downloaded the instructions (copying didn\'t work here)'); } });
+  const dlB = h('button', { class: 'btn light', type: 'button', onclick: () => { remember(); downloadBlob(fileName(top.title) + '-update-instructions.txt', new Blob([updateInstructions(B, top.id, wish.value, opts())], { type: 'text/plain;charset=utf-8' })); toast('Downloaded ☆ Attach it in your AI chat'); } }, '⬇ Download them as a file');
   P.body.append(h('div', { class: 'stack' },
     h('p', { style: { margin: 0 } }, 'An AI (like Claude or ChatGPT) can fix, change or add cards. Your cards go along with hidden numbers, so when you bring the AI\'s file back, PinQuiz knows which card is which and ', h('b', null, 'everyone keeps their progress'), '.'),
     h('ol', { class: 'stack', style: { gap: '6px', margin: 0, paddingLeft: '20px' } },
       h('li', null, h('b', null, 'Say what should change'), ' (or tell the AI in the chat):', wish),
-      h('li', null, h('b', null, 'Copy the instructions'), ' and paste them into your AI. They include all ' + plural(n, 'card') + ' of "' + top.title + '".',
+      h('li', null, h('b', null, 'Copy the instructions'), ' and paste them into your AI. ', howMany,
+        occlN ? h('div', { class: 'stack', style: { gap: '2px', marginTop: '6px' } }, h('label', { class: 'check', for: 'aiOccl' }, occlCb, h('span', null, 'Also send the picture-label cards (' + occlN + ')')),
+          h('div', { class: 'small muted' }, 'Most AIs can\'t see where the boxes are on a picture, so they often get these cards wrong or leave them out. Unticked, they aren\'t sent, and they stay exactly as they are.')) : null,
         n > 300 ? h('div', { class: 'small muted' }, 'That\'s a big deck: if it\'s too long to paste, download the instructions as a file and attach it in the chat instead.') : null),
       h('li', null, h('b', null, 'Bring the AI\'s file back'), ' on the ', h('a', { href: '#/bulk', onclick: () => P.close() }, 'Import page'), ' (step ②). PinQuiz asks whether to update this deck, and shows you every change before anything is saved.')),
     h('div', { class: 'row' }, copyB, dlB),
@@ -14404,7 +14531,7 @@ async function viewBulk(deckId) {
       sheetNote = x.otherSheets ? 'This Excel file has ' + (x.otherSheets + 1) + ' sheets: only the first one with cards (“' + x.sheet + '”) is read. Put each set of cards in its own file.' : '';
       return x.text;
     }
-    if (file.size > 5 * 1024 * 1024) throw new Error('That file is too big for a cards file (the most is 5 MB).');
+    if (!LOCAL && file.size > 5 * 1024 * 1024) throw new Error('That file is too big for a cards file (the most is 5 MB).');
     const text = await file.text();
     // not text at all (a picture, a Word file, a PDF…): say so, rather than showing gibberish cards
     const sample = text.slice(0, 4000);
@@ -14415,6 +14542,8 @@ async function viewBulk(deckId) {
     fill(inMsg); fill(out);
     const which = await readInput();
     if (!which) { fill(inMsg, h('div', { class: 'err' }, 'Upload a file or paste some text first~')); return; }
+    if (which === 'file' && !(await bigFileOk(file))) { fill(inMsg, h('div', { class: 'note' }, 'Nothing was brought in. You can choose a smaller file ♡')); return; }
+    if (which === 'file' && bigNote(file)) fill(inMsg, h('div', { class: 'note', role: 'status' }, '⏳ Reading the file…' + bigNote(file)));
     checkBtn.disabled = true; checkBtn.textContent = 'Reading…';
     try {
       if (which === 'text' && !onlyIdx) {
@@ -14705,7 +14834,9 @@ async function viewBulk(deckId) {
     saveBtn.addEventListener('click', async () => {
       if (updating) {   // (update 19) show what will change in the deck, then update it
         const ok = cards.filter(c => c.pick && c.ok && !c.limit);
-        deckUpdateDialog(upd.B, deckUpdatePlan(upd.B, ok, upd.baseId), { baseId: upd.baseId, part: parsed.part || null });
+        await hashPicRefs(ok);
+        const leftOutOccl = !!(parsed.left_out && +parsed.left_out.picture_labels > 0) || aiLeftOut(parsed.update_of || upd.B.root.id) || aiLeftOut(upd.baseId);
+        deckUpdateDialog(upd.B, deckUpdatePlan(upd.B, ok, upd.baseId, { leftOutOccl }), { baseId: upd.baseId, part: parsed.part || null, fromAi: !!parsed.update_of });
         return;
       }
       if (!B && !title.value.trim()) { title.classList.add('needed'); nameMsg.hidden = false; title.scrollIntoView({ behavior: 'smooth', block: 'center' }); title.focus({ preventScroll: true }); return; }
@@ -15458,7 +15589,7 @@ async function viewPlay(id) {
           h('h1', null, g.title),
           h('div', { class: 'row muted small', style: { gap: '8px' } }, h('span', { class: 'tag' }, g.category), h('span', { class: 'tag alt', title: rule.rule }, rule.short), g.group_same ? h('span', { class: 'tag', title: 'Dots with the same name count as one question' }, 'Same names grouped') : null, h('span', null, 'by ', nameLink(g.owner_name)), h('span', null, '· ' + plural(total, 'question')), h('span', null, '· ' + plural(g.plays, 'play')), g.is_public ? null : h('span', { class: 'tag' }, 'Unlisted'))),
         creditBox(g),
-        isOwner && g.is_private ? h('div', { class: 'note' }, '🔒 Private: only you can see this game. Change it in ', h('a', { href: '#/edit/' + encodeURIComponent(g.id) }, 'Edit'), ' to share it.') : null,
+        isOwner && !LOCAL && g.is_private ? h('div', { class: 'note' }, '🔒 Private: only you can see this game. Change it in ', h('a', { href: '#/edit/' + encodeURIComponent(g.id) }, 'Edit'), ' to share it.') : null,
         h('div', null,
           gameBox),
         h('div', { class: 'row' },
@@ -15470,7 +15601,7 @@ async function viewPlay(id) {
           isOwner ? h('button', { class: 'btn light sm', onclick: () => downloadJSON(fileName(g.title) + '.pinquiz.json', gameFile(g)) }, icon('dl', 16), 'Download game file') : null,
           me ? keepOfflineButton('game', g.id, isOwner) : null,   // (update 30)
           colBtn,
-          isOwner || (me && me.banned) ? null : reportBtn,
+          LOCAL || isOwner || (me && me.banned) ? null : reportBtn,
           starBtn, planBtn,
           modDel),
         starArea,
@@ -15577,7 +15708,8 @@ async function copyGameAsDeck(g, onStep) {
 /* =====================================================================
    VIEW: Create / edit a game
    ===================================================================== */
-async function viewEditor(id) {
+async function viewEditor(id, params) {
+  const justImported = !!(id && params && params.get('imported'));   // (update 40) straight from "Save to my games" on the Import page
   const me = api.me();
   if (!me) { needLogin(id ? '/edit/' + id : '/create', 'Log in (or sign up for free) to make your own games.'); return; }
   if (me.banned) { bannedPage(); return; }
@@ -15880,7 +16012,7 @@ async function viewEditor(id) {
 
   if (!g.id) app.append(makeTypeBar('quiz'));
   app.append(
-    pageTitle(g.id ? 'Edit game' : 'Make a game', g.id ? null : 'Let\'s make a quiz together~! Add a picture, drop dots on it, and name each one ♪', g.id ? null : 'cat'),
+    pageTitle(g.id ? 'Edit game' : 'Make a game', g.id ? (justImported ? ['Imported ☆ Change anything you like: a dot\'s name, where it sits, or the title. Then press ', h('b', null, 'Save changes'), ', or ', h('b', null, '▶ Play it'), ' to play it as it is.'] : null) : 'Let\'s make a quiz together~! Add a picture, drop dots on it, and name each one ♪', g.id ? (justImported ? 'sparkle' : null) : 'cat'),
     h('div', { class: 'edgrid' },
       h('div', { class: 'stack' }, h('div', { class: 'card' }, picArea)),
       h('div', { class: 'stack' },
@@ -15893,10 +16025,10 @@ async function viewEditor(id) {
           h('div', null, h('label', { class: 'f' }, 'Category'), cat),
           h('div', null, h('label', { class: 'f' }, 'How many chances do players get?'), chances, chanceHelp),
           h('div', null, h('label', { class: 'check' }, groupBox, 'Group Questions With Same Text'), h('p', { class: 'muted small', style: { margin: '4px 0 0' } }, 'Dots with the same name count as one question: clicking any of them answers it, and it\'s worth one point.'), groupInfo),
-          h('div', null, h('label', { class: 'f' }, 'Who can find it?'), vis, picPermissionNote()),
+          LOCAL ? localShareNote() : h('div', null, h('label', { class: 'f' }, 'Who can find it?'), vis, picPermissionNote()),
           creditSection),
         formErr,
-        h('div', { class: 'row' }, saveBtn, g.id ? h('a', { class: 'btn light', href: '#/play/' + encodeURIComponent(g.id) }, 'Cancel') : null, h('span', { class: 'spacer' }), delBtn))));
+        h('div', { class: 'row' }, saveBtn, g.id ? h('a', { class: 'btn light', href: '#/play/' + encodeURIComponent(g.id) }, justImported ? '▶ Play it' : 'Cancel') : null, h('span', { class: 'spacer' }), delBtn))));
   drawPicture();
 }
 
@@ -16057,7 +16189,7 @@ async function viewMine() {
   const grid = h('div', { class: 'grid' });
   const status = h('div');
   const bar = h('div', { class: 'selbar', hidden: true });
-  app.append(h('div', { class: 'filters' }, search, decks.length ? type : null, cat, vis, sort), status, grid, bar);
+  app.append(h('div', { class: 'filters' }, search, decks.length ? type : null, cat, LOCAL ? null : vis, sort), status, grid, bar);
 
   let list = all.slice();          // games and decks in the order shown
   const picked = new Set();        // ids of ticked ones
@@ -16237,7 +16369,16 @@ function pgReader() {
     .replace(/var w=window\.open\(.*$/, "return data;}catch(e){return {error:String(e&&e.message||e)};}})();");
   return out.includes("return {error:'notquiz'}") && out.endsWith('return data;}catch(e){return {error:String(e&&e.message||e)};}})();') ? out : '';
 }
-let deskPgRaw = null;   // (desktop) a quiz from the PurposeGames window, kept here (its picture is inside it, too big for session storage)
+let deskPgRaw = null, deskPgLeft = 0, deskPgSrc = '', deskPgNote = null;
+function deskPgClear() {   // (desktop) the quiz on the Import page was saved or discarded: off the waiting list
+  if (LOCAL && deskPgRaw && window.pqDesktop.donePendingPg) window.pqDesktop.donePendingPg(deskPgSrc).catch(() => {});
+  deskPgRaw = null; deskPgSrc = ''; deskPgLeft = 0;
+}
+function deskPgNoteText(n) {   // "1 more quiz … waiting", kept up to date while more arrive
+  if (!deskPgNote) return;
+  deskPgNote.hidden = !n;
+  deskPgNote.textContent = n ? '📥 ' + pluralW(n, 'more quiz', 'more quizzes') + ' from PurposeGames ' + (n === 1 ? 'is' : 'are') + ' waiting. ' + (n === 1 ? 'It comes' : 'They come') + ' next, one at a time.' : '';
+}   // (desktop) a quiz from the PurposeGames window, kept here (its picture is inside it, too big for session storage)
 function deskPgCard() {
   const link = h('input', { class: 'inp', placeholder: 'https://www.purposegames.com/game/…', 'aria-label': 'PurposeGames link', autocomplete: 'off', spellcheck: 'false' });
   const msg = h('div');
@@ -16280,12 +16421,16 @@ async function viewImport(params) {
   let raw = params.get('pg');
   if (raw) { store.set(PKEY, raw, true); history.replaceState(null, '', siteBase() + '#/import'); }
   else raw = (LOCAL && deskPgRaw) || store.get(PKEY, true);
+  if (LOCAL && !raw && window.pqDesktop.peekPendingPg) {   // (desktop) the oldest quiz on the PurposeGames window's waiting list
+    try { const t = await window.pqDesktop.peekPendingPg(); if (t && t.raw) { deskPgRaw = raw = t.raw; deskPgSrc = t.src || ''; deskPgLeft = t.left || 0; } } catch (e) {}
+  }
   const pg = raw ? parsePgPayload(raw) : null;
-  if (raw && !pg) (store.del(PKEY, true), deskPgRaw = null);
+  if (raw && !pg) (store.del(PKEY, true), deskPgClear());
   const me = api.me();
   if (me && me.banned) { bannedPage(); return; }
 
-  app.append(pageTitle('Import games', 'Bring in games from PurposeGames, or load a game or deck file~ I\'ll keep the original creator\'s name on every one ♡', 'wink'));
+  // (update 40) while a quiz is waiting, only its own Hikari shows (two in a row looked cluttered)
+  app.append(pg ? pageTitle('Import games') : pageTitle('Import games', 'Bring in games from PurposeGames, or load a game or deck file~ I\'ll keep the original creator\'s name on every one ♡', 'wink'));
 
   // ----- A: a PurposeGames game is waiting to be saved -----
   if (pg) {
@@ -16304,7 +16449,7 @@ async function viewImport(params) {
     const err = h('div', { class: 'err', hidden: true });
     const dup = h('div', { class: 'note', hidden: true });
     const saveBtn = h('button', { class: 'btn accent', type: 'button' }, 'Save to my games');
-    const cancelBtn = h('button', { class: 'btn light', type: 'button', onclick: () => { (store.del(PKEY, true), deskPgRaw = null); render(); } }, 'Discard');
+    const cancelBtn = h('button', { class: 'btn light', type: 'button', onclick: () => { (store.del(PKEY, true), deskPgClear()); render(); } }, 'Discard');
     const credit = { credit_name: pg.creator || 'a PurposeGames member', credit_url: pg.creatorUrl || pg.sourceUrl, source_url: pg.sourceUrl, source_site: 'PurposeGames' };
     saveBtn.addEventListener('click', async () => {
       err.hidden = true;
@@ -16316,14 +16461,17 @@ async function viewImport(params) {
       try {
         const img = await copyImage(pg.imageUrl);
         const saved = await api.saveGame(Object.assign({ id: null, title: title.value, description: '', category: cat.value, image_url: img.url, image_path: img.path, img_w: pg.w, img_h: pg.h, pins: pg.pins, is_public: vis.value === '1', is_private: vis.value === 'p', chances: chances.value, group_same: groupBox.checked, credit_locked: true }, credit));
-        (store.del(PKEY, true), deskPgRaw = null);
-        toast('Imported! The original creator is credited on the game page.');
-        go('/play/' + saved.id);
+        const left = LOCAL && deskPgRaw ? Math.max(0, (await window.pqDesktop.pgWaiting().catch(() => 1)) - 1) : 0;
+        (store.del(PKEY, true), deskPgClear());
+        // (update 40) straight to the editor, in case something needs changing (▶ Play it is right there)
+        toast('Imported ☆ The original creator is credited.' + (left ? ' ' + pluralW(left, 'more quiz', 'more quizzes') + ' waiting on the Import page.' : ''));
+        go('/edit/' + saved.id + '?imported=1');
       } catch (e) { err.textContent = errText(e); err.hidden = false; saveBtn.disabled = false; saveBtn.textContent = 'Save to my games'; }
     });
     if (me && pg.sourceUrl) api.myGames().then(list => { const same = list.find(x => x.source_url === pg.sourceUrl); if (same) { dup.replaceChildren('You already imported this game: ', h('a', { href: '#/play/' + encodeURIComponent(same.id) }, same.title), '. Saving again makes a second copy.'); dup.hidden = false; } }).catch(() => {});
     app.append(h('div', { class: 'edgrid', style: { marginBottom: '28px' } },
-      h('div', { class: 'card stack' }, h('h2', { style: { margin: 0 } }, 'Ready to import'), say('sparkle', 56, ['Ooh~ I found ', h('b', null, plural(pg.pins.length, 'dot')), '! Hover a dot to see its name ♪'], { name: false }), S.el),
+      h('div', { class: 'card stack' }, h('h2', { style: { margin: 0 } }, 'Ready to import'), say('sparkle', 56, ['Ooh~ I found ', h('b', null, plural(pg.pins.length, 'dot')), '! Hover a dot to see its name ♪'], { name: false }),
+        LOCAL ? (deskPgNote = h('p', { class: 'note small', style: { margin: 0 }, 'aria-live': 'polite' }), deskPgNoteText(deskPgLeft), deskPgNote) : null, S.el),
       h('div', { class: 'stack' },
         h('div', { class: 'card stack' },
           creditBox(Object.assign({}, g, credit)),
@@ -16331,7 +16479,7 @@ async function viewImport(params) {
           h('div', null, h('label', { class: 'f' }, 'Category'), cat),
           h('div', null, h('label', { class: 'f' }, 'How many chances do players get?'), chances),
           h('div', null, h('label', { class: 'check' }, groupBox, 'Group Questions With Same Text'), groupNote),
-          h('div', null, h('label', { class: 'f' }, 'Who can find it?'), vis),
+          LOCAL ? localShareNote() : h('div', null, h('label', { class: 'f' }, 'Who can find it?'), vis),
           h('p', { class: 'muted small', style: { margin: 0 } }, 'The credit above is attached automatically and can\'t be removed.')),
         dup, err,
         me ? h('div', { class: 'row' }, saveBtn, cancelBtn)
@@ -16352,8 +16500,9 @@ async function viewImport(params) {
   fileIn.addEventListener('change', async () => {
     const files = [...fileIn.files]; fileIn.value = '';
     if (!api.me()) { go('/login?next=' + encodeURIComponent('/import')); return; }
+    if (!(await bigFileOk(files))) return;
     let ok = 0; const bad = [], decksIn = [], colsIn = [], allIn = [];
-    fileMsg.replaceChildren(h('p', { class: 'muted' }, 'Importing…'));
+    fileMsg.replaceChildren(h('p', { class: 'muted', role: 'status' }, 'Importing…' + bigNote(files.slice().sort((a, b) => b.size - a.size)[0])));
     for (const f of files) {
       try {
         const d = JSON.parse(await f.text());
@@ -16399,7 +16548,7 @@ async function viewImport(params) {
     h('div', { class: 'stack', style: { gap: '22px' } },   // (version 26) the right column: both boxes, one under the other
     h('div', { class: 'card stack u3' },
       h('h2', null, 'From a game or deck file'),
-      h('p', { class: 'muted', style: { margin: 0 } }, 'Every game and flashcard deck on ' + SITE_NAME + ' can be downloaded as a file (look for the Download button). Load one or more here to add them to your games and decks. Uploaded decks start private.'),
+      h('p', { class: 'muted', style: { margin: 0 } }, LOCAL ? 'Quizzes and decks downloaded from the website, or from PinQuiz Desktop on another computer, can be loaded here. Load one or more to add them to your games and decks.' : 'Every game and flashcard deck on ' + SITE_NAME + ' can be downloaded as a file (look for the Download button). Load one or more here to add them to your games and decks. Uploaded decks start private.'),
       h('div', null, h('button', { class: 'btn', type: 'button', onclick: () => fileIn.click() }, icon('up', 18), 'Choose game or deck files')),
       h('p', { class: 'small muted', style: { margin: 0 } }, 'Collection files work here too: you get the collection with everything in it.'),
       fileIn, fileMsg),
@@ -16408,7 +16557,7 @@ async function viewImport(params) {
       h('p', { class: 'muted', style: { margin: 0 } }, 'Got cards from an AI (a zip file or text), a spreadsheet, or a typed list? Bring them in with "Make many cards at once": Kenji checks every card before anything is saved.'),
       h('ul', { class: 'fc-tutlist small', style: { margin: 0 } },
         h('li', null, h('b', null, 'Up to 500 cards and 500 pictures'), ' for every upload or paste. Got more? After saving, a button brings in the rest.'),
-        h('li', null, 'A zip file can be up to 200 MB; a cards file or spreadsheet up to 5 MB.')),
+        h('li', null, LOCAL ? 'A zip file, cards file or spreadsheet can be up to 1 GB. Bigger ones ask first, because they could make the app stop responding.' : 'A zip file can be up to 200 MB; a cards file or spreadsheet up to 5 MB.')),
       h('div', null, h('a', { class: 'btn', href: '#/bulk' }, '🤖 Make many cards at once'))))));
 }
 
@@ -16646,7 +16795,7 @@ function keysBtn(sec, onChange) {
 }
 function viewKeys() {
   const me = api.me();
-  app.append(pageTitle('⌨ Keyboard shortcuts', 'Change any key to one you like. Your keys are saved on your account, so they follow you to any computer.', 'happy'));
+  app.append(pageTitle('⌨ Keyboard shortcuts', LOCAL ? 'Change any key to one you like. Your keys are saved for your name on this computer.' : 'Change any key to one you like. Your keys are saved on your account, so they follow you to any computer.', 'happy'));
   const sections = h('div', { class: 'stack', style: { gap: '18px' } });
   const drawAll = () => fill(sections, ...KEY_SECTIONS.map(S => h('div', { class: 'card stack' }, keySectionEl(S, drawTop, 'h2'))));
   const top = h('div', { class: 'row', style: { justifyContent: 'space-between' } });
@@ -16703,7 +16852,7 @@ async function viewProfile(name, params) {
           joined ? h('span', { class: 'small muted' }, 'Joined ' + joined) : null,
           pl.banned && !hidden ? h('span', { class: 'bantag' }, 'Banned') : null)),
       jarBox,
-      isMe ? h('div', { class: 'row' }, h('a', { class: 'btn light sm', href: '#/mine' }, icon('edit', 15), 'Manage my games'), h('a', { class: 'btn light sm', href: '#/account' }, 'My account'), h('a', { class: 'btn light sm', href: '#/keys' }, '⌨ Keyboard shortcuts')) : null),
+      isMe ? h('div', { class: 'row' }, h('a', { class: 'btn light sm', href: '#/mine' }, icon('edit', 15), 'Manage my games'), h('a', { class: 'btn light sm', href: '#/account' }, LOCAL ? '⚙ Settings' : 'My account'), h('a', { class: 'btn light sm', href: '#/keys' }, '⌨ Keyboard shortcuts')) : null),
     isMe && all.some(g => !g.is_public) ? h('div', { class: 'note' }, 'Only you can see your unlisted and private games here. Everyone else sees just your public ones.') : null,
     isMe && pl.banned ? h('div', { class: 'note' }, 'Your account is banned, so other players can\'t see your games.') : null));
   if (hidden) {
@@ -16771,7 +16920,7 @@ async function viewProfile(name, params) {
     }[sort.value]);
     status.replaceChildren(list.length ? (list.length < all.length ? h('p', { class: 'small muted', style: { margin: '0 0 12px' } }, plural(list.length, 'game') + ' of ' + all.length + ' shown') : '')
       : h('div', { class: 'card empty' }, say('think', 64, h('b', null, 'No games match that.'), { center: true, name: false })));
-    grid.replaceChildren(...list.map((g, i) => gameCard(g, isMe && !g.is_public ? h('div', { class: 'row', style: { marginTop: '8px' } }, h('span', { class: 'tag' }, 'Unlisted')) : null, i)));
+    grid.replaceChildren(...list.map((g, i) => gameCard(g, isMe && !LOCAL && !g.is_public ? h('div', { class: 'row', style: { marginTop: '8px' } }, h('span', { class: 'tag' }, 'Unlisted')) : null, i)));
   }
   let deb; search.addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(draw, 200); });
   onCleanup(() => clearTimeout(deb));
@@ -16813,7 +16962,7 @@ function collectionForm(c, onSaved, onCancel) {
   // (version 26) only when the collection has some of your own unlisted games or decks
   const showCb = h('input', { type: 'checkbox', id: 'colShowUnl' }); showCb.checked = !!(c && c.show_unlisted);
   const showWarn = h('div', { class: 'small', role: 'note', style: { color: 'var(--coral3)', marginTop: '4px' } });
-  const showRow = c && (c.ownUnlisted || c.show_unlisted) ? h('div', null,
+  const showRow = !LOCAL && c && (c.ownUnlisted || c.show_unlisted) ? h('div', null,
     h('label', { for: 'colShowUnl', style: { display: 'flex', gap: '8px', alignItems: 'flex-start', cursor: 'pointer' } }, showCb,
       h('span', null, 'Show my unlisted games and decks to people who can open this collection')), showWarn) : null;
   const showSync = () => {
@@ -16827,7 +16976,7 @@ function collectionForm(c, onSaved, onCancel) {
     h('h2', { style: { margin: 0 } }, c ? 'Edit collection' : 'New collection'),
     h('div', null, h('label', { class: 'f' }, 'Name'), title),
     h('div', null, h('label', { class: 'f' }, 'Description'), desc),
-    h('div', null, h('label', { class: 'f' }, 'Who can see it'), vis),
+    LOCAL ? localShareNote() : h('div', null, h('label', { class: 'f' }, 'Who can see it'), vis),
     showRow,
     msg, h('div', { class: 'row' }, btn, h('button', { class: 'btn light sm', type: 'button', onclick: onCancel }, 'Cancel')));
   form.addEventListener('submit', async e => {
@@ -16970,7 +17119,7 @@ async function viewCollection(id) {
     canEdit ? h('button', { class: 'btn light sm', type: 'button', onclick: () => {
       formArea.replaceChildren(collectionForm(c, () => { toast('Saved ☆'); render(); }, () => formArea.replaceChildren()));
     } }, icon('edit', 16), 'Edit') : null,
-    c.is_public || c.is_unlisted ? copyBtn : null,
+    !LOCAL && (c.is_public || c.is_unlisted) ? copyBtn : null,
     dlBtn,
     me ? keepOfflineButton('collection', c.id, isOwner) : null,   // (update 30; update 32: other people's too)
     isOwner ? deleteButton('Delete collection') : (me && me.isMod ? modColButton() : null));
@@ -16980,13 +17129,13 @@ async function viewCollection(id) {
         h('div', { class: 'kicker' }, '★ Collection'),
         h('h1', { style: { margin: 0 } }, c.title),
         h('div', { class: 'row muted small', style: { gap: '8px' } }, h('span', null, 'by ', nameLink(c.owner_name)), h('span', null, '·'), countEl,
-          h('span', { class: 'tag' }, { public: 'Public', unlisted: 'Unlisted', private: 'Private' }[colVis(c)]))),
+          LOCAL ? null : h('span', { class: 'tag' }, { public: 'Public', unlisted: 'Unlisted', private: 'Private' }[colVis(c)]))),
       actions),
     c.description ? h('p', { style: { margin: 0 } }, c.description) : null,
     isOwner && me.banned ? h('div', { class: 'note' }, 'Your account is banned, so your collections are only visible to you.')
-      : canEdit && colVis(c) === 'private' ? h('div', { class: 'note' }, 'This collection is private, so only you can see it. Change it to public or unlisted to share it.')
-      : canEdit && colVis(c) === 'unlisted' ? h('div', { class: 'note' }, 'This collection is unlisted: only people you send the link to can see it.') : null,
-    isOwner && c.ownUnlisted && !c.show_unlisted && colVis(c) !== 'private' ? h('div', { class: 'note' },
+      : canEdit && !LOCAL && colVis(c) === 'private' ? h('div', { class: 'note' }, 'This collection is private, so only you can see it. Change it to public or unlisted to share it.')
+      : canEdit && !LOCAL && colVis(c) === 'unlisted' ? h('div', { class: 'note' }, 'This collection is unlisted: only people you send the link to can see it.') : null,
+    isOwner && !LOCAL && c.ownUnlisted && !c.show_unlisted && colVis(c) !== 'private' ? h('div', { class: 'note' },
       (c.ownUnlisted === 1 ? '1 of your unlisted games or decks here is' : c.ownUnlisted + ' of your unlisted games and decks here are') + ' hidden from visitors. ',
       h('button', { class: 'linkbtn', type: 'button', onclick: openForm }, 'Show them')) : null),
     formArea);
@@ -17001,7 +17150,7 @@ async function viewCollection(id) {
       h('button', { class: 'btn sm light', type: 'button', title: 'Move earlier', disabled: i === 0 ? true : null, onclick: () => move(i, -1) }, '↑'),
       h('button', { class: 'btn sm light', type: 'button', title: 'Move later', disabled: i === c.games.length - 1 ? true : null, onclick: () => move(i, 1) }, '↓'),
       h('button', { class: 'btn sm light', type: 'button', onclick: () => remove(i) }, 'Remove'),
-      g.is_public ? null : h('span', { class: 'tag' }, 'Unlisted')) : null, i)));
+      g.is_public || LOCAL ? null : h('span', { class: 'tag' }, 'Unlisted')) : null, i)));
   }
   async function move(i, dir) {
     const j = i + dir; if (j < 0 || j >= c.games.length) return;
@@ -17757,9 +17906,15 @@ async function makeAllThingsFile(opts) {
   const me = api.me(); if (!me) throw new Error('Please log in first.');
   const skip = opts.skip || { games: new Set(), decks: new Set(), collections: new Set() };   // (desktop: "only things made here" leaves out what came from the website)
   const step = t => opts.onStep && opts.onStep(t);
-  const games = (await api.myGames()).filter(g => !skip.games.has(g.id));
-  const decks = (await api.listDecks({ owner: me.id, sort: 'new', offset: 0, limit: 1000 })).filter(d => !d.parent_id && !skip.decks.has(d.id));
-  const cols = (await api.userCollections(me.id)).filter(c => (!c.owner_id || c.owner_id === me.id) && !skip.collections.has(c.id));
+  let games, decks, cols;
+  if (opts.collection) {   // (desktop, a gift) one collection with every deck and quiz in it, whoever made them (their credit goes along)
+    const c = await api.getCollection(opts.collection); if (!c) throw new Error('That collection couldn\'t be found.');
+    games = c.games || []; decks = api.collectionDecks ? await api.collectionDecks(c.id).catch(() => []) : []; cols = [c];
+  } else {
+    games = (await api.myGames()).filter(g => !skip.games.has(g.id));
+    decks = (await api.listDecks({ owner: me.id, sort: 'new', offset: 0, limit: 1000 })).filter(d => !d.parent_id && !skip.decks.has(d.id));
+    cols = (await api.userCollections(me.id)).filter(c => (!c.owner_id || c.owner_id === me.id) && !skip.collections.has(c.id));
+  }
   const file = { pinquiz_all: 1, exported_at: new Date().toISOString(), site: SITE_NAME, from: LOCAL ? 'desktop' : 'website', person: me.username,
     games: [], decks: [], collections: [] };
   let missing = 0, n = 0; const total = games.length + decks.length + cols.length;
@@ -17768,6 +17923,10 @@ async function makeAllThingsFile(opts) {
     step('Getting ' + (++n) + ' of ' + total + '…');
     const g = await api.getGame(g0.id).catch(() => null); if (!g) { missing++; continue; }
     const gf = gameFile(g);
+    if (opts.collection && g.owner_id !== me.id && !g.credit_locked) {   // (a gift) someone else's game: they stay credited in the copy
+      gf.credit_name = g.owner_name || g0.owner_name || 'its creator'; gf.credit_url = LOCAL ? null : siteBase() + '#/user/' + encodeURIComponent(gf.credit_name);
+      gf.source_url = LOCAL ? null : siteBase() + '#/play/' + g.id; gf.source_site = SITE_NAME; gf.credit_locked = true;
+    }
     try { if (g.image_url && !/^data:/.test(g.image_url)) { const r = await fetch(g.image_url, { referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('picture'); gf.image_url = await blobToDataUrl(await r.blob()); } }
     catch (e) { missing++; }
     gKey.set(g.id, 'g' + file.games.length); file.games.push(Object.assign({ key: 'g' + file.games.length }, gf));
@@ -17777,9 +17936,10 @@ async function makeAllThingsFile(opts) {
     try {
       const B = await api.getDeck(d0.id); if (!B) throw new Error('deck');
       let prog = null;
-      try { const st = await api.studyState(B.root.id, null); if (st && st.progress && st.progress.length) { prog = new Map(); st.progress.forEach(p => prog.set(p.card_key, normProg(p))); } } catch (e) { prog = null; }
-      const r = await makeDeckFile(B, B.root.id, prog);
-      missing += r.missing; dKey.set(B.root.id, 'd' + file.decks.length); file.decks.push(Object.assign({ key: 'd' + file.decks.length }, r.file));
+      if (!opts.collection) try { const st = await api.studyState(B.root.id, null); if (st && st.progress && st.progress.length) { prog = new Map(); st.progress.forEach(p => prog.set(p.card_key, normProg(p))); } } catch (e) { prog = null; }
+      const focus = B.decks.some(x => x.id === d0.id) ? d0.id : B.root.id;   // (a collection can hold a subdeck on its own)
+      const r = await makeDeckFile(B, focus, prog);
+      missing += r.missing; dKey.set(d0.id, 'd' + file.decks.length); file.decks.push(Object.assign({ key: 'd' + file.decks.length, src: d0.id }, r.file));
     } catch (e) { missing++; }
   }
   for (const c0 of cols) {
@@ -17864,22 +18024,48 @@ function printBack(sc) {   // the answer side: for basic and two-way cards just 
   const hr = parts.findIndex(x => x && x.tagName === 'HR');
   return sc.kind === 'cloze' || hr < 0 ? parts : parts.slice(hr + 1);
 }
+// pages for n cards: 5 a page folded in half, or 8 a sheet printed on both sides (2 pages)
+const printPages = (n, mode) => mode === 'duplex' ? Math.ceil(n / 8) * 2 : Math.ceil(n / 5);
 function printDeckDialog(B, focusId) {
   const d = B.decks.find(x => x.id === focusId) || B.root;
-  const cards = bundleCards(B, d.id);
-  if (!cards.length) { toast('This deck has no cards to print yet.'); return; }
+  const all = bundleCards(B, d.id);
+  if (!all.length) { toast('This deck has no cards to print yet.'); return; }
   const P = pqDialog('🖨 Print as flashcards');
+  // which subdecks to print (when there's more than one with cards)
+  const base = deckPath(B, d.id).length;
+  const parts = deckOrder(B, d.id).map(x => ({ d: x, cards: bundleCards(B, x.id).filter(sc => sc.note && sc.note.deck_id === x.id) })).filter(x => x.cards.length);
+  const own = parts.reduce((a, x) => a + x.cards.length, 0) === all.length;   // (each card belongs to exactly one part)
+  const ticks = own && parts.length > 1 ? parts.map(x => { const c = h('input', { type: 'checkbox', 'data-deck': x.d.id }); c.checked = true; return Object.assign(x, { c }); }) : [];
+  const chosen = () => ticks.length ? ticks.filter(x => x.c.checked).flatMap(x => x.cards) : all;
   const radio = (v, label, help, on) => { const r = h('input', { type: 'radio', name: 'pq-printhow', value: v }); r.checked = !!on;
     return h('label', { class: 'check', style: { alignItems: 'flex-start' } }, r, h('span', null, label, h('span', { class: 'small muted', style: { display: 'block', fontFamily: 'var(--body)', fontWeight: 400 } }, help))); };
   const how = h('div', { class: 'stack', style: { gap: '6px' } },
     radio('fold', 'Fold in half (Recommended)', 'Each card prints with its question and answer side by side. Cut along the dashed lines, then fold in the middle.', true),
     radio('duplex', 'Two-sided printing', 'Questions on one page and answers on the back of it. Print on both sides, flipping on the long edge, then cut.'));
   const pics = h('input', { type: 'checkbox' }); pics.checked = true;
-  const go2 = h('button', { class: 'btn accent', type: 'button' }, '🖨 Print ' + plural(cards.length, 'card'));
-  go2.addEventListener('click', () => { const mode = how.querySelector('input:checked').value; P.close(); printCards(d.title, cards, mode, pics.checked); });
-  fill(P.body, h('p', { style: { margin: 0 } }, h('b', null, d.title), ': ' + plural(cards.length, 'card') + '.'), how,
-    h('label', { class: 'check' }, pics, 'Include the pictures'),
+  const go2 = h('button', { class: 'btn accent', type: 'button' }), est = h('p', { class: 'small muted', style: { margin: 0 }, 'aria-live': 'polite' });
+  const sync = () => {
+    const n = chosen().length, mode = how.querySelector('input:checked').value;
+    go2.textContent = n ? '🖨 Print ' + plural(n, 'card') : '🖨 Pick something to print';
+    est.textContent = n ? 'About ' + plural(printPages(n, mode), 'page') + (mode === 'duplex' ? ' (' + plural(printPages(n, mode) / 2, 'sheet') + ', printed on both sides)' : '') + '. It fits Letter and A4 paper.' : '';
+  };
+  how.addEventListener('change', sync);
+  go2.addEventListener('click', () => {
+    const cards = chosen(); if (!cards.length) { est.textContent = 'Tick at least one part to print.'; return; }
+    const mode = how.querySelector('input:checked').value, names = ticks.length && cards.length < all.length ? ticks.filter(x => x.c.checked).map(x => x.d.title) : null;
+    P.close(); printCards(names ? d.title + ' (' + names.join(', ') + ')' : d.title, cards, mode, pics.checked);
+  });
+  const partsBox = ticks.length ? h('fieldset', { class: 'stack pq-printparts', style: { gap: '4px', border: 0, padding: 0, margin: 0 } },
+    h('legend', { class: 'f', style: { padding: 0, marginBottom: '6px' } }, 'What to print'),
+    ticks.map(x => h('label', { class: 'check', style: { paddingLeft: (deckPath(B, x.d.id).length - base) * 18 + 'px' } }, x.c, h('span', null, x.d.title, h('span', { class: 'muted' }, ' · ' + plural(x.cards.length, 'card'))))),
+    h('div', { class: 'row', style: { gap: '6px' } },
+      h('button', { class: 'btn light sm', type: 'button', onclick: () => { ticks.forEach(x => { x.c.checked = true; }); sync(); } }, 'All'),
+      h('button', { class: 'btn light sm', type: 'button', onclick: () => { ticks.forEach(x => { x.c.checked = false; }); sync(); } }, 'None'))) : null;
+  if (partsBox) partsBox.addEventListener('change', sync);
+  fill(P.body, h('p', { style: { margin: 0 } }, h('b', null, d.title), ': ' + plural(all.length, 'card') + '.'), how, partsBox,
+    h('label', { class: 'check' }, pics, 'Include the pictures'), est,
     h('div', { class: 'row' }, go2, h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')));
+  sync();
 }
 function printCards(title, cards, mode, withPics) {
   const old = document.getElementById('pqPrint'); if (old) old.remove();
@@ -17888,25 +18074,28 @@ function printCards(title, cards, mode, withPics) {
     const el = h('div', { class: 'pq-pcard' + (withPics ? '' : ' nopics') }, h('div', { class: 'pq-pin' }, ...parts));
     return el;
   };
-  const pages = [];
+  const pages = [], total = printPages(cards.length, mode);
+  const page = (cls, kids, label) => h('div', { class: 'pq-page ' + cls }, h('div', { class: 'pq-ptitle' }, label), h('div', { class: 'pq-cards' }, kids));
+  const head = () => title + ' · ' + plural(cards.length, 'card') + ' · page ' + (pages.length + 1) + ' of ' + total;
   if (mode === 'duplex') {
     for (let i = 0; i < cards.length; i += 8) {
       const set = cards.slice(i, i + 8);
-      pages.push(h('div', { class: 'pq-page pq-grid' }, set.map(sc => face(sc, 'front'))));
+      pages.push(page('pq-grid', set.map(sc => face(sc, 'front')), head()));
       const backs = []; for (let r = 0; r < set.length; r += 2) { const a = set[r], b = set[r + 1]; backs.push(b ? face(b, 'back') : h('div', { class: 'pq-pcard pq-blank' }), face(a, 'back')); }
-      pages.push(h('div', { class: 'pq-page pq-grid' }, backs));
+      pages.push(page('pq-grid', backs, head() + ' (the backs)'));
     }
   } else {
-    for (let i = 0; i < cards.length; i += 5) pages.push(h('div', { class: 'pq-page pq-fold' }, cards.slice(i, i + 5).map(sc => h('div', { class: 'pq-pair' }, face(sc, 'front'), face(sc, 'back')))));
+    for (let i = 0; i < cards.length; i += 5) pages.push(page('pq-fold', cards.slice(i, i + 5).map(sc => h('div', { class: 'pq-pair' }, face(sc, 'front'), face(sc, 'back'))), head()));
   }
-  const area = h('div', { id: 'pqPrint', 'aria-hidden': 'true' }, h('div', { class: 'pq-ptitle' }, title + ' · ' + plural(cards.length, 'card')), ...pages);
+  const area = h('div', { id: 'pqPrint', 'aria-hidden': 'true' }, ...pages);
   document.body.append(area);
   document.body.classList.add('pq-printing');
   const done = () => { document.body.classList.remove('pq-printing'); area.remove(); window.removeEventListener('afterprint', done); };
-  window.addEventListener('afterprint', done);
+  // (in PinQuiz Desktop, making the preview's PDF counts as a print too, so it waits for the preview window to close instead)
+  if (!(LOCAL && window.pqDesktop.printPreview)) window.addEventListener('afterprint', done);
   // wait for the pictures (up to 5 seconds), so none print as empty boxes
   const loaded = Promise.all([...area.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); })));
-  Promise.race([loaded, new Promise(r => setTimeout(r, 5000))]).then(() => setTimeout(() => { try { if (LOCAL && window.pqDesktop.print) window.pqDesktop.print().then(done, done); else window.print(); } catch (e) { done(); } }, 300));
+  Promise.race([loaded, new Promise(r => setTimeout(r, 5000))]).then(() => setTimeout(() => { try { if (LOCAL && window.pqDesktop.printPreview) window.pqDesktop.printPreview({ title: title }).then(done, done); else window.print(); } catch (e) { done(); } }, 300));
 }
 
 /* =====================================================================
@@ -17973,7 +18162,7 @@ function pinFields() {   // "Add a PIN (optional)": the PIN twice, then the reco
   const p1 = pinInput('PIN (4 digits)'), p2 = pinInput('The same PIN again');
   const qs = questionsEditor();
   const box = h('div', { class: 'stack', hidden: true, style: { gap: '10px' } },
-    h('div', { class: 'row' }, h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'PIN (4 digits)'), p1), h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'The same PIN again'), p2)),
+    h('div', { class: 'row' }, h('label', { class: 'pinlab' }, h('span', { class: 'small' }, 'PIN (4 digits)'), p1), h('label', { class: 'pinlab' }, h('span', { class: 'small' }, 'The same PIN again'), p2)),
     qs.el);
   on.addEventListener('change', () => { box.hidden = !on.checked; if (on.checked) p1.focus(); });
   return {
@@ -18020,7 +18209,7 @@ function addPersonForm() {
       P.close(); await window.pqDesktop.openProfile(r.id, pin ? pin.pin : null);
     } catch (e) { err.textContent = e.message || String(e); err.hidden = false; save.disabled = false; }
   });
-  fill(P.body, h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'f', style: { margin: 0 } }, 'Your name'), name), pins.el, err,
+  fill(P.body, h('label', { class: 'pinlab' }, h('span', { class: 'f', style: { margin: 0 } }, 'Your name'), name), pins.el, err,
     h('div', { class: 'row' }, save, h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')));
   setTimeout(() => name.focus(), 0);
 }
@@ -18042,7 +18231,7 @@ async function openPerson(p) {
   };
   go2.addEventListener('click', tryPin);
   pin.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tryPin(); } });
-  fill(P.body, h('label', { class: 'stack', style: { gap: '4px' } }, h('span', null, 'Type your 4-number PIN'), pin), msg,
+  fill(P.body, h('label', { class: 'pinlab' }, h('span', null, 'Type your 4-number PIN'), pin), msg,
     h('div', { class: 'row' }, go2, h('button', { class: 'btn light', type: 'button', onclick: () => { P.close(); forgotPin(p); } }, 'Forgot PIN?')));
   setTimeout(() => pin.focus(), 0);
 }
@@ -18065,11 +18254,76 @@ function forgotPin(p) {
   if (!qs.length) { fill(P.body, h('p', null, 'This name has no recovery questions.')); return; }
   fill(P.body, h('p', { class: 'small muted', style: { margin: 0 } }, 'Answer all your recovery questions to set a new PIN. Capital letters, spaces and punctuation don\'t matter.'),
     h('ol', { class: 'stack', style: { gap: '10px', paddingLeft: '20px', margin: 0 } }, qs.map((q, i) => h('li', { class: 'stack', style: { gap: '4px' } }, h('span', null, q), ins[i]))),
-    h('div', { class: 'row' }, h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'New PIN'), p1), h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'New PIN again'), p2)),
+    h('div', { class: 'row' }, h('label', { class: 'pinlab' }, h('span', { class: 'small' }, 'New PIN'), p1), h('label', { class: 'pinlab' }, h('span', { class: 'small' }, 'New PIN again'), p2)),
     msg, h('div', { class: 'row' }, go2, h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')));
   setTimeout(() => ins[0] && ins[0].focus(), 0);
 }
 // what came from the website (so "only things made here" can leave it out)
+// (desktop) the due dates set for decks that are about to be given: this name's own date, or the date its owner suggests
+async function giftDueDates(list) {
+  const out = [];
+  for (const x of list) {
+    let st = null; try { st = await api.studyState(x.id, null); } catch (e) { st = null; }
+    const set = (st && st.settings) || {};
+    const date = set.dueOff ? null : (set.due || x.root.due_date || null);
+    if (date && DUE_RE.test(date)) out.push({ key: x.key, title: x.title, date, when: set.dueWhen === 'on' ? 'on' : 'before' });
+  }
+  return out;
+}
+// the giver's popup: each dated deck with its date filled in (changeable). Resolves to the dates to send ([] for none), or null to cancel.
+function giftDueDialog(dated, toName) {
+  return new Promise(res => {
+    const P = pqDialog('📅 Suggest a due date to ' + toName + '?'); let out = null;
+    const today = dueNum(dayKey(Date.now()));
+    const rows = dated.map(x => {
+      const past = dueNum(x.date) <= today;
+      const tick = h('input', { type: 'checkbox', 'aria-label': 'Suggest a date for ' + x.title }); tick.checked = !past;
+      const dateIn = h('input', { class: 'inp', type: 'date', min: dueKeyOf(today + 1), max: dueKeyOf(today + 3650), value: past ? '' : x.date, 'aria-label': 'Due date for ' + x.title, style: { width: 'auto' } });
+      dateIn.addEventListener('input', () => { if (dateIn.value) tick.checked = true; });
+      return { x, tick, dateIn, el: h('div', { class: 'stack', style: { gap: '4px' } },
+        h('label', { class: 'check' }, tick, h('span', null, h('b', null, x.title))),
+        h('div', { class: 'row', style: { gap: '8px', paddingLeft: '28px' } }, dateIn,
+          past ? h('span', { class: 'small muted' }, 'Your date (' + fmtDue(x.date) + ') has passed: pick a new one.') : h('span', { class: 'small muted' }, 'Yours is ' + fmtDue(x.date) + '.'))) };
+    });
+    const msg = h('div', { 'aria-live': 'polite' });
+    const send = h('button', { class: 'btn accent', type: 'button' }, dated.length === 1 ? '🎁 Give it with this date' : '🎁 Give it with these dates');
+    send.addEventListener('click', () => {
+      const picked = rows.filter(r => r.tick.checked);
+      const bad = picked.find(r => !DUE_RE.test(r.dateIn.value) || dueNum(r.dateIn.value) <= today || dueNum(r.dateIn.value) - today > 3650);
+      if (bad) { fill(msg, h('div', { class: 'err' }, 'Pick a date after today for “' + bad.x.title + '” (or untick it).')); bad.dateIn.focus(); return; }
+      out = picked.map(r => ({ key: r.x.key, title: r.x.title, date: r.dateIn.value, when: r.x.when })); P.close();
+    });
+    fill(P.body, h('p', { style: { margin: 0 } }, dated.length === 1 ? 'You have a due date for this deck. ' : 'You have due dates for some decks in it. ', toName, ' can use ' + (dated.length === 1 ? 'it' : 'them') + ', or not: it\'s their choice.'),
+      rows.map(r => r.el), msg,
+      h('div', { class: 'row' }, send, h('button', { class: 'btn light', type: 'button', onclick: () => { out = []; P.close(); } }, 'Give it without a date'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => { out = null; P.close(); } }, 'Cancel')));
+    P.onClose(() => res(out));
+  });
+}
+// the receiver's popup, when a gift comes with suggested dates: "Use this date" or "Not now" (kept in the deck's due date box either way)
+function giftDueOffer(g, decks) {   // decks: [{ id (the new deck), title, date, when }]
+  return new Promise(res => {
+    const P = pqDialog('🎁 A due date from ' + g.from);
+    const ticks = decks.map(x => { const c = h('input', { type: 'checkbox', 'aria-label': 'Use ' + fmtDue(x.date) + ' for ' + x.title }); c.checked = true; return c; });
+    const keep = async use => {
+      for (let i = 0; i < decks.length; i++) {
+        const x = decks[i], on = use && (decks.length === 1 || ticks[i].checked);
+        const sc = 'd:' + x.id, cur = await api.studyState(x.id, null).catch(() => null), was = (cur && cur.settings) || {};
+        await api.studySettingsSave(sc, Object.assign({}, was, { giftDue: { date: x.date, when: x.when, from: g.from } },
+          on ? { due: x.date, dueWhen: x.when, dueOff: false, duePlan: null } : {})).catch(() => {});
+      }
+      P.close(); if (use) toast('Due date set ☆'); res(true);
+    };
+    fill(P.body, say('happy', 58, decks.length === 1
+        ? [h('b', null, g.from + ' gave you a copy of “' + g.title + '”'), h('div', null, 'and suggests learning it by ', h('b', null, fmtDue(decks[0].date)), '.')]
+        : [h('b', null, g.from + ' gave you “' + g.title + '”'), h('div', null, 'and suggests these due dates:')], { name: false }),
+      decks.length > 1 ? h('div', { class: 'stack', style: { gap: '4px' } }, decks.map((x, i) => h('label', { class: 'check' }, ticks[i], h('span', null, h('b', null, x.title), ': ', fmtDue(x.date))))) : null,
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'It\'s your choice. PinQuiz then works out how many new questions you get each day. You can change it any time with 📅 on the deck\'s page.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn accent', type: 'button', onclick: () => keep(true) }, decks.length === 1 ? 'Use this date' : 'Use the ticked dates'),
+        h('button', { class: 'btn light', type: 'button', onclick: () => keep(false) }, 'Not now')));
+    P.onClose(() => res(false));
+  });
+}
 function deskOrigins() { const s = window.pqDesktop.getSettings() || {}; return s.fromWeb || { games: [], decks: [], collections: [] }; }
 async function deskAddOrigins(ids) {
   const o = deskOrigins();
@@ -18144,22 +18398,33 @@ function viewDesktopSettings() {
   const others = window.pqDesktop.profiles().filter(p => p.id !== P.id);
   const copyArea = h('div', { class: 'stack', style: { gap: '8px' } });
   if (!others.length) fill(copyArea, h('p', { class: 'small muted', style: { margin: 0 } }, 'Nobody else uses PinQuiz Desktop on this computer yet.'));
-  else Promise.all([api.myGames().catch(() => []), api.listDecks({ owner: me.id, sort: 'new', offset: 0, limit: 1000 }).catch(() => [])]).then(([gs, ds]) => {
-    const what = h('select', { class: 'inp', 'aria-label': 'What to copy' }, h('option', { value: '' }, 'Choose a deck or image quiz…'),
-      ds.filter(d => !d.parent_id).sort((a, b) => a.title.localeCompare(b.title)).map(d => h('option', { value: 'd:' + d.id }, '🃏 ' + d.title)),
-      gs.slice().sort((a, b) => a.title.localeCompare(b.title)).map(g => h('option', { value: 'g:' + g.id }, '🎯 ' + g.title)));
+  else Promise.all([api.myGames().catch(() => []), api.listDecks({ owner: me.id, sort: 'new', offset: 0, limit: 1000 }).catch(() => []), api.myCollections().catch(() => [])]).then(([gs, ds, cs]) => {
+    const byTitle = (a, b) => a.title.localeCompare(b.title);
+    const what = h('select', { class: 'inp', 'aria-label': 'What to copy' }, h('option', { value: '' }, 'Choose a deck, image quiz or collection…'),
+      ds.filter(d => !d.parent_id).sort(byTitle).map(d => h('option', { value: 'd:' + d.id }, '🃏 ' + d.title)),
+      gs.slice().sort(byTitle).map(g => h('option', { value: 'g:' + g.id }, '🎯 ' + g.title)),
+      cs.slice().sort(byTitle).map(c => h('option', { value: 'c:' + c.id }, '📚 ' + c.title + ' (collection, with everything in it)')));
     const who = h('select', { class: 'inp', 'aria-label': 'Who gets the copy' }, others.map(p => h('option', { value: p.id }, p.name)));
     const cMsg = h('div');
     const give = h('button', { class: 'btn accent sm', type: 'button', onclick: async () => {
       if (!what.value) { fill(cMsg, h('div', { class: 'err' }, 'Choose what to copy first.')); return; }
-      give.disabled = true;
+      give.disabled = true; fill(cMsg, h('p', { class: 'small muted', style: { margin: 0 } }, 'Getting the copy ready…'));
       try {
-        const [k, id] = [what.value.slice(0, 1), what.value.slice(2)];
-        let file;
-        if (k === 'd') { const B = await api.getDeck(id); file = (await makeDeckFile(B, B.root.id, null)).file; }
-        else { const g = await api.getGame(id); file = gameFile(g); if (g.image_url && !/^data:/.test(g.image_url)) file.image_url = await blobToDataUrl(await (await fetch(g.image_url)).blob()); }
-        await window.pqDesktop.giveCopy(who.value, { from: me.username, kind: k === 'd' ? 'deck' : 'game', title: file.title, file });
-        fill(cMsg, h('div', { class: 'okmsg' }, 'Copied! ' + who.options[who.selectedIndex].text + ' gets “' + file.title + '” next time they open their name ☆'));
+        const [k, id] = [what.value.slice(0, 1), what.value.slice(2)], toName = who.options[who.selectedIndex].text;
+        let file, title, kind, dated = [];
+        if (k === 'd') { const B = await api.getDeck(id); file = (await makeDeckFile(B, B.root.id, null)).file; title = file.title; kind = 'deck'; dated = await giftDueDates([{ key: 'deck', id: B.root.id, title: B.root.title, root: B.root }]); }
+        else if (k === 'c') {
+          const r = await makeAllThingsFile({ collection: id }); file = r.file; kind = 'collection'; title = (file.collections[0] || {}).title || 'Collection';
+          const list = []; for (const df of file.decks) { const B = await api.getDeck(df.src).catch(() => null); if (B) list.push({ key: df.key, id: B.root.id, title: df.title || B.root.title, root: B.root }); }
+          dated = await giftDueDates(list);
+        }
+        else { const g = await api.getGame(id); file = gameFile(g); if (g.image_url && !/^data:/.test(g.image_url)) file.image_url = await blobToDataUrl(await (await fetch(g.image_url)).blob()); title = file.title; kind = 'game'; }
+        fill(cMsg);
+        // due dates set for these decks: suggest them (or other ones) to the person getting the copy?
+        let due = [];
+        if (dated.length) { due = await giftDueDialog(dated, toName); if (due == null) { give.disabled = false; return; } }
+        await window.pqDesktop.giveCopy(who.value, { from: me.username, kind, title, file, due });
+        fill(cMsg, h('div', { class: 'okmsg' }, 'Copied! ' + toName + ' gets “' + title + '”' + (kind === 'collection' ? ' (' + [plural(file.decks.length, 'deck'), pluralW(file.games.length, 'image quiz', 'image quizzes')].join(', ') + ')' : '') + (due.length ? ', with ' + (due.length === 1 ? 'a suggested due date' : plural(due.length, 'suggested due date')) : '') + ', next time they open their name ☆'));
       } catch (e) { fill(cMsg, h('div', { class: 'err' }, errText(e))); }
       give.disabled = false;
     } }, '🎁 Give a copy');
@@ -18223,8 +18488,8 @@ function pinChange(has, after) {
       P.close(); toast('Your PIN is saved ☆'); after();
     } catch (e) { err.textContent = e.message || String(e); err.hidden = false; }
   });
-  fill(P.body, cur ? h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'Your PIN now'), cur) : null,
-    h('div', { class: 'row' }, h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'New PIN (4 digits)'), p1), h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'The new PIN again'), p2)),
+  fill(P.body, cur ? h('label', { class: 'pinlab' }, h('span', { class: 'small' }, 'Your PIN now'), cur) : null,
+    h('div', { class: 'row' }, h('label', { class: 'pinlab' }, h('span', { class: 'small' }, 'New PIN (4 digits)'), p1), h('label', { class: 'pinlab' }, h('span', { class: 'small' }, 'The new PIN again'), p2)),
     qs.el, err, h('div', { class: 'row' }, save, h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')));
 }
 function pinRemove(after) {
@@ -18235,7 +18500,7 @@ function pinRemove(after) {
     if (!(await window.pqDesktop.verifyPin(cur.value))) { err.textContent = 'That PIN isn\'t right.'; err.hidden = false; return; }
     await window.pqDesktop.updateProfile({ pin: null }); P.close(); toast('Your PIN is removed.'); after();
   } }, 'Remove it');
-  fill(P.body, h('p', { style: { margin: 0 } }, 'Without a PIN, anyone using this computer can open your name.'), h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'Type your PIN to remove it'), cur), err,
+  fill(P.body, h('p', { style: { margin: 0 } }, 'Without a PIN, anyone using this computer can open your name.'), h('label', { class: 'pinlab' }, h('span', { class: 'small' }, 'Type your PIN to remove it'), cur), err,
     h('div', { class: 'row' }, go2, h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Keep it')));
 }
 function deskDeleteName() {
@@ -18249,9 +18514,10 @@ function deskDeleteName() {
     const r = await window.pqDesktop.deleteProfile(p.id, cur ? cur.value : null);
     if (!r || !r.ok) { err.textContent = r && r.wait ? 'Too many wrong tries. Please wait ' + r.wait + ' seconds.' : 'That PIN isn\'t right.'; err.hidden = false; }
   } }, 'Delete forever');
-  fill(P.body, warnBox(h('b', null, 'This deletes everything in ' + p.name + ': '), 'all decks, image quizzes, collections and study progress on this computer. It can\'t be undone (backups you saved stay).'),
-    cur ? h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'Your PIN'), cur) : null,
-    h('label', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'small' }, 'Type ' + p.name + ' to confirm'), typed), err,
+  fill(P.body, warnBox(h('b', null, 'This deletes everything in ' + p.name + ': '), 'all decks, image quizzes, collections and study progress on this computer.'),
+    h('p', { class: 'small', style: { margin: 0 } }, '💾 A safety backup is saved first, in Documents › PinQuiz Desktop › Backups › ' + p.name + '. If you change your mind, “📂 Open a backup…” → “Add it as a new name” brings it back.'),
+    cur ? h('label', { class: 'pinlab' }, h('span', { class: 'small' }, 'Your PIN'), cur) : null,
+    h('label', { class: 'pinlab' }, h('span', { class: 'small' }, 'Type ' + p.name + ' to confirm'), typed), err,
     h('div', { class: 'row' }, go2, h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')));
 }
 async function deskOpenBackup() {
@@ -18262,7 +18528,8 @@ async function deskOpenBackup() {
     h('div', { class: 'stack', style: { gap: '8px' } },
       h('button', { class: 'btn accent', type: 'button', onclick: async () => { P.close(); await window.pqDesktop.restoreBackup('replace'); } }, 'Put it back in my name (replaces what\'s here now)'),
       h('button', { class: 'btn light', type: 'button', onclick: async () => { P.close(); const x = await window.pqDesktop.restoreBackup('new'); if (x && x.name) toast('Added as a new name: ' + x.name + ' ☆'); } }, 'Add it as a new name'),
-      h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')));
+      h('button', { class: 'btn light', type: 'button', onclick: () => P.close() }, 'Cancel')),
+    h('p', { class: 'small muted', style: { margin: 0 } }, '💾 Putting it back in your name saves a safety backup of what\'s here now first, in the Backups folder.'));
 }
 async function deskAutoBackup() {
   const S = window.pqDesktop.getSettings() || {};
@@ -18277,28 +18544,68 @@ function deskVersionNotice() {
   if (!bar) { bar = h('div', { id: 'pqNewVer', class: 'pq-newver', role: 'status' }); document.body.prepend(bar); }
   fill(bar, h('span', null, '✨ A new version of PinQuiz Desktop is out (' + v.latest + ').'), h('button', { class: 'btn accent sm', type: 'button', onclick: () => window.pqDesktop.openExternal(v.url) }, 'Download it'));
 }
+// (1.0.1) "What's new": shown once after PinQuiz Desktop is updated, for each name that was already here
+const WHATS_NEW = {
+  '1.0.1': [
+    ['🎁', 'Give a copy of a whole collection', ', with every deck and image quiz in it. When a deck has a due date, you can suggest it with the copy.'],
+    ['🖨', 'Printing shows a preview first', '. It fits Letter and A4 paper, you can save it as a PDF, and you can pick which subdecks to print.'],
+    ['★', 'The PurposeGames window stays open', ' while you bring quizzes in. They wait on the Import page, and the editor opens after you save one.'],
+    ['♡', 'No space limit', ': everything is saved on your computer. Files you bring in can be up to 1 GB.'],
+    ['🤖', 'Update with AI leaves picture-label cards out', ' unless you tick them, and says clearly when the AI\'s file skipped cards (they\'re kept).'],
+    ['↻', 'Updating a deck from a website file matches every card', ', pictures and picture-label cards too.'],
+    ['💾', 'A safety backup is saved first', ' before big changes: updating a deck from a file, putting a backup back in your name, or deleting a name.'],
+    ['🔢', 'The PIN box no longer covers its words', ', and website-only buttons and words are gone from the app.']]
+};
+function deskWhatsNew() {
+  let w = null; try { w = window.pqDesktop.whatsNew && window.pqDesktop.whatsNew(); } catch (e) { w = null; }
+  if (!w || !WHATS_NEW[w.version]) return;
+  setTimeout(() => {
+    const P = pqDialog('✨ What\'s new in PinQuiz Desktop ' + w.version, true);
+    P.onClose(() => { window.pqDesktop.setSettings({ whatsNew: w.version }).catch(() => {}); });
+    const ok = h('button', { class: 'btn accent', type: 'button', onclick: () => P.close() }, 'Got it ♡');
+    fill(P.body, say('happy', 60, h('b', null, 'PinQuiz Desktop is updated to ' + w.version + ' ☆ Here\'s what changed:'), { name: false }),
+      h('ul', { class: 'msglist' }, WHATS_NEW[w.version].map(([icon2, b, rest]) => h('li', null, h('span', { class: 'msgpt', 'aria-hidden': 'true' }, icon2), h('span', null, h('b', null, b), rest)))),
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'This note shows once. Everything you made is still here, just as it was.'),
+      h('div', { class: 'row' }, ok));
+    ok.focus();
+  }, 600);
+}
 async function desktopAfterBoot() {
   deskVersionNotice();
   // copies other names gave this person
   try {
     // a quiz from the PurposeGames window (now, or while no name was open)
-    const pgIn = async () => {
+    // (update 40) they wait in a list; the Import page shows them one at a time. This window doesn't jump to them:
+    // only "Go to PinQuiz Desktop" in the PurposeGames window opens the Import page.
+    const onImport = () => /^#\/import/.test(location.hash);
+    const pgIn = async (how) => {
       try {
-        const raw = await window.pqDesktop.takePendingPg(); if (!raw) return;
-        deskPgRaw = raw; store.del(IMPORT_KEY, true);
-        if (/^#\/import/.test(location.hash)) render(); else go('/import');
-        toast('★ A PurposeGames quiz is here, ready to save');
+        const n = await window.pqDesktop.pgWaiting(); if (!n) return;
+        if (how === 'open') { if (onImport()) { if (!deskPgRaw) render(); } else go('/import'); return; }
+        if (onImport()) { if (!deskPgRaw) render(); else deskPgNoteText(n - 1); return; }
+        if (how === 'start') { go('/import'); return; }
+        toast('★ ' + pluralW(n, 'quiz', 'quizzes') + ' from PurposeGames waiting on the Import page');
       } catch (e) {}
     };
-    if (window.pqDesktop.onPurposeGames) { window.pqDesktop.onPurposeGames(pgIn); pgIn(); }
+    if (window.pqDesktop.onPurposeGames) { window.pqDesktop.onPurposeGames(how => pgIn(how)); pgIn('start'); }
     const gifts = await window.pqDesktop.takeGifts();
     for (const g of gifts || []) {
       try {
-        if (g.kind === 'deck') await importDeckFile(g.file, null, true); else await importGameData(g.file, true);
-        toast('🎁 ' + g.from + ' gave you a copy of “' + g.title + '” ☆');
+        const dueFor = [];   // the new decks, with the dates suggested for them
+        const wanted = Array.isArray(g.due) ? g.due.filter(x => x && DUE_RE.test(x.date) && dueNum(x.date) > dueNum(dayKey(Date.now()))) : [];
+        if (g.kind === 'deck') { const r = await importDeckFile(g.file, null, true); if (wanted[0] && r && r.id) dueFor.push(Object.assign({}, wanted[0], { id: r.id, title: r.title || g.title })); }
+        else if (g.kind === 'collection') {
+          const r = await importAllThings(g.file);
+          (g.file.decks || []).forEach((df, i) => { const w = wanted.find(x => x.key === df.key), nid = r.ids.decks[i]; if (w && nid) dueFor.push(Object.assign({}, w, { id: nid })); });
+          toast('🎁 ' + g.from + ' gave you a copy of the collection “' + g.title + '” (' + [plural(r.decks, 'deck'), pluralW(r.games, 'image quiz', 'image quizzes')].join(', ') + ') ☆');
+        }
+        else await importGameData(g.file, true);
+        if (g.kind !== 'collection') toast('🎁 ' + g.from + ' gave you a copy of “' + g.title + '” ☆');
+        if (dueFor.length) await giftDueOffer(g, dueFor);
       } catch (e) { toast('A copy from ' + g.from + ' couldn\'t be opened.', true); }
     }
   } catch (e) {}
+  deskWhatsNew();   // (1.0.1) once for each name that was here before the update
   // the first time this name opens: automatic backups?
   const S = window.pqDesktop.getSettings() || {};
   if (!S.backupAsked) setTimeout(() => {
